@@ -24,9 +24,10 @@ describe('parseHistoricalDate', () => {
 		for (const c of C.PARSED) {
 			const r = E.parseHistoricalDate(c.text, { locale: 'en-US', ...c.options });
 			assert.deepEqual(r, { ok: true, edtf: c.edtf, range: { earliest: c.earliest, latest: c.latest }, description: c.description }, JSON.stringify(c.text));
-			// what it stores is EDTF the module reads back, to the same range
+			// what it stores is EDTF the module reads back, to the same range (with the same minYear and clampMinYear, #423)
 			assert.ok(E.isEDTF(r.edtf), r.edtf);
-			assert.deepEqual(E.edtfRange(r.edtf, c.options?.approximate), r.range, r.edtf);
+			assert.deepEqual(E.edtfRange(r.edtf, c.options?.approximate, c.options), r.range, r.edtf);
+			assert.deepEqual(E.parseEDTF(r.edtf, c.options), E.parseEDTF(r.edtf), r.edtf);
 		}
 	});
 	test('text it cannot read fails with a code, the part as written and a message', () => {
@@ -114,6 +115,39 @@ describe('formatEDTF, formatHistoricalRange, formatDateRange', () => {
 		assert.equal(E.historicalRangeLabel('1850/..', null, { text: fr }), 'depuis 1850');
 		assert.equal(E.historicalRangeLabel(null, '../1900', { text: fr }), 'jusqu’en 1900');
 	});
+	test('wording of your own for historicalRangeLabel, through the optional keys (#423)', () => {
+		for (const c of C.CUSTOM_RANGE_LABELS) assert.equal(E.historicalRangeLabel(c.start, c.end, { context: c.context, locale: 'en-US', text: C.CUSTOM_RANGE_TEXT }), c.expect, `${c.context} ${c.start} ${c.end}`);
+		// the defaults are unchanged without the keys (the same six values)
+		const plain = [['1850', null, 'span', 'from 1850'], ['1850', '1850', 'span', '1850'], ['1850/..', '1860', 'span', '1850–1860'], ['../1899', null, 'lifespan', 'born before 1900'], [null, '1850/1855', 'lifespan', 'died 1850 to 1855'], [null, '1857', 'point', '1857']];
+		for (const [a, b, context, expect] of plain) assert.equal(E.historicalRangeLabel(a, b, { context, locale: 'en-US' }), expect, `${a} ${b}`);
+		for (const k of ['same', 'pairOpen', 'spanStart', 'spanEnd', 'lifespanStart', 'lifespanEnd', 'pointStart', 'pointEnd']) assert.equal(E.EDTF_TEXT[k], undefined, k);
+		// each lone-value key is given the text and what the value is
+		const seen = [];
+		const spy = (name) => (d, v) => { seen.push([name, d, v]); return `<${d}>`; };
+		const text = { spanStart: spy('spanStart'), spanEnd: spy('spanEnd'), lifespanStart: spy('lifespanStart'), lifespanEnd: spy('lifespanEnd'), pointStart: spy('pointStart'), pointEnd: spy('pointEnd') };
+		assert.equal(E.historicalRangeLabel(' 1850/.. ', null, { text, locale: 'en-US' }), '<from 1850>');
+		assert.equal(E.historicalRangeLabel(null, '1850/1855', { text, locale: 'en-US' }), '<1850 to 1855>');
+		assert.equal(E.historicalRangeLabel('../1899', null, { context: 'lifespan', text, locale: 'en-US' }), '<before 1900>');
+		assert.equal(E.historicalRangeLabel(null, 'sometime', { context: 'lifespan', text }), '<sometime>');
+		assert.equal(E.historicalRangeLabel('1850', '', { context: 'point', text, locale: 'en-US' }), '<1850>');
+		assert.equal(E.historicalRangeLabel(null, '1901/..', { context: 'point', text, locale: 'en-US' }), '<after 1900>');
+		assert.deepEqual(seen, [
+			['spanStart', 'from 1850', { edtf: '1850/..', interval: true, open: 'from' }],
+			['spanEnd', '1850 to 1855', { edtf: '1850/1855', interval: true }],
+			['lifespanStart', 'before 1900', { edtf: '../1899', interval: true, open: 'before' }],
+			['lifespanEnd', 'sometime', { edtf: 'sometime', interval: false }],
+			['pointStart', '1850', { edtf: '1850', interval: false }],
+			['pointEnd', 'after 1900', { edtf: '1901/..', interval: true, open: 'after' }]
+		]);
+		// pairOpen is given the reading, the closed end and the word, for either side of a pair
+		const pairs = [];
+		const pairOpen = (reading, closed, word) => { pairs.push([reading, closed, word]); return `[${reading}]`; };
+		assert.equal(E.historicalRangeLabel('1901/..', '../1950', { text: { pairOpen }, locale: 'en-US' }), '[after 1900] – [until 1950]');
+		assert.deepEqual(pairs, [['after 1900', '1901', 'after'], ['until 1950', '1950', 'until']]);
+		// same: one value given twice, also when an open range in a pair reads as the other value
+		assert.equal(E.historicalRangeLabel('1850~', '1850~', { text: { same: (d) => `${d} (both)` }, locale: 'en-US' }), 'about 1850 (both)');
+		assert.equal(E.historicalRangeLabel('1850/..', '1850', { text: { same: (d) => `${d} (both)` }, locale: 'en-US' }), '1850 (both)');
+	});
 	test('an unspecified month or day has its own wording when the labels give one (#418)', () => {
 		const text = { unknownMonth: (y) => `${y} (month unknown)`, unknownDay: (m) => `${m} (day unknown)` };
 		const cases = [
@@ -171,6 +205,37 @@ describe('formatEDTF, formatHistoricalRange, formatDateRange', () => {
 		assert.equal(E.parseHistoricalDate('c. 1850', { minYear: 1848 }).ok, true);
 		assert.equal(E.parseHistoricalDate('c. 1849', { minYear: 1850 }).code, 'too-early');
 		assert.equal(E.parseHistoricalDate('0001~', { minYear: 1 }).ok, true);
+	});
+	test('clampMinYear keeps a value that straddles minYear, its range starting on 1 January of it (#423)', () => {
+		for (const t of ['00XX', '000X', '1st century', '0000/0005', 'since 0000'])
+			assert.equal(E.parseHistoricalDate(t, { minYear: 1, clampMinYear: true }).range.earliest, '0001-01-01', t);
+		for (const t of ['0000', '0000-03', '0000-03-12', '0000~', 'spring 0000', 'before 0001'])
+			assert.equal(E.parseHistoricalDate(t, { minYear: 1, clampMinYear: true }).code, 'too-early', t);
+		// winter 0000 runs into year 1: it straddles
+		assert.deepEqual(E.parseHistoricalDate('winter 0000', { minYear: 1, clampMinYear: true }).range, { earliest: '0001-01-01', latest: '0001-02-28' });
+		// the translated too-early message is used under clampMinYear too
+		assert.equal(E.parseHistoricalDate('0000', { minYear: 1, clampMinYear: true, text: { tooEarly: (p, y) => `${p} < ${y}` } }).message, '0000 < 1');
+	});
+	test('minYear and clampMinYear on stored values: parseEDTF and edtfRange (#423)', () => {
+		for (const c of C.MIN_YEAR_RANGES) {
+			const o = { minYear: c.minYear, clampMinYear: c.clampMinYear };
+			if (c.expect === 'too-early') {
+				const tooEarly = (e) => e instanceof E.EdtfError && e.code === 'too-early' && e.message.includes(String(c.minYear));
+				assert.throws(() => E.edtfRange(c.edtf, undefined, o), tooEarly, c.edtf);
+				assert.throws(() => E.parseEDTF(c.edtf, o), tooEarly, c.edtf);
+				// a typed value is refused the same way
+				assert.throws(() => E.edtfRange(E.parseEDTF(c.edtf), undefined, o), tooEarly, c.edtf);
+			} else {
+				assert.deepEqual(E.edtfRange(c.edtf, undefined, o), c.expect, c.edtf);
+				assert.deepEqual(E.edtfRange(E.parseEDTF(c.edtf), undefined, o), c.expect, c.edtf);
+				assert.deepEqual(E.parseEDTF(c.edtf, o), E.parseEDTF(c.edtf), c.edtf);
+			}
+		}
+		// an EdtfError for a string that is not EDTF has no code
+		assert.throws(() => E.parseEDTF('abc', { minYear: 1 }), (e) => e instanceof E.EdtfError && e.code === undefined);
+		// the approximation still applies, and its widened start is clamped too
+		assert.deepEqual(E.edtfRange('0001~', { years: 2 }, { minYear: 1, clampMinYear: true }), { earliest: '0001-01-01', latest: '0003-12-31' });
+		assert.deepEqual(E.edtfRange('0001~', { years: 2 }, { minYear: 1 }), { earliest: '0000-01-01', latest: '0003-12-31' });
 	});
 	test('approximate: 0 means no widening, and the EDTF stays plain', () => {
 		const r = E.parseHistoricalDate('c. 1850', { approximate: { years: 0, months: 0, days: 0 } });

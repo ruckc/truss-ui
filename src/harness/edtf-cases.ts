@@ -2,7 +2,7 @@
 // runs it again in the browser (the browser run is what the per-file coverage floor counts). Descriptions are in en-US unless a case says.
 
 /** `parseHistoricalDate(text, { locale: 'en-US', ...options })` succeeds with this EDTF, range and description. */
-export type ParseCase = { text: string; edtf: string; earliest: string | null; latest: string | null; description: string; options?: { numericOrder?: 'dmy' | 'mdy'; locale?: string; approximate?: { years?: number; months?: number; days?: number }; minYear?: number } };
+export type ParseCase = { text: string; edtf: string; earliest: string | null; latest: string | null; description: string; options?: { numericOrder?: 'dmy' | 'mdy'; locale?: string; approximate?: { years?: number; months?: number; days?: number }; minYear?: number; clampMinYear?: boolean } };
 
 export const PARSED: ParseCase[] = [
 	// ───── exact dates
@@ -187,13 +187,28 @@ export const PARSED: ParseCase[] = [
 	{ text: '/1900', edtf: '/1900', earliest: null, latest: '1900-12-31', description: 'unknown to 1900', options: { minYear: 1900 } },
 	{ text: 'c. 1850', edtf: '1850~', earliest: '1850-01-01', latest: '1850-12-31', description: 'about 1850', options: { minYear: 1850, approximate: { years: 0 } } },
 	{ text: '1900 onwards', edtf: '1900/..', earliest: '1900-01-01', latest: null, description: 'from 1900', options: { minYear: 1900 } },
+	// #423 clampMinYear: a value that straddles minYear is kept, its range starting on 1 January of minYear (the EDTF is not changed)
+	{ text: '1st century', edtf: '00XX', earliest: '0001-01-01', latest: '0099-12-31', description: '1st century', options: { minYear: 1, clampMinYear: true } },
+	{ text: '00XX', edtf: '00XX', earliest: '0001-01-01', latest: '0099-12-31', description: '1st century', options: { minYear: 1, clampMinYear: true } },
+	{ text: '000X', edtf: '000X', earliest: '0001-01-01', latest: '0009-12-31', description: '0s', options: { minYear: 1, clampMinYear: true } },
+	{ text: '1850 to 1950', edtf: '1850/1950', earliest: '1900-01-01', latest: '1950-12-31', description: '1850 to 1950', options: { minYear: 1900, clampMinYear: true } },
+	{ text: '0000/..', edtf: '0000/..', earliest: '0001-01-01', latest: null, description: 'from 0', options: { minYear: 1, clampMinYear: true } },
+	{ text: '0000/', edtf: '0000/', earliest: '0001-01-01', latest: null, description: '0 to unknown', options: { minYear: 1, clampMinYear: true } },
+	// ...and the earliest day of any range, widened for approximation too, is not before it
+	{ text: '0001~', edtf: '0001~', earliest: '0001-01-01', latest: '0006-12-31', description: 'about 1', options: { minYear: 1, clampMinYear: true } },
+	{ text: 'c. 1852', edtf: '1852~', earliest: '1850-01-01', latest: '1857-12-31', description: 'about 1852', options: { minYear: 1850, clampMinYear: true } },
+	// what does not reach back before minYear, or has an open start, is as without clampMinYear
+	{ text: '1950', edtf: '1950', earliest: '1950-01-01', latest: '1950-12-31', description: '1950', options: { minYear: 1900, clampMinYear: true } },
+	{ text: 'before 1900', edtf: '../1899', earliest: null, latest: '1899-12-31', description: 'before 1900', options: { minYear: 1, clampMinYear: true } },
+	// clampMinYear without minYear does nothing
+	{ text: '0000', edtf: '0000', earliest: '0000-01-01', latest: '0000-12-31', description: '0', options: { clampMinYear: true } },
 	// ───── month names of the locale, besides English
 	{ text: '12 mars 1850', edtf: '1850-03-12', earliest: '1850-03-12', latest: '1850-03-12', description: '12 mars 1850', options: { locale: 'fr-FR' } },
 	{ text: 'févr. 1850', edtf: '1850-02', earliest: '1850-02-01', latest: '1850-02-28', description: 'février 1850', options: { locale: 'fr-FR' } }
 ];
 
 /** `parseHistoricalDate(text, options)` fails with this code, naming this part (as written). */
-export type ParseErrorCase = { text: string; code: 'empty' | 'unrecognized' | 'invalid-date' | 'ambiguous' | 'reversed' | 'too-early'; part: string; message: string; options?: { numericOrder?: 'dmy' | 'mdy'; locale?: string; minYear?: number; approximate?: { years?: number; months?: number; days?: number } } };
+export type ParseErrorCase = { text: string; code: 'empty' | 'unrecognized' | 'invalid-date' | 'ambiguous' | 'reversed' | 'too-early'; part: string; message: string; options?: { numericOrder?: 'dmy' | 'mdy'; locale?: string; minYear?: number; clampMinYear?: boolean; approximate?: { years?: number; months?: number; days?: number } } };
 
 export const PARSE_ERRORS: ParseErrorCase[] = [
 	{ text: '', code: 'empty', part: '', message: 'Enter a date.' },
@@ -265,6 +280,14 @@ export const PARSE_ERRORS: ParseErrorCase[] = [
 	{ text: 'Circa 1849', code: 'too-early', part: 'Circa 1849', message: 'Circa 1849 is too early: the earliest year accepted is 1850.', options: { minYear: 1850 } },
 	{ text: '1850 to 1950', code: 'too-early', part: '1850 to 1950', message: '1850 to 1950 is too early: the earliest year accepted is 1900.', options: { minYear: 1900 } },
 	{ text: '1899-12-31', code: 'too-early', part: '1899-12-31', message: '1899-12-31 is too early: the earliest year accepted is 1900.', options: { minYear: 1900 } },
+	// #423 clampMinYear: a value wholly before minYear is still refused
+	{ text: '0000', code: 'too-early', part: '0000', message: '0000 is too early: the earliest year accepted is 1.', options: { minYear: 1, clampMinYear: true } },
+	{ text: '0000~', code: 'too-early', part: '0000~', message: '0000~ is too early: the earliest year accepted is 1.', options: { minYear: 1, clampMinYear: true } },
+	{ text: 'before 0001', code: 'too-early', part: 'before 0001', message: 'before 0001 is too early: the earliest year accepted is 1.', options: { minYear: 1, clampMinYear: true } },
+	{ text: 'Circa 1849', code: 'too-early', part: 'Circa 1849', message: 'Circa 1849 is too early: the earliest year accepted is 1850.', options: { minYear: 1850, clampMinYear: true } },
+	{ text: '1850 to 1899', code: 'too-early', part: '1850 to 1899', message: '1850 to 1899 is too early: the earliest year accepted is 1900.', options: { minYear: 1900, clampMinYear: true } },
+	{ text: '1899-12-31', code: 'too-early', part: '1899-12-31', message: '1899-12-31 is too early: the earliest year accepted is 1900.', options: { minYear: 1900, clampMinYear: true } },
+	{ text: '1st century', code: 'too-early', part: '1st century', message: '1st century is too early: the earliest year accepted is 100.', options: { minYear: 100, clampMinYear: true } },
 	// other errors keep their code under minYear
 	{ text: 'Foo', code: 'unrecognized', part: 'Foo', message: '"Foo" is not a date this field understands.', options: { minYear: 1 } },
 	{ text: '30 February 1850', code: 'invalid-date', part: '30 February 1850', message: '30 February 1850 is not a real date.', options: { minYear: 1 } }
@@ -307,6 +330,29 @@ export const RANGES: RangeCase[] = [
 	{ edtf: '../1850~', earliest: null, latest: '1855-12-31' },
 	{ edtf: '1850-03/1850-03', earliest: '1850-03-01', latest: '1850-03-31' },
 	{ edtf: '1921-24/1922-21', earliest: '1921-12-01', latest: '1922-05-31' }
+];
+
+/**
+ * #423: `edtfRange(edtf, undefined, { minYear, clampMinYear })` and `parseEDTF(edtf, { minYear, clampMinYear })` for stored values: the
+ * range, or `too-early` when both refuse it (an EdtfError whose `code` is `too-early`).
+ */
+export const MIN_YEAR_RANGES: { edtf: string; minYear?: number; clampMinYear?: boolean; expect: { earliest: string | null; latest: string | null } | 'too-early' }[] = [
+	{ edtf: '00XX', minYear: 1, expect: 'too-early' },
+	{ edtf: '00XX', minYear: 1, clampMinYear: true, expect: { earliest: '0001-01-01', latest: '0099-12-31' } },
+	{ edtf: '000X', minYear: 1, clampMinYear: true, expect: { earliest: '0001-01-01', latest: '0009-12-31' } },
+	{ edtf: '0000', minYear: 1, clampMinYear: true, expect: 'too-early' },
+	{ edtf: '0000', minYear: 1, expect: 'too-early' },
+	{ edtf: '0001', minYear: 1, expect: { earliest: '0001-01-01', latest: '0001-12-31' } },
+	{ edtf: '1852~', minYear: 1850, expect: { earliest: '1847-01-01', latest: '1857-12-31' } },
+	{ edtf: '1852~', minYear: 1850, clampMinYear: true, expect: { earliest: '1850-01-01', latest: '1857-12-31' } },
+	{ edtf: '1849~', minYear: 1850, clampMinYear: true, expect: 'too-early' },
+	{ edtf: '1850/1950', minYear: 1900, expect: 'too-early' },
+	{ edtf: '1850/1950', minYear: 1900, clampMinYear: true, expect: { earliest: '1900-01-01', latest: '1950-12-31' } },
+	{ edtf: '1850/..', minYear: 1900, clampMinYear: true, expect: { earliest: '1900-01-01', latest: null } },
+	{ edtf: '../1899', minYear: 1, expect: { earliest: null, latest: '1899-12-31' } },
+	{ edtf: '../0000', minYear: 1, clampMinYear: true, expect: 'too-early' },
+	{ edtf: ' 1850 ', expect: { earliest: '1850-01-01', latest: '1850-12-31' } },
+	{ edtf: '0000', clampMinYear: true, expect: { earliest: '0000-01-01', latest: '0000-12-31' } }
 ];
 
 /** `formatEDTF(edtf, locale)`. */
@@ -423,4 +469,42 @@ export const RANGE_LABELS: { start: string | null; end: string | null; context?:
 	{ start: '1850/..', end: '../1900', expect: '1850–1900' },
 	{ start: '1850/..', end: '1850', expect: '1850' },
 	{ start: '1850-03/..', end: '1851', context: 'point', expect: 'March 1850 – 1851' }
+];
+
+/**
+ * #423: wording of an app's own for `historicalRangeLabel`, through the optional keys of `EdtfText`: it reproduces each label of the
+ * issue (see CUSTOM_RANGE_LABELS). Functions, so the browser run reads it from the harness page (`__h.lib.edtfCases`).
+ */
+export const CUSTOM_RANGE_TEXT = {
+	range: (a: string, b: string) => `${a} – ${b}`,
+	interval: (a: string, b: string) => `${a} – ${b}`,
+	// a stored open end reads "1850 or later"...
+	from: (d: string) => `${d} or later`,
+	same: (d: string) => `${d} – ${d}`,
+	// ...and stays so in a pair
+	pairOpen: (reading: string) => reading,
+	// ...but a start alone in a span is "from 1850"
+	spanStart: (d: string, v: { open?: string }) => (v.open ? d : `from ${d}`),
+	lifespanStart: (d: string, v: { open?: string }) => (v.open ? d : `born ${d}`),
+	lifespanEnd: (d: string, v: { interval: boolean }) => (v.interval ? d : `died ${d}`),
+	pointEnd: (d: string) => `until ${d}`
+};
+
+/** #423: `historicalRangeLabel(start, end, { context, locale: 'en-US', text: CUSTOM_RANGE_TEXT })`: the six labels of the issue, then the rest of the keys. */
+export const CUSTOM_RANGE_LABELS: { start: string | null; end: string | null; context?: 'span' | 'lifespan' | 'point'; expect: string }[] = [
+	{ start: '1850', end: null, context: 'span', expect: 'from 1850' },
+	{ start: '1850', end: '1850', expect: '1850 – 1850' },
+	{ start: '1850/..', end: '1860', expect: '1850 or later – 1860' },
+	{ start: '../1899', end: null, context: 'lifespan', expect: 'before 1900' },
+	{ start: null, end: '1850/1855', context: 'lifespan', expect: '1850 – 1855' },
+	{ start: null, end: '1857', context: 'point', expect: 'until 1857' },
+	// the same keys elsewhere
+	{ start: '1850/..', end: null, context: 'span', expect: '1850 or later' },
+	{ start: '1850', end: null, context: 'lifespan', expect: 'born 1850' },
+	{ start: null, end: '1857', context: 'lifespan', expect: 'died 1857' },
+	{ start: '1850', end: null, context: 'point', expect: '1850' },
+	{ start: null, end: '1790', context: 'span', expect: 'until 1790' },
+	{ start: '1850/..', end: '1850', expect: '1850 or later – 1850' },
+	{ start: '1850', end: '../1860', expect: '1850 – until 1860' },
+	{ start: '1850', end: '1855', expect: '1850 – 1855' }
 ];
