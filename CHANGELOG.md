@@ -1,3 +1,20 @@
+## [1.87.0](https://github.com/ruckc/truss-ui/compare/v1.86.0...v1.87.0) (2026-12-26)
+
+### Features
+
+* **datatable:** maxHeight="viewport" fits a page-level table to the viewport ([#427](https://github.com/ruckc/truss-ui/issues/427)) ([fc19c62](https://github.com/ruckc/truss-ui/commit/fc19c62b363a6aeeb7988c4ca1af67fdf15296eb))
+* **edtf:** wording of your own for historicalRangeLabel, and a minYear that clamps ([#423](https://github.com/ruckc/truss-ui/issues/423)) ([1025f42](https://github.com/ruckc/truss-ui/commit/1025f42f483850ff7f6bfd1980fa8a73d853a3d7))
+* **form-dialog:** <testid>-error on the form-level error, and rows on textarea fields ([#425](https://github.com/ruckc/truss-ui/issues/425)) ([3ad71a3](https://github.com/ruckc/truss-ui/commit/3ad71a3df711b29c6967d10ce1678341e71cb5c0))
+* **graph:** fit() clears the legend and the minimap, and autoFit refits on the app's changes ([#426](https://github.com/ruckc/truss-ui/issues/426)) ([4a42907](https://github.com/ruckc/truss-ui/commit/4a429078186dedd7321f423273d2f957c82194ee))
+* **historical-date-input:** clampMinYear, emptyValue and setHistoricalDateDefaults ([#423](https://github.com/ruckc/truss-ui/issues/423), [#424](https://github.com/ruckc/truss-ui/issues/424)) ([ce95951](https://github.com/ruckc/truss-ui/commit/ce959518d131f353d9ea288cd6d15d9fc4b93c63))
+
+### Bug Fixes
+
+* **datatable:** maxHeight="viewport" in a dialog or fixed panel, after an animation or an insertion, and short on the first paint ([#427](https://github.com/ruckc/truss-ui/issues/427)) ([050bd6c](https://github.com/ruckc/truss-ui/commit/050bd6ce36011d836489669bf826fc27f8af2fa0))
+* **graph:** autoFit tells the graph's own arrays from the app's, and the mount fit and fit() edge cases ([#426](https://github.com/ruckc/truss-ui/issues/426)) ([ad7935c](https://github.com/ruckc/truss-ui/commit/ad7935cd03fed53a6396c761b4c3b1660a41d282))
+* **historical-date-input:** an explicit undefined prop wins over the defaults, text merges over configureLabels, no date to no date is no change ([#424](https://github.com/ruckc/truss-ui/issues/424)) ([9391122](https://github.com/ruckc/truss-ui/commit/939112267182524db0eac8aa62c0c6749c1ec530))
+* **historical-date-input:** the error that appears on blur no longer moves Save from under the pointer ([#424](https://github.com/ruckc/truss-ui/issues/424)) ([d59cc21](https://github.com/ruckc/truss-ui/commit/d59cc21b8047b1bace5a3120f590e236810147bb))
+
 ## [1.86.0](https://github.com/ruckc/truss-ui/compare/v1.85.0...v1.86.0) (2026-12-26)
 
 ### Features
