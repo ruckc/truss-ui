@@ -3893,7 +3893,7 @@
 			},
 			{
 				"name": "options",
-				"type": "Omit<SchemaFieldsOptions, 'value' | 'listSeparators'>",
+				"type": "Omit<SchemaFieldsOptions, 'value'>",
 				"required": false,
 				"bindable": false,
 				"snippet": false,
@@ -3907,7 +3907,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "What ends a value in every list field (an `array` of strings, a `TagInput`), nested ones too: keys and characters, as `TagInput`'s `separators`. E.g. `['Enter']`, so that \"Augusta, Georgia\" is one value, typed or pasted. A property's own `x-truss-separators` in the schema wins. Default: `[',', 'Enter']`."
+				"doc": "What ends a value in every list field (an `array` of strings, a `TagInput`), nested ones too: keys and characters, as `TagInput`'s `separators`. E.g. `['Enter']`, so that \"Augusta, Georgia\" is one value, typed or pasted. A property's own `x-truss-separators` in the schema wins; the prop wins over `options.listSeparators`. Default: `[',', 'Enter']`."
 			},
 			{
 				"name": "disabled",
@@ -6462,7 +6462,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Keys (or typed characters) that commit the current text. Text that is pasted, or committed with a key or by leaving the field, is split on the same characters: on each one-character separator, and on line breaks when `'Enter'` is one. So with `['Enter']` a comma stays part of the tag."
+				"doc": "Keys (or typed characters) that commit the current text; Enter always does. Text that is pasted, or committed with a key or by leaving the field, is split on each one-character separator and on line breaks, and on nothing else: a comma only when `','` is a separator. So with `['Enter']` a comma stays part of the tag. A suggestion is added whole."
 			},
 			{
 				"name": "allowDuplicates",
@@ -17475,7 +17475,7 @@
 			},
 			{
 				"name": "options",
-				"type": "Omit<SchemaFieldsOptions, 'value' | 'listSeparators'>",
+				"type": "Omit<SchemaFieldsOptions, 'value'>",
 				"required": false,
 				"bindable": false,
 				"snippet": false,

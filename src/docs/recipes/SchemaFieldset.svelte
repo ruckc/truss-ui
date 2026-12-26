@@ -106,8 +106,8 @@
 <p>
 	A list of strings (<code>type: 'array', items: &#123; type: 'string' &#125;</code>) is a <a href="/docs/tag-input/">TagInput</a>, where a comma or Enter ends a value. For values that contain
 	commas, such as places, set <code>{"listSeparators={['Enter']}"}</code>: in every list field, nested ones too, only Enter ends a value, and a pasted text is split into lines only.
-	A property can choose its own with <code>x-truss-separators</code> in the schema, which wins over the prop. <code>SchemaForm</code> takes the same prop, and <code>schemaToFields</code> the
-	option <code>listSeparators</code>.
+	A property can choose its own with <code>x-truss-separators</code> (a non-empty list) in the schema, which wins over the prop. <code>SchemaForm</code> takes the same prop; both also read
+	<code>options.listSeparators</code> when it is not set, and <code>schemaToFields</code> takes that option. Enter ends a value in every list, whatever its separators, so it does not submit a form.
 </p>
 <div class="demo"><SchemaFieldset schema={person} bind:value={personValue} listSeparators={['Enter']} testid="person" /></div>
 <pre><code>{listCode}</code></pre>

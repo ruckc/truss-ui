@@ -22,9 +22,14 @@
 
 <h2>Recipe: tags that contain commas</h2>
 <p>
-	<code>separators</code> are the keys and typed characters that end a tag: <code>[',', 'Enter']</code> by default. A pasted text, and the text left in the field when it loses the focus,
-	is split on the same characters: each one-character separator, and line breaks when <code>'Enter'</code> is one. With <code>{"separators={['Enter']}"}</code> a comma is part of the tag,
-	so "Augusta, Georgia 1806-1821" stays one, typed or pasted, while a pasted list of lines still becomes one tag per line.
+	<code>separators</code> are the keys and typed characters that end a tag: <code>[',', 'Enter']</code> by default. Enter always ends one, also when it is not in the list, so it never
+	submits the form around the field while there is text. A pasted text (with what was typed before it, the paste put in at the caret), and the text left in the field when it loses the
+	focus, is split on each one-character separator and on line breaks. With <code>{"separators={['Enter']}"}</code> a comma is part of the tag, so "Augusta, Georgia 1806-1821" stays one,
+	typed or pasted, while a pasted list of lines still becomes one tag per line. A suggestion chip always adds its whole text.
+</p>
+<p>
+	A change from earlier versions: pastes and committed text used to be split on commas whatever <code>separators</code> said. Now they are split on a comma only when <code>','</code> is one of the
+	separators: with <code>{"separators={[';', 'Enter']}"}</code>, a pasted <code>a,b;c</code> gives <code>a,b</code> and <code>c</code>.
 </p>
 <div class="demo"><TagInput ariaLabel="Places lived" bind:value={places} separators={['Enter']} /></div>
 <pre><code>{placesCode}</code></pre>
