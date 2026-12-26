@@ -18618,7 +18618,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Height cap of the table: the toolbar, the scrolling area and the pager together (the rows scroll in what the toolbar and the pager leave); any CSS length (`'420px'`, `'60vh'`). Virtual mode needs it bounded. A percentage only resolves when the table itself has a height, so to fill a parent use `height=\"fill\"` instead."
+				"doc": "Height cap of the table: the toolbar, the scrolling area and the pager together (the rows scroll in what the toolbar and the pager leave); any CSS length (`'420px'`, `'60vh'`). Virtual mode needs it bounded. A percentage caps the scrolling area and only resolves when the table itself has a height, so to fill a parent use `height=\"fill\"` instead."
 			},
 			{
 				"name": "height",
