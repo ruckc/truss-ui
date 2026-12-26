@@ -50,7 +50,7 @@
 	const SAY_DELAY = 250;
 	/** More steps than this get no tick marks: they would merge into a solid bar. */
 	const MAX_TICKS = 100;
-	/** Below this width of its row (px, inside the padding) the slider takes a row of its own (#422). The CSS reads it as `--_wrap`. */
+	/** Below this width of its row (px, inside the padding) the slider takes a row of its own (#422). The CSS has the same 440px in .scrub's flex-basis (no style attribute: CSP). */
 	const WRAP = 440;
 </script>
 
@@ -343,7 +343,7 @@
 <!-- a group, not a toolbar: every control is its own tab stop, and the arrows step the playback (see the component's notes) -->
 <div
 	bind:this={root} class={cls} role="group" aria-label={label ?? L.controls} aria-keyshortcuts={KEYS} data-mode={discrete ? 'steps' : 'time'} data-playing={playing}
-	data-wrapped={wrapped || undefined} style:--_wrap="{WRAP}px" {...rest} onkeydown={keydown}
+	data-wrapped={wrapped || undefined} {...rest} onkeydown={keydown}
 >
 	<Button
 		class="step" variant="minimal" intent="neutral" icon="skip-back" aria-label={discrete ? L.previous : L.back}
@@ -397,16 +397,16 @@
 	.name { overflow: hidden; text-overflow: ellipsis; color: var(--tr-on-surface); }
 	/* --_thumb is the slider's thumb size (TransportRange reads it): the ticks are inset by half of it */
 	/*
-	 * The "albatross" flex-basis: 100% is the row's width inside the padding. From --_wrap up, (--_wrap - 100%) * 999 is negative and the basis is
+	 * The "albatross" flex-basis: 100% is the row's width inside the padding. From 440px up (WRAP in the script), (440px - 100%) * 999 is negative and the basis is
 	 * 80px, so the slider shares the row and grows into what is left; below it the basis is 100% and the slider is alone on its row (the gaps and
 	 * the tick-label margins make it overflow that row, so it shrinks back into it). The script then moves it last (data-wrapped), under the
 	 * buttons, readouts and speed menu; without script they are on a third row.
 	 */
-	.scrub { --_thumb: 14px; flex: 1 1 clamp(80px, (var(--_wrap) - 100%) * 999, 100%); min-width: 80px; display: flex; flex-direction: column; justify-content: center; }
+	.scrub { --_thumb: 14px; flex: 1 1 clamp(80px, (440px - 100%) * 999, 100%); min-width: 80px; display: flex; flex-direction: column; justify-content: center; }
 	.pc[data-wrapped] .scrub { order: 1; }
 	/*
 	 * The slider fills its column (min-width), and asks for 300px in a shrink-to-fit parent (width, for its max-content contribution): with that the
-	 * content of one row is wider than --_wrap, so the controls are on one row there. An input is a compressible box, so the percentages bring its
+	 * content of one row is wider than 440px, so the controls are on one row there. An input is a compressible box, so the percentages bring its
 	 * min-content contribution to 0 and the controls still shrink in a narrow parent.
 	 */
 	.scrub :global(.seek) { width: 300px; max-width: 100%; min-width: 100%; height: var(--tr-control-h); }
