@@ -381,7 +381,7 @@
 		 */
 		width?: 'auto' | 'fill';
 
-		/** Page the rows with a floating pager. Turn off for one continuous (optionally virtual) list. */
+		/** Page the rows with a pager under the table (it has its own space there and never covers the rows, since 1.86.0). Turn off for one continuous (optionally virtual) list. */
 		pagination?: boolean;
 		/** Rows per page (when paginated). Bindable. */
 		pageSize?: number;
@@ -1072,8 +1072,8 @@
 			top = r.top - el.getBoundingClientRect().top - el.clientTop + el.scrollTop;
 			h = r.height;
 		}
-		const pager = el.querySelector<HTMLElement>(':scope > .pager');
-		const bottom = el.clientHeight - (pager ? pager.offsetHeight + 24 : 0);
+		// the pager sits under the scroller (#421), so the whole viewport is free for rows
+		const bottom = el.clientHeight;
 		const next = top - headH < el.scrollTop ? top - headH : top + h > el.scrollTop + bottom ? top + h - bottom : el.scrollTop;
 		if (next !== el.scrollTop) { el.scrollTop = next; scrollTop = el.scrollTop; }
 		return true;
@@ -1626,12 +1626,11 @@
 			{/if}
 		</tbody>
 	</table>
-
-	<!-- Floating pagination (Material elevation) pinned to the scroll viewport -->
-	{#if pagination}
-		<Pagination compact class="pager" labels={paginationLabels} total={serverPaged ? total : flat.length} {pageSize} pageCount={awaiting ? Math.max(pages, page) : undefined} bind:page={() => page, setPage} />
-	{/if}
 </div>
+<!-- the pager has its own space under the scroller, so it never covers the last visible rows (#421) -->
+{#if pagination}
+	<Pagination compact class="pager" labels={paginationLabels} total={serverPaged ? total : flat.length} {pageSize} pageCount={awaiting ? Math.max(pages, page) : undefined} bind:page={() => page, setPage} />
+{/if}
 
 {#if headMenu && headCol}
 	<Popover open={true} fixed anchor={headMenu.el} onclose={(r) => closeHeadMenu(!!r)}>
@@ -1825,10 +1824,9 @@
 	tbody tr:not(.group, .detail, .more, .spacer):is(:hover, [data-highlighted], [data-active='true'], [data-checked], [data-drop='inside']) > td:last-child { border-start-end-radius: var(--tr-row-radius, 0); border-end-end-radius: var(--tr-row-radius, 0); }
 	tbody tr[data-active='true'] td:first-child { box-shadow: var(--tr-row-selected-edge, inset 3px 0 0 var(--tr-primary)); }
 
-	.tr-table-wrap > :global(.pager) {
-		position: sticky; bottom: 12px; left: 100%; z-index: 3; width: max-content; margin: 12px 12px 12px auto;
-		padding: 2px 4px 2px 12px; flex-wrap: nowrap;
-		background: var(--tr-surface-container-highest); border: 1px solid var(--tr-outline-variant);
-		border-radius: var(--tr-radius-pill); box-shadow: var(--tr-elevation-3);
+	/* under the scroller, at its end (#421: it used to float over the scroller and cover the last visible rows) */
+	.tr-table > :global(.pager) {
+		justify-content: flex-end; flex-wrap: wrap; margin-top: 6px; padding: 0 2px;
 	}
+	.tr-table[data-fill] > :global(.pager) { flex: none; }
 </style>
