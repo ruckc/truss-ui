@@ -137,6 +137,7 @@ export const specs: Record<string, Spec> = {
 	TreeSelect: { options: { label: B, multiple: B, leafOnly: B, clearable: B, disabled: B, error: B, placeholder: B, fullPath: B, value: [N, 'paris'], labels: B, popoverWidth: [N, 'min-trigger', 'content', 320], wrapLabels: [N, true, false] }, mode: 'pairwise' },
 	TransferList: { options: { label: B, hint: B, error: B, disabled: B, searchable: B, optionDisabled: B, descriptions: B, value: [[], ['b']], labels: B }, mode: 'pairwise' },
 	TreeAdvanced: { options: { virtual: B, multiple: B, draggable: B, menu: B, actions: B, activate: B }, mode: 'pairwise' },
+	TreeOptions: { options: { clickAction: ['select', 'check', 'none'], actionsVisibility: [N, 'always'], status: B, statusTip: B, actions: B, draggable: B, multiple: B, longLabel: B, selected0: [N, 'units'] }, mode: 'pairwise' },
 	LabelsLab: { options: { config: B, outer: B, inner: B, reactive: B }, mode: 'pairwise' },
 	Breadcrumbs: { options: { count: [1, 3, 7], max: [3, 5], hrefs: B, handlers: B, current: B, trailing: B, labels: [false, 'labels', 'props'] }, mode: 'pairwise' },
 	NavLink: { options: { current: B, icon: B, glyph: B, variant: ['default', 'inline', 'tab'] }, mode: 'pairwise' },

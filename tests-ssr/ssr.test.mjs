@@ -2103,3 +2103,19 @@ describe('picker inputs (#266)', () => {
 		});
 	}
 });
+
+describe('Tree row options on the server (#434)', () => {
+	test('status and always-visible actions render, a check-on-click tree keeps the owner selection, and nothing uses a style attribute', () => {
+		const html = mk('TreeOptions', { clickAction: 'check', actionsVisibility: 'always', status: true, statusTip: false, actions: true, checkable: true, selected0: 'units', longLabel: true, multiple: false, draggable: false });
+		assert.match(html, /role="tree"/);
+		assert.match(html, /<div class="wrap[^"]*" data-sv="[^"]+" data-actions="always"/);
+		assert.match(html, /<span class="st[^"]*">(?:<!--[^>]*-->)*<span class="dot[^"]*" role="img" aria-label="Unsaved changes"/);
+		assert.match(html, /<span class="acts[^"]*">(?:<!--[^>]*-->)*<button[^>]*aria-label="Edit Units"/);
+		assert.match(html, /<li[^>]*data-id="units"[^>]*aria-selected="true"|<li[^>]*aria-selected="true"[^>]*data-id="units"/);
+		assert.ok(html.indexOf('class="st') < html.indexOf('class="acts'), 'the status comes before the actions');
+		assert.match(html, /Hydrography and drainage basins/);
+		assert.doesNotMatch(html, /\sstyle="|\stitle="Hydrography/);
+		const hover = mk('TreeOptions', { actions: true, status: false });
+		assert.doesNotMatch(hover, /data-actions=|class="st/);
+	});
+});
