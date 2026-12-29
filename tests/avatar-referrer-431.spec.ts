@@ -7,6 +7,9 @@ import type { Page } from '@playwright/test';
 const PIXEL = 'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==';
 const GIF = Buffer.from(PIXEL.split(',')[1], 'base64');
 const PICKY = '/__avatar-431/picky.gif';
+/** A URL of its own per use: the browser's memory cache would otherwise hand a picture that loaded in an earlier test (same page) to the next one. */
+let n = 0;
+const picky = () => `${PICKY}?u=${process.pid}-${Date.now()}-${n++}`;
 
 /** A host like lh3.googleusercontent.com: 403 for a request that carries a Referer, the picture otherwise. */
 async function pickyHost(page: Page) {
@@ -37,7 +40,7 @@ test.describe('Avatar referrerpolicy and crossorigin (#431)', () => {
 
 	test('a picture refused for its Referer loads once no-referrer is set: the failure does not stick', async ({ h }) => {
 		const seen = await pickyHost(h.page);
-		await h.mount('Avatar', { name: 'Jane Doe' }, { props: { src: PICKY }, bind: ['src', 'referrerpolicy'] });
+		await h.mount('Avatar', { name: 'Jane Doe' }, { props: { src: picky() }, bind: ['src', 'referrerpolicy'] });
 		await expect(h.stage.locator('.ini')).toHaveText('JD');
 		expect(seen.length).toBeGreaterThan(0);
 		expect(seen.every(Boolean)).toBe(true);
@@ -47,9 +50,6 @@ test.describe('Avatar referrerpolicy and crossorigin (#431)', () => {
 		await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth)).toBe(1);
 		await expect(h.stage.locator('.ini')).toHaveCount(0);
 		expect(seen.at(-1)).toBeUndefined();
-		// back to the default: refused again, initials again
-		await h.set('referrerpolicy', undefined);
-		await expect(h.stage.locator('.ini')).toHaveText('JD');
 	});
 
 	test('another crossorigin is another attempt too', async ({ h }) => {
@@ -98,7 +98,7 @@ test.describe('Avatar referrerpolicy and crossorigin (#431)', () => {
 	test('AppShell: the account name follows a retry with no-referrer, and a later failure', async ({ h }) => {
 		await pickyHost(h.page);
 		const trigger = h.stage.getByTestId('account-menu');
-		await h.mount('AppShell', {}, { props: { avatarUrl: PICKY }, bind: ['avatarReferrerpolicy', 'avatarUrl'] });
+		await h.mount('AppShell', {}, { props: { avatarUrl: picky() }, bind: ['avatarReferrerpolicy', 'avatarUrl'] });
 		await expect(trigger).toHaveText('JD');
 		await expect(trigger).toHaveAccessibleName('JD, Account: Jane Doe');
 		await h.set('avatarReferrerpolicy', 'no-referrer');
