@@ -59,11 +59,12 @@
 	import Button from './Button.svelte';
 	import Icon from '../icons/Icon.svelte';
 	import ProgressBar from './ProgressBar.svelte';
+	import { attachTip } from '../tip.js';
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import type { UploadItem, UploadResult } from '../types.js';
 
-	/** Any other attribute (`data-*`, `aria-*`, `id`, `class`, ...) is forwarded to the root `<div>` that holds the drop zone and the file list (not to the drop zone itself). */
+	/** Any other attribute (`data-*`, `aria-*`, `id`, `class`, ...) is forwarded to the root `<div>` that holds the drop zone (or button) and the file list (not to the drop zone itself). */
 	let {
 		files = $bindable([]),
 		accept,
@@ -80,6 +81,9 @@
 		prompt,
 		class: cls,
 		labels,
+		variant = 'zone',
+		size = 'md',
+		buttonVariant = 'outlined',
 		...rest
 	}: {
 		files?: UploadItem[];
@@ -116,6 +120,19 @@
 		prompt?: string | Snippet;
 		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
 		labels?: Partial<FileUploadLabels>;
+		/**
+		 * `zone` (default): the dashed drop zone with its icon, prompt and hint. `button`: one compact `Button` (icon `upload`) for tight
+		 * spaces such as a side panel. Its text is `prompt` (a string or a snippet), else `label`, else "Upload files". A click opens the picker;
+		 * it stays a drop target (dragging files over it outlines it with a dashed ring) and a `paste` target while it has focus. The hint (or the
+		 * generated accepted types and size limit) becomes its hover/focus tooltip and its accessible description instead of visible text. Files
+		 * show as compact rows under it (name, a thin progress bar while uploading, retry and cancel); `list={false}` keeps the one-line error.
+		 * `accept`, `maxSize`, `maxFiles`, `multiple`, `upload` and `onfiles` behave exactly as with the zone.
+		 */
+		variant?: 'zone' | 'button';
+		/** Size of the `button` variant. Ignored by the zone. */
+		size?: 'sm' | 'md';
+		/** The `Button` variant used by `variant="button"` (`outlined` by default). Ignored by the zone. */
+		buttonVariant?: 'filled' | 'tonal' | 'outlined' | 'minimal';
 	} & Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'prompt'> = $props();
 	const L = useLabels('FileUpload', DEFAULTS, () => labels);
 	// ids of files that failed validation (size, count): retrying cannot help, whatever language their message is in
@@ -184,6 +201,16 @@
 		return () => document.removeEventListener('paste', pasted);
 	});
 	const firstError = $derived(files.find((f) => f.status === 'error'));
+	const hintText = $derived(hint ?? [accept && L.accepted(accept), maxSize != null && L.max(fmt(maxSize))].filter(Boolean).join(' · '));
+	const uid = $props.id();
+	/** The button variant's hint as a hover/focus tooltip on its `<button>`. The same text is already the button's `aria-describedby` (hidden text, rendered on the server too), so the tip is not read again. */
+	const hintTip = (wrap: HTMLElement) => {
+		const text = hintText;
+		if (!text) return;
+		return attachTip(wrap.querySelector('button')!, { id: `${uid}-tip`, text: () => text, duplicatesName: true, keepEscape: true });
+	};
+	function dragenter(e: DragEvent) { e.preventDefault(); depth++; over = !disabled; }
+	function dragleave() { if (--depth <= 0) { over = false; depth = 0; } }
 	function drop(e: DragEvent) {
 		e.preventDefault();
 		over = false; depth = 0;
@@ -191,15 +218,37 @@
 	}
 </script>
 
+{#snippet picker()}
+	<input bind:this={input} type="file" class="tr-visually-hidden" {accept} multiple={!single} {disabled} tabindex="-1" aria-hidden="true"
+		onchange={(e) => { add(e.currentTarget.files!); /* a type="file" input always has a FileList */ e.currentTarget.value = ''; }} />
+{/snippet}
+
 <div class={['fu', cls]} {...rest}>
+	{#if variant === 'button'}
+		<!-- the <button> inside is the control; this wrapper only catches files dragged onto it or pasted while it has focus -->
+		<!-- svelte-ignore a11y_no_static_element_interactions -->
+		<div class="bz" data-over={over} {@attach hintTip}
+			ondragenter={dragenter}
+			ondragover={(e) => e.preventDefault()}
+			ondragleave={dragleave}
+			ondrop={drop}
+			onpaste={paste === true || paste === 'zone' ? pasted : undefined}
+		>
+			<Button variant={buttonVariant} {size} icon="upload" {disabled} tooltip={hintText ? false : undefined} aria-describedby={hintText ? `${uid}-hint` : undefined} onclick={() => input.click()}>
+				{#if typeof prompt === 'string'}{prompt}{:else if prompt}{@render prompt()}{:else}{label ?? L.label}{/if}
+			</Button>
+			{#if hintText}<span id="{uid}-hint" class="tr-visually-hidden">{hintText}</span>{/if}
+			{@render picker()}
+		</div>
+	{:else}
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div
 		class="zone" role="button" tabindex={disabled ? -1 : 0} aria-label={label ?? L.label} aria-disabled={disabled} data-over={over}
 		onclick={() => !disabled && input.click()}
 		onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && !disabled && (e.preventDefault(), input.click())}
-		ondragenter={(e) => { e.preventDefault(); depth++; over = true; }}
+		ondragenter={dragenter}
 		ondragover={(e) => e.preventDefault()}
-		ondragleave={() => { if (--depth <= 0) { over = false; depth = 0; } }}
+		ondragleave={dragleave}
 		ondrop={drop}
 		onpaste={paste === true || paste === 'zone' ? pasted : undefined}
 	>
@@ -208,11 +257,11 @@
 		{:else if prompt}{@render prompt()}
 		{:else}<div><strong>{L.dropFiles}</strong> {L.or} <span class="link">{L.browse}</span></div>{/if}
 		{#if hint || accept || maxSize}
-			<div class="hint">{hint ?? [accept && L.accepted(accept), maxSize != null && L.max(fmt(maxSize))].filter(Boolean).join(' · ')}</div>
+			<div class="hint">{hintText}</div>
 		{/if}
-		<input bind:this={input} type="file" class="tr-visually-hidden" {accept} multiple={!single} {disabled} tabindex="-1" aria-hidden="true"
-			onchange={(e) => { add(e.currentTarget.files!); /* a type="file" input always has a FileList */ e.currentTarget.value = ''; }} />
+		{@render picker()}
 	</div>
+	{/if}
 
 	{#if !list}
 		{#if firstError}<div class="err solo" role="alert">{firstError.file.name}: {firstError.error}</div>{/if}
@@ -257,5 +306,17 @@
 	.name span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 	.size { color: var(--tr-on-surface-variant); font-size: var(--tr-text-sm); font-variant-numeric: tabular-nums; flex: none; }
 	.solo { margin-top: 6px; }
+	/* variant="button": the drop target is the button itself; dragging files over it draws a dashed ring (a shape, not only a colour) */
+	.bz { display: inline-flex; max-width: 100%; border-radius: var(--tr-radius-md); }
+	.bz[data-over='true'] { outline: 2px dashed var(--tr-primary); outline-offset: 3px; background: color-mix(in srgb, var(--tr-primary-container) 55%, transparent); }
+	/* ...and its files as compact one-line rows: name and a thin bar side by side, an error wraps under the name */
+	.bz ~ .list { margin-top: 6px; gap: 4px; grid-template-columns: minmax(0, 1fr); }
+	.bz ~ .list li { gap: 6px; padding: 2px 2px 2px 8px; }
+	.bz ~ .list .meta { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; }
+	.bz ~ .list .name { flex: 1 1 0; min-width: 0; }
+	.bz ~ .list .name span:first-child { font-weight: 500; font-size: var(--tr-text-sm); }
+	.bz ~ .list .size { display: none; }
+	.bz ~ .list .meta > :global(.pb) { flex: 0 0 34%; }
+	.bz ~ .list .err { flex-basis: 100%; }
 	.err { color: var(--tr-danger); font-size: var(--tr-text-sm); }
 </style>
