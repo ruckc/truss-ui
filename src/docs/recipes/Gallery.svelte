@@ -42,13 +42,16 @@
 <h2>Recipe: per-photo actions and stable keys</h2>
 <p>
 	<code>itemActions</code> overlays your controls on each thumbnail's top corner. They show while the thumbnail is hovered or has keyboard focus inside, and always on a
-	touch screen (a coarse pointer). They sit beside the thumbnail button rather than inside it, so pressing them never opens the viewer. Opening the viewer is the
+	screen that can be touched (any coarse pointer, touch laptops included), where the buttons in them grow to a 36px touch target: use <code>size="sm"</code> buttons and
+	let the overlay size them. They sit beside the thumbnail button rather than inside it, so pressing them never opens the viewer. Opening the viewer is the
 	thumbnail's own primary action, so the overlay is just a <code>MenuButton</code> with <code>icon="more"</code> and <code>iconOnly</code>, each item with an icon and
 	the destructive one last, marked <code>danger</code>, after a divider. <code>lightboxActions</code> puts actions in the viewer's bar (see <code>Lightbox</code>).
 </p>
 <p>
-	Give every item an <code>id</code>: the grid is keyed by it, so removing a photo leaves the other thumbnails and their loaded images alone. Without one, items are keyed by
-	position. If the photo that opened the viewer is deleted there, closing the viewer focuses the thumbnail of the last photo shown instead.
+	Give every item a unique <code>id</code> (<code>1</code> and <code>'1'</code> count as different): the grid is keyed by it, so removing a photo leaves the other
+	thumbnails and their loaded images alone. Without ids, or if two are equal, items are keyed by position. A thumbnail deleted from its own menu hands keyboard focus to the
+	thumbnail now in its place (the list itself once it is empty). If the photo that opened the viewer is deleted there, closing the viewer focuses the thumbnail of the last
+	photo shown instead.
 </p>
 <div class="demo">
 	<div class="cell">

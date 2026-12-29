@@ -19672,7 +19672,7 @@
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
-				"doc": "Your controls for one picture, overlaid on its thumbnail's top corner: shown while the thumbnail is hovered or has keyboard focus inside, and always with a coarse pointer (touch). They sit beside the thumbnail button, not in it, so pressing them never opens the viewer. Use small (`size=\"sm\"`) icon-only buttons."
+				"doc": "Your controls for one picture, overlaid on its thumbnail's top corner: shown while the thumbnail is hovered or has keyboard focus inside, and always on a screen that can be touched (`any-pointer: coarse`), where buttons in them also grow to a 36px touch target. They sit beside the thumbnail button, not in it, so pressing them never opens the viewer. Use small (`size=\"sm\"`) icon-only buttons. A deleted thumbnail passes keyboard focus to the one that takes its place."
 			},
 			{
 				"name": "lightboxActions",
@@ -21365,7 +21365,7 @@
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
-				"doc": "Your controls for the shown picture, rendered in the top bar before the zoom and close buttons: an icon-only `Button` (delete), a `MenuButton` with `icon=\"more\"`, say. Use `variant=\"minimal\"` and `size=\"sm\"` to match the bar. Tab reaches them, and the viewer's keys (arrows, `+`, `-`, `0`, Home, End) do nothing while focus is in one or in a menu it opened; Escape in an open menu closes only the menu."
+				"doc": "Your controls for the shown picture, rendered in the top bar before the zoom and close buttons: an icon-only `Button` (delete), a `MenuButton` with `icon=\"more\"`, say. Use `variant=\"minimal\"` and `size=\"sm\"` to match the bar. Tab reaches them. On a plain button or link among them the left and right arrows, Home and End still page (handy after a delete); the other viewer keys (`+`, `-`, `0`, up and down) do nothing there, and no viewer key works in a text field, in a control with its own keyboard role, or in a menu one opened. Escape in an open menu closes only the menu."
 			},
 			{
 				"name": "class",

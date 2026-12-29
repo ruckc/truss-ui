@@ -60,12 +60,13 @@
 	The <code>actions</code> snippet gets the shown picture and its index and renders in the viewer's top bar, before the zoom and close buttons. Keep to the bar's look:
 	one primary action as an icon-only <code>Button</code> (<code>variant="minimal"</code>, <code>size="sm"</code>, an <code>aria-label</code> that also shows as its tooltip),
 	and everything else in a <code>MenuButton</code> with <code>icon="more"</code> and <code>iconOnly</code>, each item with an icon and destructive ones last, marked
-	<code>danger</code>, after a divider. Tab reaches the actions; while focus is in one, or in the menu it opened, the viewer's keys leave it alone, and Escape in an open
-	menu closes only the menu.
+	<code>danger</code>, after a divider. Tab reaches the actions. On a plain button among them, the left and right arrows, <kbd>Home</kbd> and <kbd>End</kbd> still
+	page (so after a delete you can move on without leaving the button), while the zoom keys do nothing. A text field, a control with its own keyboard role, or a menu one
+	opened keeps every key to itself, and Escape in an open menu closes only the menu.
 </p>
 <p>
-	Deleting a picture just shrinks <code>items</code>. The viewer stays on the same position (or the new last picture), announces it, keeps focus inside, and closes itself,
-	returning focus to what opened it, when no picture is left.
+	Deleting a picture just shrinks <code>items</code>. The viewer stays on the same position (or the new last picture, reporting the new <code>index</code> through
+	<code>onchange</code>), announces it, keeps focus inside, and closes itself, returning focus to what opened it, when no picture is left.
 </p>
 <div class="demo">
 	<div class="cell">
