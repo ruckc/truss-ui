@@ -181,14 +181,58 @@ test.describe('ResponsivePanel resizable (#437)', () => {
 		expect(await pw(h.page)).toBe(400);
 	});
 
-	test('persist: the width survives a reload; a bad stored value and broken storage are ignored', async ({ browser, h }) => {
+	test('persist: restored on a remount; a number is stored bare; a bad stored value and broken storage are ignored; off without resizable', async ({ h }) => {
+		const KEY = 'rp-width-437-remount';
+		const stored = () => h.page.evaluate((k) => localStorage.getItem(k), KEY);
+		await wide(h);
+		await h.page.evaluate((k) => localStorage.removeItem(k), KEY);
+		try {
+			await mount(h, { persist: KEY });
+			await expect.poll(stored).toBe('360px');
+			await sep(h.page).focus();
+			await h.page.keyboard.press('Shift+ArrowRight');
+			await expect.poll(stored).toBe('440px');
+			await h.reset();
+			await mount(h, { persist: KEY });
+			await expect.poll(() => pw(h.page)).toBe(440);
+			expect(await h.val('width')).toBe('440px');
+			// a number is stored bare and read back as a number
+			await h.page.evaluate((k) => localStorage.setItem(k, '300'), KEY);
+			await mount(h, { persist: KEY, width: 200 });
+			await expect.poll(() => h.val('width')).toBe(300);
+			await expect.poll(stored).toBe('300');
+			// something that is not a plain length is ignored (and overwritten)
+			await h.page.evaluate((k) => localStorage.setItem(k, '1px;}body{x:y'), KEY);
+			await mount(h, { persist: KEY });
+			await expect.poll(stored).toBe('360px');
+			expect(await pw(h.page)).toBe(360);
+			// a stored value equal to the prop changes nothing
+			await mount(h, { persist: KEY });
+			expect(await h.val('width')).toBe('360px');
+			expect(await stored()).toBe('360px');
+			// storage that throws: the panel still works, nothing is remembered
+			await h.page.evaluate(() => { (window as any).__getItem = Storage.prototype.getItem; Storage.prototype.getItem = () => { throw new Error('denied'); }; });
+			await mount(h, { persist: KEY });
+			await sep(h.page).focus();
+			await h.page.keyboard.press('ArrowRight');
+			expect(await h.val('width')).toBe('376px');
+		} finally {
+			await h.page.evaluate(() => { if ((window as any).__getItem) Storage.prototype.getItem = (window as any).__getItem; delete (window as any).__getItem; });
+		}
+		// without resizable nothing is read or written
+		await h.page.evaluate((k) => localStorage.removeItem(k), KEY);
+		await h.mount('ResponsivePanel', {}, { props: { persist: KEY } });
+		await h.settle();
+		expect(await stored()).toBeNull();
+	});
+
+	test('persist: the width survives a real page reload', async ({ browser, h }) => {
 		test.setTimeout(240_000); // a fresh page loads the whole harness, twice (slow on a cold dev server)
 		await withFreshPage(browser, originOf(h), async (f) => {
 			const KEY = 'rp-width-437';
 			await f.page.setViewportSize({ width: 1100, height: 800 });
 			await f.page.evaluate(() => localStorage.clear());
 			await mount(f, { persist: KEY });
-			await expect.poll(() => f.page.evaluate((k) => localStorage.getItem(k), KEY)).toBe('360px');
 			await sep(f.page).focus();
 			await f.page.keyboard.press('Shift+ArrowRight');
 			await expect.poll(() => f.page.evaluate((k) => localStorage.getItem(k), KEY)).toBe('440px');
@@ -197,26 +241,7 @@ test.describe('ResponsivePanel resizable (#437)', () => {
 			await mount(f, { persist: KEY });
 			await expect.poll(() => pw(f.page)).toBe(440);
 			expect(await f.val('width')).toBe('440px');
-			// a number is stored bare and read back as a number
-			await f.page.evaluate((k) => localStorage.setItem(k, '300'), KEY);
-			await mount(f, { persist: KEY, width: 200 });
-			await expect.poll(() => f.val('width')).toBe(300);
-			// something that is not a plain length is ignored (and overwritten)
-			await f.page.evaluate((k) => localStorage.setItem(k, '1px;}body{x:y'), KEY);
-			await mount(f, { persist: KEY });
-			await expect.poll(() => f.page.evaluate((k) => localStorage.getItem(k), KEY)).toBe('360px');
-			expect(await pw(f.page)).toBe(360);
-			// storage that throws: the panel still works, nothing is remembered
-			await f.page.evaluate(() => { (window as any).__getItem = Storage.prototype.getItem; Storage.prototype.getItem = () => { throw new Error('denied'); }; });
-			await mount(f, { persist: KEY });
-			await sep(f.page).focus();
-			await f.page.keyboard.press('ArrowRight');
-			expect(await f.val('width')).toBe('376px');
-			// without resizable nothing is read or written
-			await f.page.evaluate(() => { Storage.prototype.getItem = (window as any).__getItem; });
-			await f.page.evaluate(() => localStorage.clear());
-			await f.mount('ResponsivePanel', {}, { props: { persist: KEY } });
-			expect(await f.page.evaluate((k) => localStorage.getItem(k), KEY)).toBeNull();
+			await expect(sep(f.page)).toHaveAttribute('aria-valuenow', '440');
 		});
 	});
 
@@ -229,6 +254,13 @@ test.describe('ResponsivePanel resizable (#437)', () => {
 		await expect(sep(h.page)).toHaveCount(0); // not displayed, so not in the accessibility tree or the tab order
 		await expect(panel(h.page).locator('.edge')).toBeHidden();
 		await expect(panel(h.page).locator('.edge')).not.toHaveAttribute('aria-valuenow');
+		// even a scripted key or press on the hidden separator does nothing to a sheet
+		await panel(h.page).locator('.edge').evaluate((e) => {
+			e.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+			e.dispatchEvent(new PointerEvent('pointerdown', { button: 0, pointerId: 1, bubbles: true }));
+		});
+		expect(await h.val('width')).toBe('360px');
+		await expect(panel(h.page)).not.toHaveAttribute('data-resizing');
 		await expect(h.page.getByRole('button', { name: 'Resize panel' })).toBeVisible();
 		expect(await panel(h.page).evaluate((e) => getComputedStyle(e).overflow)).toBe('hidden');
 		await h.page.setViewportSize({ width: 1100, height: 800 });
@@ -267,11 +299,12 @@ test.describe('ResponsivePanel resizable (#437)', () => {
 		}, { hasTouch: true, isMobile: true, viewport: { width: 1100, height: 800 } });
 	});
 
-	test('two resizable panels on one page, left and right, each with its own persist key: no interference, restored after a reload, mirrored right to left', async ({ browser, h }) => {
-		test.setTimeout(240_000);
-		await withFreshPage(browser, originOf(h), async (f) => {
+	test('two resizable panels on one page, left and right, each with its own persist key: no interference, restored on a remount, mirrored right to left', async ({ h }) => {
+		const f = h;
+		const clear = () => f.page.evaluate(() => ['rp-tools', 'rp-layers'].forEach((k) => localStorage.removeItem(k)));
+		{
 			await f.page.setViewportSize({ width: 1100, height: 800 });
-			await f.page.evaluate(() => localStorage.clear());
+			await clear();
 			const both = (extra: Record<string, unknown> = {}) => f.mount('ResponsivePanel', {}, { props: { pair: true, resizable: true, persist: 'rp-tools', persist2: 'rp-layers', width2: '300px', ...extra }, bind: ['width2'] });
 			const tools = f.page.getByRole('separator', { name: 'Resize tools' }), layers = f.page.getByRole('separator', { name: 'Resize layers' });
 			const box = (name: string) => f.page.getByRole('region', { name }).boundingBox().then((b) => b!);
@@ -309,8 +342,7 @@ test.describe('ResponsivePanel resizable (#437)', () => {
 			expect(await f.val('width')).toBe('420px');
 			await f.page.keyboard.press('ArrowLeft');
 
-			await f.page.reload();
-			await f.page.locator('#stage[data-ready=true]').waitFor();
+			await f.reset();
 			await both();
 			await expect.poll(async () => [Math.round((await box('Tools')).width), Math.round((await box('Layers')).width)]).toEqual([420, 316]);
 			expect(await f.val('width2')).toBe('316px');
@@ -318,7 +350,7 @@ test.describe('ResponsivePanel resizable (#437)', () => {
 			expect(await f.axe()).toEqual([]);
 
 			// right to left the row is mirrored: the right panel docks on the left, its separator on its right edge, and ArrowRight widens it
-			await f.page.evaluate(() => localStorage.clear());
+			await clear();
 			await both({ appDir: 'rtl' });
 			const rr = await box('Layers');
 			expect(Math.round(rr.x)).toBe(Math.round(app.x));
@@ -330,6 +362,7 @@ test.describe('ResponsivePanel resizable (#437)', () => {
 			await f.page.keyboard.press('ArrowLeft'); // the left panel is on the right now: ArrowLeft widens it
 			expect(await f.val('width')).toBe('376px');
 			expect(await f.val('width2')).toBe('316px');
-		});
+			await clear();
+		}
 	});
 });
