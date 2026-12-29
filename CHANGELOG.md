@@ -1,3 +1,18 @@
+## [1.89.0](https://github.com/ruckc/truss-ui/compare/v1.88.0...v1.89.0) (2026-12-29)
+
+### Features
+
+* **avatar:** referrerpolicy and crossorigin on Avatar and every avatar object ([#431](https://github.com/ruckc/truss-ui/issues/431)) ([1e63503](https://github.com/ruckc/truss-ui/commit/1e635038ce206d35dafa22614b6ae86111560cb8))
+* **map:** scaleUnits picks the scale line's units or hides it ([#430](https://github.com/ruckc/truss-ui/issues/430)) ([fd4c304](https://github.com/ruckc/truss-ui/commit/fd4c304d4d7f921982574d64cd4a10ca7fb0ccb3))
+* **map:** selectDrawn selects a newly drawn feature ([#432](https://github.com/ruckc/truss-ui/issues/432)) ([74ba061](https://github.com/ruckc/truss-ui/commit/74ba06106c8d7ced016c2e65db7ffead2e65faa2))
+
+### Bug Fixes
+
+* **avatar:** a loaded picture keeps its img when src changes ([#431](https://github.com/ruckc/truss-ui/issues/431)) ([1dc1ccf](https://github.com/ruckc/truss-ui/commit/1dc1ccf9860a142694a6e418b9dd39d8d3ba7bf2))
+* **map:** selectDrawn skips a feature already selected and a Map that went ([#432](https://github.com/ruckc/truss-ui/issues/432)) ([b10ee03](https://github.com/ruckc/truss-ui/commit/b10ee0320188e42bcc9b2e9adc0adbe21c42d4d5))
+* **map:** the press that finishes a draw is never a selection click ([#432](https://github.com/ruckc/truss-ui/issues/432)) ([1a569f6](https://github.com/ruckc/truss-ui/commit/1a569f6788dd9dcdf8a884f9b068fb17c44f0ce7))
+* **map:** the scale line put back after scaleUnits=false sits after the attribution in the DOM ([#430](https://github.com/ruckc/truss-ui/issues/430)) ([e455e5f](https://github.com/ruckc/truss-ui/commit/e455e5f7d484eb11085057d0fa5fc74fd7e67525))
+
 ## [1.88.0](https://github.com/ruckc/truss-ui/compare/v1.87.0...v1.88.0) (2026-12-26)
 
 ### Features
