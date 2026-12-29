@@ -19556,7 +19556,7 @@
 		"package": "@ruckc/truss-ui",
 		"category": "Data display",
 		"summary": "A responsive grid of thumbnail buttons that opens a Lightbox at the picture you pick, with optional captions; closing the viewer returns focus to the thumbnail.",
-		"notes": "A grid of thumbnails that open a Lightbox at the picture you pick. Each thumbnail is a button named by its picture's `alt` (else its caption, else \"Image 3\"); closing the viewer puts focus back on the thumbnail that opened it. The viewer's index is the grid's too, so paging in the viewer and closing leaves `index` on the last picture seen.",
+		"notes": "A grid of thumbnails that open a Lightbox at the picture you pick. Each thumbnail is a button named by its picture's `alt` (else its caption, else \"Image 3\"); closing the viewer puts focus back on the thumbnail that opened it. The viewer's index is the grid's too, so paging in the viewer and closing leaves `index` on the last picture seen. Give items an `id` and removing one leaves the other thumbnails (and their loaded images) in place. `itemActions` overlays your controls on each thumbnail's corner (shown on hover and keyboard focus, always on touch screens), and `lightboxActions` puts them in the viewer's bar.",
 		"extends": [],
 		"props": [
 			{
@@ -19664,6 +19664,24 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Replaces the built-in texts of the viewer that opens from the gallery (see `Lightbox`)."
+			},
+			{
+				"name": "itemActions",
+				"type": "Snippet<[item: GalleryItem, index: number]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Your controls for one picture, overlaid on its thumbnail's top corner: shown while the thumbnail is hovered or has keyboard focus inside, and always with a coarse pointer (touch). They sit beside the thumbnail button, not in it, so pressing them never opens the viewer. Use small (`size=\"sm\"`) icon-only buttons."
+			},
+			{
+				"name": "lightboxActions",
+				"type": "Snippet<[item: GalleryItem, index: number]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Passed to the viewer as its `actions`: your controls for the shown picture, in the viewer's top bar (see `Lightbox`)."
 			},
 			{
 				"name": "class",
@@ -21213,7 +21231,7 @@
 		"package": "@ruckc/truss-ui",
 		"category": "Data display",
 		"summary": "A full-screen picture viewer on a native modal dialog: arrow keys, swipe and buttons to move between pictures, wheel, pinch, double-click and +/- to zoom, drag or arrow keys to pan, captions announced as they change, Escape or swipe down to close, and focus returned to what opened it.",
-		"notes": "A full-screen picture viewer on a native modal `<dialog>`: the page behind is inert, focus stays inside and returns to whatever opened it, and Escape (or the close button, or a swipe down) closes it. `onclose` runs once per close, whichever way it happened, after the dialog has closed. Arrow keys, a swipe or the buttons move between pictures; the mouse wheel, a pinch, double-click, the zoom buttons and `+`, `-` and `0` zoom, and a zoomed picture is dragged or moved with the arrow keys. The picture, its position and the caption are announced as it changes. Nothing is rendered or loaded while it is closed.",
+		"notes": "A full-screen picture viewer on a native modal `<dialog>`: the page behind is inert, focus stays inside and returns to whatever opened it, and Escape (or the close button, or a swipe down) closes it. `onclose` runs once per close, whichever way it happened, after the dialog has closed. Arrow keys, a swipe or the buttons move between pictures; the mouse wheel, a pinch, double-click, the zoom buttons and `+`, `-` and `0` zoom, and a zoomed picture is dragged or moved with the arrow keys. The picture, its position and the caption are announced as it changes. Nothing is rendered or loaded while it is closed. `actions` puts your own controls for the shown picture (a delete button, a ⋯ menu) in the top bar; the viewer's keys leave them alone. When `items` shrinks while it is open (a picture was deleted) the index is clamped and the new position announced, focus stays in the viewer, and it closes once no picture is left.",
 		"extends": [
 			"HTMLDialogAttributes"
 		],
@@ -21339,6 +21357,15 @@
 				"snippet": false,
 				"callback": true,
 				"doc": "Called with the new index when the user moves to another picture."
+			},
+			{
+				"name": "actions",
+				"type": "Snippet<[item: LightboxItem, index: number]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Your controls for the shown picture, rendered in the top bar before the zoom and close buttons: an icon-only `Button` (delete), a `MenuButton` with `icon=\"more\"`, say. Use `variant=\"minimal\"` and `size=\"sm\"` to match the bar. Tab reaches them, and the viewer's keys (arrows, `+`, `-`, `0`, Home, End) do nothing while focus is in one or in a menu it opened; Escape in an open menu closes only the menu."
 			},
 			{
 				"name": "class",
