@@ -6,7 +6,7 @@
 		alt?: string;
 		/** Shown under the picture and announced when it changes. */
 		caption?: string;
-		/** A stable identity (a database id, say). A Gallery keys its thumbnails by it, so removing one picture leaves the others' elements (and loaded images) alone. Falls back to the position. */
+		/** A stable identity, unique in the list (a database id, say). A Gallery keys its thumbnails by it, so removing one picture leaves the others' elements (and loaded images) alone. `1` and `'1'` are different ids. Without ids, or if any two are equal, thumbnails are keyed by position. */
 		id?: string | number;
 	}
 
@@ -102,8 +102,9 @@
 		onchange?: (index: number) => void;
 		/**
 		 * Your controls for the shown picture, rendered in the top bar before the zoom and close buttons: an icon-only `Button` (delete), a `MenuButton` with `icon="more"`, say.
-		 * Use `variant="minimal"` and `size="sm"` to match the bar. Tab reaches them, and the viewer's keys (arrows, `+`, `-`, `0`, Home, End) do nothing while focus is in one
-		 * or in a menu it opened; Escape in an open menu closes only the menu.
+		 * Use `variant="minimal"` and `size="sm"` to match the bar. Tab reaches them. On a plain button or link among them the left and right arrows, Home and End still page
+		 * (handy after a delete); the other viewer keys (`+`, `-`, `0`, up and down) do nothing there, and no viewer key works in a text field, in a control with its own
+		 * keyboard role, or in a menu one opened. Escape in an open menu closes only the menu.
 		 */
 		actions?: Snippet<[item: LightboxItem, index: number]>;
 		class?: string;
@@ -112,8 +113,8 @@
 	const L = useLabels('Lightbox', DEFAULTS, () => labels);
 	let el: HTMLDialogElement;
 	let stage = $state<HTMLElement>();
-	let bar = $state<HTMLElement>();
-	let acts = $state<HTMLElement>();
+	/** The actions' box, while the viewer shows one (looked up: it comes and goes with the picture and with `actions`). */
+	const actsEl = () => el.querySelector<HTMLElement>(':scope > .bar > .acts');
 	let view = $state<View>(HOME);
 	let swipe = $state({ x: 0, y: 0 });
 	let opener: Element | null = null;
@@ -133,14 +134,15 @@
 			opener = document.activeElement;
 			openModal(el);
 			// the dialog focuses its first control: keep that off the actions, whose keys are their own, so the arrow keys page from the start
-			// (queried: `bind:this` has not run yet in the update that opens it)
-			const box = el.querySelector('.acts');
-			if (box?.contains(document.activeElement)) [...el.querySelectorAll<HTMLElement>('.bar button:not([disabled])')].find((b) => !box.contains(b))!.focus();
+			const box = actsEl();
+			if (box?.contains(document.activeElement)) [...el.querySelectorAll<HTMLElement>(':scope > .bar button:not([disabled])')].find((b) => !box.contains(b))!.focus();
 		} else if (!open && el.open) closeModal(el);
 	});
 	// Every way of closing (Escape, the close button, a swipe down, the owner setting `open = false`) ends in the dialog's one `close` event, so
 	// `onclose` runs exactly once per close, from here. It is asynchronous: the dialog is already hidden when it arrives.
 	function closed() {
+		// the close event of a dialog that was open when the viewer was unmounted arrives after `bind:this` let go of it
+		if (!el) return;
 		if (el.open) {
 			// a close that was queued before the viewer was reopened: it did happen (so `onclose` runs), but the viewer is open again and stays so
 			onclose?.();
@@ -150,6 +152,8 @@
 		opener = null;
 		open = false;
 		view = HOME;
+		// the list may have shrunk as it closed (the owner deleted a picture and closed at once): leave a bound index in range
+		clampIndex();
 		onclose?.();
 		if (o instanceof HTMLElement && o.isConnected) o.focus();
 	}
@@ -161,7 +165,7 @@
 	$effect(() => {
 		const n = count;
 		const shown = open;
-		const i = index;
+		index;
 		untrack(() => {
 			if (!shown) {
 				seen = -1;
@@ -173,16 +177,24 @@
 				seen = n;
 				return;
 			}
-			if (!Object.is(i, at)) index = at; // (Object.is: a NaN index must not loop)
+			clampIndex();
 			if (n < seen) tick().then(refocus);
 			seen = n;
 		});
 	});
+	/** Pulls a bound index that is out of range back to the picture shown, and reports the move. */
+	function clampIndex() {
+		// (Object.is: a NaN index must not loop)
+		if (Object.is(index, at)) return;
+		index = at;
+		onchange?.(at);
+	}
 	/** After pictures were removed: focus that fell out of the viewer goes to its first action, else to the close button. */
 	function refocus() {
-		if (el.contains(document.activeElement)) return;
-		const first = acts?.querySelector<HTMLElement>('button:not([disabled]), [href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])');
-		(first ?? bar?.querySelector<HTMLElement>('[data-close]'))?.focus();
+		// (the viewer may have been unmounted in the meantime)
+		if (!el || el.contains(document.activeElement)) return;
+		const first = actsEl()?.querySelector<HTMLElement>('button:not([disabled]), [href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])');
+		(first ?? el.querySelector<HTMLElement>(':scope > .bar [data-close]'))?.focus();
 	}
 
 	// a new picture starts unzoomed (also one that took the place of a deleted one)
@@ -220,10 +232,14 @@
 		return [x - (r.left + r.width / 2), y - (r.top + r.height / 2)] as const;
 	}
 
+	const PAGING = new Set(['ArrowLeft', 'ArrowRight', 'Home', 'End']);
+	/** A button or link of no particular role, not in a popover and not holding one open: arrows mean nothing to it. */
+	const plainControl = (t: Element) => t.matches('button:not([role]):not([aria-expanded="true"]), a[href]:not([role])') && !t.closest('[data-tr-popover]');
 	function key(e: KeyboardEvent) {
 		const t = e.target as Element;
-		// Keys typed in an action, or in a menu it opened (which sits inside it), are the action's. An Escape in an open menu closes only the menu.
-		if (acts?.contains(t) && (e.key !== 'Escape' || t.closest('[data-tr-popover]'))) return;
+		// Keys typed in an action, or in a menu it opened (which sits inside it), are the action's: an Escape in an open menu closes only the menu.
+		// A plain button or link there has no use for the paging keys, so those still page (after a delete, say); everything else is left alone.
+		if (actsEl()?.contains(t) && (e.key === 'Escape' ? t.closest('[data-tr-popover]') : !(PAGING.has(e.key) && plainControl(t)))) return;
 		if (e.key === 'Escape') {
 			// the native close does the work; mark the key as used so a Drawer or Shell sheet underneath stays open
 			consumeEscape(e, true);
@@ -338,10 +354,10 @@
 	onkeydown={key}
 >
 	{#if open && item}
-		<div class="bar" bind:this={bar}>
+		<div class="bar">
 			{#if many}<span class="count" aria-hidden="true">{at + 1} / {count}</span>{/if}
 			<span class="grow"></span>
-			{#if actions}<div class="acts" bind:this={acts}>{@render actions(item, at)}</div>{/if}
+			{#if actions}<div class="acts">{@render actions(item, at)}</div>{/if}
 			{#if zoomable}
 				<Button variant="minimal" intent="neutral" size="sm" icon="zoom-out" aria-label={L.zoomOut} disabled={!zoomed} onclick={() => zoomTo(view.scale / 1.5)} />
 				<Button variant="minimal" intent="neutral" size="sm" icon="zoom-in" aria-label={L.zoomIn} disabled={view.scale >= maxZoom} onclick={() => zoomTo(view.scale * 1.5)} />
