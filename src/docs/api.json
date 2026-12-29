@@ -18037,7 +18037,7 @@
 		"name": "Avatar",
 		"package": "@ruckc/truss-ui",
 		"category": "Data display",
-		"summary": "An image or initials with a stable colour and optional status dot.",
+		"summary": "An image or initials with a stable colour and optional status dot; referrerpolicy and crossorigin go to the image, and a failed picture is retried when its src, referrerpolicy or crossorigin changes.",
 		"notes": "",
 		"extends": [],
 		"props": [
@@ -18048,7 +18048,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Display name (used for initials and the accessible name)."
+				"doc": "Display name (used for initials, the tooltip and the accessible name)."
 			},
 			{
 				"name": "src",
@@ -18057,7 +18057,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Image URL. Falls back to initials if it fails to load."
+				"doc": "Image URL. Falls back to initials if it fails to load; another `src`, `referrerpolicy` or `crossorigin` is tried afresh."
 			},
 			{
 				"name": "size",
@@ -18077,6 +18077,24 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Presence dot: `success`, `warning`, `danger` or `neutral`."
+			},
+			{
+				"name": "referrerpolicy",
+				"type": "ReferrerPolicy",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The picture's `referrerpolicy`, as given to the `<img>` (also on the server). `'no-referrer'` for hosts that refuse a picture depending on the `Referer`, such as Google sign-in pictures (`lh3.googleusercontent.com`), which can answer 403. Unset, the browser's default applies."
+			},
+			{
+				"name": "crossorigin",
+				"type": "'anonymous' | 'use-credentials'",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The picture's `crossorigin`, as given to the `<img>` (also on the server): a CORS request, with or without credentials. Unset, there is none."
 			}
 		],
 		"source": "src/lib/components/Avatar.svelte"
@@ -18091,12 +18109,12 @@
 		"props": [
 			{
 				"name": "people",
-				"type": "{ name: string; src?: string }[]",
+				"type": "AvatarSource[]",
 				"required": true,
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "The people to show: `{ name, src? }[]`."
+				"doc": "The people, in order, each an `AvatarSource` (`{ name, src?, referrerpolicy?, crossorigin? }`). `name` keys each one, so keep names unique."
 			},
 			{
 				"name": "max",
@@ -24471,6 +24489,24 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "The avatar image URL. Without it, or when it fails to load, the author's initials are shown."
+			},
+			{
+				"name": "avatarReferrerpolicy",
+				"type": "ReferrerPolicy",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The avatar image's `referrerpolicy` (`'no-referrer'` for hosts that refuse a picture depending on the `Referer`, such as Google sign-in pictures)."
+			},
+			{
+				"name": "avatarCrossorigin",
+				"type": "'anonymous' | 'use-credentials'",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The avatar image's `crossorigin`."
 			},
 			{
 				"name": "role",

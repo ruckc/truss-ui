@@ -55,6 +55,11 @@
 	"Install app" while <code>installPrompt.canInstall</code>, and Sign out, each group after a divider. Focus moves into the menu on open and back to the trigger on Escape or after a choice, as in MenuButton.
 </p>
 <p>
+	The picture is <code>user.avatarUrl</code>. <code>user.avatarReferrerpolicy</code> and <code>user.avatarCrossorigin</code> go to its <code>&lt;img&gt;</code> (the trigger's and the header's, also
+	server-rendered) as <code>referrerpolicy</code> and <code>crossorigin</code>. Google sign-in pictures (<code>lh3.googleusercontent.com</code>) can answer 403 depending on the Referer, so pass
+	<code>avatarReferrerpolicy: 'no-referrer'</code> for them. A picture that failed is retried when its URL, referrer policy or CORS mode changes.
+</p>
+<p>
 	Sign out submits a hidden <code>&lt;form method="POST" action=&#123;signOutAction&#125;&gt;</code>: a real form post, so it is CSRF-friendly and does not depend on client routing.
 	<code>onsignout</code> runs first and is awaited (clear offline caches, say); if it throws, the error is logged and signing out goes on.
 </p>

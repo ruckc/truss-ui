@@ -24,7 +24,7 @@
 <h2>Recipe: issue thread</h2>
 <p>
 	<code>CommentThread</code> is a labelled <code>section</code> holding an ordered list, oldest first, so the newest entry is at the bottom and the page (not the thread) scrolls.
-	A <code>Comment</code> is an <code>article</code> named by its author and time, with an <code>Avatar</code> (initials when there is no <code>avatar</code> URL), an optional <code>role</code> badge (<code>roleIntent</code> colours it),
+	A <code>Comment</code> is an <code>article</code> named by its author and time, with an <code>Avatar</code> (initials when there is no <code>avatar</code> URL or it fails to load; <code>avatarReferrerpolicy</code> and <code>avatarCrossorigin</code> go to its <code>&lt;img&gt;</code>), an optional <code>role</code> badge (<code>roleIntent</code> colours it),
 	a <code>RelativeTime</code> (<code>timeFormat</code> <code>long</code> or <code>narrow</code>; its title is the absolute time, and server-rendered it shows that absolute UTC time until mounted)
 	and a Markdown body rendered from the parsed tree, never as HTML. <code>tone="self"</code> tints the reader's own comments; <code>plain</code> keeps the text literal; children replace the body.
 	<code>ThreadEvent</code> is a quiet status line with an icon (chosen from its <code>intent</code>, or your <code>icon</code>) and an optional time. The <code>composer</code> snippet places the reply box under the list; use a <code>ChatComposer</code>.

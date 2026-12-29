@@ -157,7 +157,7 @@ export const meta = {
 	ChipGroup: ['Choice', 'A wrapping group of toggle chips: single or multi-select, with an optional empty state and a group or per-option #rrggbb colour.'],
 	Badge: ['Data display', 'A small status pill with an intent colour, or a status word (failed, passed, running...) that picks the intent and is the label.'],
 	TypeGlyph: ['Data display', 'A data-type glyph in its type colour (string, number, boolean, datetime, geo, json, ref, vector, sensitive), alone or with its name; kindOfType and kindOfValue map raw type names and values. DataTable columns take dataType.'],
-	Avatar: ['Data display', 'An image or initials with a stable colour and optional status dot.'],
+	Avatar: ['Data display', 'An image or initials with a stable colour and optional status dot; referrerpolicy and crossorigin go to the image, and a failed picture is retried when its src, referrerpolicy or crossorigin changes.'],
 	AvatarGroup: ['Data display', 'Overlapping avatars with a +N overflow.'],
 	DescriptionList: ['Data display', 'Semantic dl/dt/dd key-value pairs from an items array or DescriptionTerm/DescriptionDetail children; stacked, inline or grid, with optional dividers.'],
 	DescriptionTerm: ['Data display', 'A term (dt) inside a DescriptionList.'],

@@ -136,7 +136,7 @@
 			<li role="presentation" class="heading">{it.heading}</li>
 		{:else if isHeader(it)}
 			<li role="presentation" class="hdr" data-header>
-				{#if it.avatar}<span class="hav" aria-hidden="true">{#if typeof it.avatar === 'function'}{@render it.avatar()}{:else}<Avatar name={it.avatar.name} src={it.avatar.src} />{/if}</span>{/if}
+				{#if it.avatar}<span class="hav" aria-hidden="true">{#if typeof it.avatar === 'function'}{@render it.avatar()}{:else}<Avatar name={it.avatar.name} src={it.avatar.src} referrerpolicy={it.avatar.referrerpolicy} crossorigin={it.avatar.crossorigin} />{/if}</span>{/if}
 				<span class="htext"><span class="hlbl">{it.label}</span>{#if it.description}<span class="hdesc">{it.description}</span>{/if}</span>
 			</li>
 		{:else if isItem(it)}

@@ -6,22 +6,37 @@
 		name,
 		src,
 		size = 'md',
-		status
+		status,
+		referrerpolicy,
+		crossorigin
 	}: {
+		/** Display name (used for initials, the tooltip and the accessible name). */
 		name: string;
+		/** Image URL. Falls back to initials if it fails to load; another `src`, `referrerpolicy` or `crossorigin` is tried afresh. */
 		src?: string;
+		/** Control size: `sm` (24px), `md` (32px, default) or `lg` (40px). */
 		size?: 'sm' | 'md' | 'lg';
+		/** Presence dot: `success`, `warning`, `danger` or `neutral`. */
 		status?: 'success' | 'warning' | 'danger' | 'neutral';
+		/**
+		 * The picture's `referrerpolicy`, as given to the `<img>` (also on the server). `'no-referrer'` for hosts that refuse a picture depending on the
+		 * `Referer`, such as Google sign-in pictures (`lh3.googleusercontent.com`), which can answer 403. Unset, the browser's default applies.
+		 */
+		referrerpolicy?: ReferrerPolicy;
+		/** The picture's `crossorigin`, as given to the `<img>` (also on the server): a CORS request, with or without credentials. Unset, there is none. */
+		crossorigin?: 'anonymous' | 'use-credentials';
 	} = $props();
 
 	const initials = $derived(initialsOf(name));
-	/** The `src` that did not load, so that another one gets its chance. */
+	/** What a load depends on: another `src`, `referrerpolicy` or `crossorigin` is a new attempt with its own `<img>`, even after the last one failed. */
+	const attempt = $derived(JSON.stringify([src, referrerpolicy, crossorigin]));
+	/** The attempt that did not load, so that another one gets its chance. */
 	let failed = $state<string>();
 	const hue = $derived([...name].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % 5);
 </script>
 
 <span class="av tr-avatar" data-size={size} data-hue={hue} role="img" aria-label={name} title={name}>
-	{#if src && src !== failed}<img {src} alt="" {@attach settle(() => {}, () => (failed = src))} />{:else}<span class="ini" aria-hidden="true">{initials}</span>{/if}
+	{#if src && attempt !== failed}{#key attempt}<img {src} {referrerpolicy} {crossorigin} alt="" {@attach settle(() => {}, () => (failed = attempt))} />{/key}{:else}<span class="ini" aria-hidden="true">{initials}</span>{/if}
 	{#if status}<span class="st" data-status={status}></span>{/if}
 </span>
 

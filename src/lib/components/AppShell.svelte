@@ -35,8 +35,12 @@
 		expandNavigation: 'Expand navigation'
 	};
 
-	/** The signed-in user, as the account menu shows them. */
-	export type AppShellUser = { name: string; email: string; avatarUrl?: string | null };
+	/**
+	 * The signed-in user, as the account menu shows them. `avatarReferrerpolicy` and `avatarCrossorigin` go to the picture's `<img>` (the trigger's and the
+	 * menu header's) as `referrerpolicy` and `crossorigin`: `avatarReferrerpolicy: 'no-referrer'` for Google sign-in pictures, which can answer 403
+	 * depending on the `Referer`.
+	 */
+	export type AppShellUser = { name: string; email: string; avatarUrl?: string | null; avatarReferrerpolicy?: ReferrerPolicy; avatarCrossorigin?: 'anonymous' | 'use-credentials' };
 	/** Anything that can install the app (a PWA's `beforeinstallprompt` wrapper, e.g. `createPwa()`). Read reactively: a `$state` field updates the menu. */
 	/** What `installPrompt` needs: `createPwa()` fits as is. `install` may return anything (its result is not used; a promise is awaited). */
 	export type AppShellInstallPrompt = { readonly canInstall: boolean; install(): unknown };
@@ -259,17 +263,19 @@
 		signOutForm?.requestSubmit();
 	}
 
-	/** The picture that did not load (Avatar shows the initials instead). */
-	let failedAvatar = $state<string | null>();
-	/** Notices that too, also when it failed before hydration. Reading the URL here runs this again for the new <img> of another picture. */
+	/** What the picture's load depends on, as Avatar keys it: another URL, referrer policy or CORS mode is a new attempt. */
+	const avatarAttempt = $derived(JSON.stringify([user?.avatarUrl, user?.avatarReferrerpolicy, user?.avatarCrossorigin]));
+	/** The attempt that did not load (Avatar shows the initials instead). */
+	let failedAvatar = $state<string>();
+	/** Notices that too, also when it failed before hydration. Reading the attempt here runs this again for the new <img> of another one. */
 	function watchAvatar(node: HTMLElement) {
-		const url = user?.avatarUrl;
-		const img = url ? node.querySelector('img') : null;
-		return img ? settle(() => {}, () => (failedAvatar = url))(img) : undefined;
+		const attempt = avatarAttempt;
+		const img = user?.avatarUrl ? node.querySelector('img') : null;
+		return img ? settle(() => {}, () => (failedAvatar = attempt))(img) : undefined;
 	}
 	const accountName = $derived.by(() => {
 		if (!user) return '';
-		const initials = user.avatarUrl && user.avatarUrl !== failedAvatar ? '' : initialsOf(user.name);
+		const initials = user.avatarUrl && avatarAttempt !== failedAvatar ? '' : initialsOf(user.name);
 		const text = L.account(user.name, initials);
 		return !initials || text.includes(initials) ? text : `${initials}, ${text}`;
 	});
@@ -281,7 +287,7 @@
 		if (!user) return [];
 		const middle: MenuEntry[] = [...accountItems, ...(canInstall ? [{ label: L.install, icon: 'install', onselect: install }] : [])];
 		const tail: MenuEntry[] = signOutAction !== undefined || onsignout ? [{ label: L.signOut, icon: 'sign-out', onselect: () => void signOut() }] : [];
-		const header: MenuEntry = { type: 'header', label: user.name, description: user.email, avatar: { src: user.avatarUrl ?? undefined, name: user.name } };
+		const header: MenuEntry = { type: 'header', label: user.name, description: user.email, avatar: { src: user.avatarUrl ?? undefined, name: user.name, referrerpolicy: user.avatarReferrerpolicy, crossorigin: user.avatarCrossorigin } };
 		return [header, ...[middle, tail].filter((g) => g.length).flatMap((g): MenuEntry[] => [{ divider: true }, ...g])];
 	});
 </script>
@@ -310,7 +316,7 @@
 				{#if user}
 					<!-- the button is named by its aria-label; the avatar is hidden so it does not repeat the name as an image inside it -->
 					<MenuButton label={L.menu} aria-label={accountName} align="end" items={entries} data-testid="account-menu">
-						{#snippet trigger()}<span class="av" aria-hidden="true" {@attach watchAvatar}><Avatar src={user.avatarUrl ?? undefined} name={user.name} size="sm" /></span>{/snippet}
+						{#snippet trigger()}<span class="av" aria-hidden="true" {@attach watchAvatar}><Avatar src={user.avatarUrl ?? undefined} name={user.name} referrerpolicy={user.avatarReferrerpolicy} crossorigin={user.avatarCrossorigin} size="sm" /></span>{/snippet}
 					</MenuButton>
 					{#if signOutAction !== undefined}<form method="POST" action={signOutAction} bind:this={signOutForm} hidden></form>{/if}
 				{:else}
