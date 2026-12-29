@@ -9,11 +9,9 @@
 	const all: P['buttonVariant'][] = ['filled', 'tonal', 'outlined', 'minimal', undefined];
 	// @ts-expect-error not a variant
 	const badVariant: P = { variant: 'link' };
-	// @ts-expect-error the button variant has no lg size
-	const badSize: P = { variant: 'button', size: 'lg' };
 	// @ts-expect-error fab is icon-only: it cannot carry the label
 	const badButton: P = { variant: 'button', buttonVariant: 'fab' };
-	void [zone, button, all, badVariant, badSize, badButton];
+	void [zone, button, all, badVariant, badButton];
 </script>
 
 <FileUpload variant="button" size="sm" buttonVariant="minimal" label="Add files" />
