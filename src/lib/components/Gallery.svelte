@@ -21,7 +21,7 @@
 	import SsrStyle from './SsrStyle.svelte';
 	const uid = $props.id();
 	import type { HTMLAttributes } from 'svelte/elements';
-	import type { Snippet } from 'svelte';
+	import { tick, type Snippet } from 'svelte';
 	import Lightbox, { type LightboxLabels } from './Lightbox.svelte';
 
 	/**
@@ -69,8 +69,9 @@
 		/** Replaces the built-in texts of the viewer that opens from the gallery (see `Lightbox`). */
 		lightboxLabels?: Partial<LightboxLabels>;
 		/**
-		 * Your controls for one picture, overlaid on its thumbnail's top corner: shown while the thumbnail is hovered or has keyboard focus inside, and always with a
-		 * coarse pointer (touch). They sit beside the thumbnail button, not in it, so pressing them never opens the viewer. Use small (`size="sm"`) icon-only buttons.
+		 * Your controls for one picture, overlaid on its thumbnail's top corner: shown while the thumbnail is hovered or has keyboard focus inside, and always on a
+		 * screen that can be touched (`any-pointer: coarse`), where buttons in them also grow to a 36px touch target. They sit beside the thumbnail button, not in it, so
+		 * pressing them never opens the viewer. Use small (`size="sm"`) icon-only buttons. A deleted thumbnail passes keyboard focus to the one that takes its place.
 		 */
 		itemActions?: Snippet<[item: GalleryItem, index: number]>;
 		/** Passed to the viewer as its `actions`: your controls for the shown picture, in the viewer's top bar (see `Lightbox`). */
@@ -87,15 +88,43 @@
 		index = i;
 		open = true;
 	}
-	/** Keys each thumbnail by the item's `id` when it has one, else by its position. */
-	const keyOf = (it: GalleryItem, i: number) => (it.id === undefined ? i : `id:${it.id}`);
+	const idKey = (it: GalleryItem) => `${typeof it.id}:${it.id}`;
+	/** Whether the ids can key the thumbnails: two equal ids would break a keyed list, so then every thumbnail is keyed by position. */
+	const byId = $derived.by(() => {
+		const keys = items.filter((it) => it.id !== undefined).map(idKey);
+		return new Set(keys).size === keys.length;
+	});
+	/** Keys each thumbnail by the item's `id` when it has one (and the ids are unique), else by its position. */
+	const keyOf = (it: GalleryItem, i: number) => (byId && it.id !== undefined ? idKey(it) : i);
 	let list: HTMLUListElement;
 	let opener: HTMLElement | undefined;
+
+	/** Focuses the thumbnail at position `i` (the last one past the end), or the list itself once it is empty. */
+	function focusAt(i: number) {
+		const ths = list.querySelectorAll<HTMLElement>(':scope > li > .th');
+		const th = ths[Math.min(i, ths.length - 1)];
+		if (th) th.focus();
+		else {
+			list.tabIndex = -1;
+			list.focus();
+		}
+	}
+	// A thumbnail deleted while focus was in it (its ⋯ menu, say) takes the focus with it: note where it was before the list changes,
+	// and once it has, hand focus to the thumbnail now at that position.
+	$effect.pre(() => {
+		items;
+		const pos = [...(list?.children ?? [])].findIndex((li) => li.contains(document.activeElement));
+		if (pos < 0) return;
+		tick().then(() => {
+			const a = document.activeElement;
+			if (list && (!a || a === document.body || !a.isConnected)) focusAt(pos);
+		});
+	});
 	// The viewer returns focus to the thumbnail that opened it. If that picture was deleted meanwhile, focus goes to the thumbnail of the last picture seen.
 	function closed() {
 		const o = opener;
 		opener = undefined;
-		if (o && !o.isConnected) list.querySelectorAll<HTMLElement>(':scope > li > .tw > .th')[index]?.focus();
+		if (o && !o.isConnected) focusAt(index);
 	}
 </script>
 
@@ -103,12 +132,10 @@
 <ul class="g {klass}" aria-label={label} data-sv={uid} bind:this={list} {@attach cssvars(() => ({ '--_min': columns }))} {@attach cssvars(() => ({ '--_ratio': ratio }))} {...rest}>
 	{#each items as it, i (keyOf(it, i))}
 		<li>
-			<div class="tw">
-				<button type="button" class="th" aria-haspopup="dialog" aria-label={it.alt || it.caption || L.image(i + 1)} onclick={(e) => show(i, e)}>
-					<img src={it.thumb ?? it.src} alt="" loading="lazy" />
-				</button>
-				{#if itemActions}<div class="ia">{@render itemActions(it, i)}</div>{/if}
-			</div>
+			<button type="button" class="th" aria-haspopup="dialog" aria-label={it.alt || it.caption || L.image(i + 1)} onclick={(e) => show(i, e)}>
+				<img src={it.thumb ?? it.src} alt="" loading="lazy" />
+			</button>
+			{#if itemActions}<div class="ia">{@render itemActions(it, i)}</div>{/if}
 			{#if captions && it.caption}<span class="c">{it.caption}</span>{/if}
 		</li>
 	{/each}
@@ -117,14 +144,17 @@
 
 <style>
 	.g { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--_min), 1fr)); gap: var(--tr-space-3); }
-	li { min-width: 0; display: flex; flex-direction: column; gap: var(--tr-space-1); }
-	.tw { position: relative; }
+	li { position: relative; min-width: 0; display: flex; flex-direction: column; gap: var(--tr-space-1); }
 	.th { padding: 0; border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); background: var(--tr-surface-container-low); overflow: hidden; cursor: zoom-in; aspect-ratio: var(--_ratio); display: block; width: 100%; }
 	.th:focus-visible { outline: 2px solid var(--tr-primary); outline-offset: 2px; }
 	.th img { width: 100%; height: 100%; display: block; object-fit: cover; transition: transform var(--tr-dur-move) var(--tr-ease); }
 	.th:hover img { transform: scale(calc(1 + 0.04 * var(--tr-motion-distance))); }
-	.ia { position: absolute; inset-block-start: var(--tr-space-1); inset-inline-end: var(--tr-space-1); display: flex; gap: 2px; padding: 2px; border-radius: var(--tr-radius-md); background: var(--tr-surface); box-shadow: var(--tr-elevation-1); opacity: 0; transition: opacity var(--tr-dur-fast) var(--tr-ease); }
-	.tw:hover .ia, .tw:focus-within .ia { opacity: 1; }
-	@media (pointer: coarse) { .ia { opacity: 1; } }
+	.ia { position: absolute; inset-block-start: var(--tr-space-1); inset-inline-end: var(--tr-space-1); display: flex; gap: var(--tr-space-1); padding: var(--tr-space-1); border-radius: var(--tr-radius-md); background: var(--tr-surface); box-shadow: var(--tr-elevation-1); opacity: 0; transition: opacity var(--tr-dur-fast) var(--tr-ease); }
+	li:hover .ia, li:focus-within .ia { opacity: 1; }
+	/* a screen that can be touched (a phone, or a laptop with a touch screen) shows them always, with touch-sized buttons (as Menu's row actions) */
+	@media (any-pointer: coarse) {
+		.ia { opacity: 1; gap: var(--tr-space-2); }
+		.ia :global(.tr-btn) { min-width: 36px; min-height: 36px; }
+	}
 	.c { font: 400 var(--tr-text-sm) var(--tr-font-sans); color: var(--tr-on-surface-variant); }
 </style>
