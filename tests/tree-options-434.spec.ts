@@ -516,6 +516,8 @@ if (wanted('TreeOptions') || wanted('Tree'))
 					await expect(h.stage.locator('li[role=treeitem]')).toHaveCount(folders * 5);
 					return h.page.evaluate(() => { const w = window as any; window.addEventListener = w.__orig.win; Element.prototype.addEventListener = w.__orig.el; return w.__adds; });
 				};
+				// the first tooltip on a page installs tip.ts's one-off document guards; mount once first so both counts start from the same page
+				await count(2);
 				const small = await count(2), big = await count(100);
 				expect(big.li).toBe(0);
 				expect(small.li).toBe(0);
