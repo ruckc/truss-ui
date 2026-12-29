@@ -14,7 +14,7 @@ export type RovingOptions = {
 	wrap?: boolean;
 };
 
-const FOCUSABLE =
+export const FOCUSABLE =
 	'a[href], button, input:not([type="hidden"]), select, textarea, summary, [tabindex], [contenteditable=""], [contenteditable="true"]';
 /** Nested composite widgets keep their own arrow-key handling; the container treats each as one item. */
 const COMPOSITE = '[role="radiogroup"], [role="tablist"], [role="listbox"]';

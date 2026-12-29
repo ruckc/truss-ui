@@ -89,6 +89,7 @@ import DataTableViewportHarness from './DataTableViewportHarness.svelte';
 import FormDialogDependentHarness from './FormDialogDependentHarness.svelte';
 import FormDialogRichHarness from './FormDialogRichHarness.svelte';
 import TreeAdvancedHarness from './TreeAdvancedHarness.svelte';
+import TreeOptionsHarness from './TreeOptionsHarness.svelte';
 import RovingHarness from './RovingHarness.svelte';
 import GraphOverlayHarness from './GraphOverlayHarness.svelte';
 import TourHarness from './TourHarness.svelte';
@@ -652,6 +653,7 @@ export const builders: Record<string, Builder> = {
 	TransferList: { component: K.TransferList, props: (c) => bind(clean({ labels: c.labels ? FR.TransferList : undefined, options: transferItems(c), label: c.label ? 'Roles' : undefined, hint: c.hint ? 'Pick roles' : undefined, error: c.error ? 'Required' : undefined, disabled: c.disabled, searchable: c.searchable }), 'value', c.value) },
 	Roving: { component: RovingHarness, props: (c) => clean({ orientation: c.orientation, wrap: c.wrap, selector: c.selector, rtl: c.rtl, bare: c.bare }) },
 	TreeAdvanced: { component: TreeAdvancedHarness, props: (c) => clean({ folders: c.folders, per: c.per, expandAll: c.expandAll, virtual: c.virtual, multiple: c.multiple, draggable: c.draggable, menu: c.menu, actions: c.actions, activate: c.activate, rowHeight: c.rowHeight, height: c.height, selected0: c.selected0, menuEmpty: c.menuEmpty, meta: c.meta, canDropAll: c.canDropAll }), settle: 30 },
+	TreeOptions: { component: TreeOptionsHarness, props: (c) => clean({ clickAction: c.clickAction, actionsVisibility: opt(c.actionsVisibility), checkable: c.checkable, status: c.status, statusTip: c.statusTip, actions: c.actions, draggable: c.draggable, multiple: c.multiple, activate: c.activate, menu: c.menu, longLabel: c.longLabel, width: c.width, selected0: opt(c.selected0), virtual: c.virtual, toolbar: c.toolbar, pin: c.pin, disabledGroup: c.disabledGroup }), settle: 30 },
 	LabelsLab: {
 		component: LabelsLabHarness,
 		props: (c) => clean({

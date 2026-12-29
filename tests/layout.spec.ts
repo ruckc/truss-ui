@@ -660,12 +660,24 @@ if (wanted('Tree'))
 				if (c.checkable) {
 					await tree.locator('li[data-id="a1"]').locator('input[type="checkbox"]').click();
 					expect(await h.val('checked')).toEqual(['a1']);
-					await expect(alpha.locator('input')).toHaveJSProperty('indeterminate', true);
-					await alpha.locator('input[type="checkbox"]').click(); // checking the parent checks every leaf
-					expect((await h.val('checked')).sort()).toEqual(['a1', 'a2']);
-					await expect(alpha.locator('input')).toHaveJSProperty('checked', true);
-					await alpha.locator('input[type="checkbox"]').click();
-					expect(await h.val('checked')).toEqual([]);
+					if (c.disabledNode) {
+						// #434: a disabled leaf does not count towards its parent and is not checked with it: Alpha 1 is the only leaf that counts
+						await expect(alpha.locator('input')).toHaveJSProperty('checked', true);
+						await expect(alpha.locator('input')).toHaveJSProperty('indeterminate', false);
+						await alpha.locator('input[type="checkbox"]').click();
+						expect(await h.val('checked')).toEqual([]);
+						await alpha.locator('input[type="checkbox"]').click(); // checking the parent checks every enabled leaf
+						expect(await h.val('checked')).toEqual(['a1']);
+						await alpha.locator('input[type="checkbox"]').click();
+						expect(await h.val('checked')).toEqual([]);
+					} else {
+						await expect(alpha.locator('input')).toHaveJSProperty('indeterminate', true);
+						await alpha.locator('input[type="checkbox"]').click(); // checking the parent checks every leaf
+						expect((await h.val('checked')).sort()).toEqual(['a1', 'a2']);
+						await expect(alpha.locator('input')).toHaveJSProperty('checked', true);
+						await alpha.locator('input[type="checkbox"]').click();
+						expect(await h.val('checked')).toEqual([]);
+					}
 				}
 				// lazy children load on first expand
 				if (c.lazy) {
