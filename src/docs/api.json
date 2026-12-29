@@ -15290,7 +15290,36 @@
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
-				"doc": "Trailing actions, revealed on hover and when the row is focused (Tab moves from the row into them)."
+				"doc": "Trailing actions, revealed on hover and when the row is focused (Tab moves from the row into them). See `actionsVisibility`."
+			},
+			{
+				"name": "actionsVisibility",
+				"type": "'hover' | 'always'",
+				"required": false,
+				"default": "'hover'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "When `nodeActions` show: `'hover'` (default) while the row is hovered or has focus, and always on a device without hover or with a touch screen (`(hover: none)`, `(any-pointer: coarse)`); `'always'` on every row. Hidden actions take no clicks. Either way only the focused row's actions (and `nodeStatus` controls) are in the Tab order, so the tree stays one tab stop."
+			},
+			{
+				"name": "nodeStatus",
+				"type": "Snippet<[node: TreeNode]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Always-visible status after the label and badge, before `nodeActions` (an \"unsaved\" dot, a warning icon). Not focusable unless you put a control there; a click on it does not reach the row."
+			},
+			{
+				"name": "clickAction",
+				"type": "'select' | 'check' | 'none'",
+				"required": false,
+				"default": "'select'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "What a click on a row (outside its toggle, checkbox, status and actions) does: `'select'` (default) selects it; `'check'` toggles its checkbox like a click on the box (with `checkable`; a parent toggles all its leaves); `'none'` nothing. With `'check'` or `'none'` user input never changes the selection (no click, Shift+Arrow, Ctrl+A or context menu selects), but a `selected` you set is still shown and exposed as `aria-selected`. Keys: Space toggles the checkbox when `checkable` (otherwise it selects with `'select'` and does nothing else); Enter selects and calls `onactivate` with `'select'`, and otherwise calls `onactivate` when given, or else does what a click does."
 			},
 			{
 				"name": "virtual",
