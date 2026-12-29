@@ -5,7 +5,7 @@ import { wanted } from './helpers';
 
 // ───────────────────────────── DataTable: columns pinned to the start or end (#436)
 // DataTablePinned: # (60, start) A Team Name (140, start, declared after A) B C Status (100, end) D E F Act (90, end) G H; the plain columns are
-// 120px, so the 700px host scrolls sideways. Display order: [checkbox] # Name A Team B C D E F G H Status Act.
+// 120px, so the 760px host scrolls sideways. Display order: [checkbox] # Name A Team B C D E F G H Status Act.
 
 type Combo = Record<string, unknown>;
 const mount = (h: Harness, combo: Combo = {}) => h.mount('DataTablePinned', combo);
@@ -33,6 +33,64 @@ const near = (a: number, b: number, msg?: string) => expect(Math.abs(a - b), msg
 const shadow = (l: Locator) => l.evaluate((e) => getComputedStyle(e).boxShadow);
 /** A visible edge shadow: the 5px offset part (the placeholders are 0px, transparent). */
 const hasShadow = async (l: Locator) => /-?5px 0px 6px -5px/.test(await shadow(l));
+
+/** The theme's selected-row edge, resolved in the table (a theme may set it to none). */
+const selectedEdge = (h: Harness) =>
+	h.stage.evaluate((st) => {
+		const p = document.createElement('div');
+		p.style.boxShadow = 'var(--tr-row-selected-edge, inset 3px 0 0 var(--tr-primary))';
+		st.querySelector('.tr-table-wrap')!.append(p);
+		const v = getComputedStyle(p).boxShadow;
+		p.remove();
+		return v;
+	});
+/** Paints every scrolling (non-pinned) cell solid red, so a pinned cell that lets anything through shows red pixels. */
+const paintUnpinnedRed = (h: Harness) =>
+	h.page.evaluate(() => {
+		const st = Object.assign(document.createElement('style'), { textContent: '#stage tbody td:not([data-pin]) { background: rgb(255, 0, 0) !important; }' });
+		st.dataset.test = 'red';
+		document.head.append(st);
+	});
+const unpaint = (h: Harness) => h.page.evaluate(() => document.querySelectorAll('style[data-test="red"]').forEach((e) => e.remove()));
+/** Red pixels on screen inside an element's box (1px in from its edges): what the composited page shows there. */
+async function redPixels(h: Harness, l: Locator) {
+	const b = (await l.boundingBox())!;
+	const png = await h.page.screenshot({ clip: { x: b.x + 1, y: b.y + 1, width: b.width - 2, height: b.height - 2 } });
+	return h.page.evaluate(async (data) => {
+		const img = new Image();
+		img.src = 'data:image/png;base64,' + data;
+		await img.decode();
+		const c = document.createElement('canvas');
+		c.width = img.width; c.height = img.height;
+		const x = c.getContext('2d')!;
+		x.drawImage(img, 0, 0);
+		const d = x.getImageData(0, 0, c.width, c.height).data;
+		let n = 0;
+		for (let i = 0; i < d.length; i += 4) if (d[i] > 180 && d[i + 1] < 90 && d[i + 2] < 90) n++;
+		return n;
+	}, png.toString('base64'));
+}
+/**
+ * Every non-pinned header cell can be brought into view between the sticking groups: scrolled to just after the start group, it lies
+ * (at least 40px of it) between the start group's inner edge and the end group's.
+ */
+const allReachable = (grid: Locator) =>
+	grid.evaluate((table) => {
+		const wrap = table.closest('.tr-table-wrap') as HTMLElement;
+		const ths = [...table.querySelector('thead tr')!.children] as HTMLElement[];
+		const bad: string[] = [];
+		for (const th of ths) {
+			if (th.dataset.pin || th.classList.contains('chk')) continue;
+			const start = ths.filter((t) => t.dataset.pin === 'start'), startW = start.reduce((a, t) => a + t.offsetWidth, 0);
+			wrap.scrollLeft = th.offsetLeft - startW - (parseFloat(getComputedStyle(wrap).paddingLeft) || 0);
+			const r = th.getBoundingClientRect(), w = wrap.getBoundingClientRect();
+			const lo = Math.max(w.left, ...start.map((t) => t.getBoundingClientRect().right));
+			const hi = Math.min(w.right, ...ths.filter((t) => t.dataset.pin === 'end').map((t) => t.getBoundingClientRect().left));
+			if (Math.min(r.right, hi) - Math.max(r.left, lo) < 40) bad.push(th.textContent!.trim());
+		}
+		wrap.scrollLeft = 0;
+		return bad;
+	});
 
 /** The start group sits flush from the inner edge (checkbox, then # and Name); the end group flush against the other edge. */
 async function expectStuck(h: Harness, i: number, o: { selectable?: boolean; n?: number } = {}) {
@@ -148,7 +206,7 @@ if (wanted('DataTablePinned') || wanted('DataTable'))
 		});
 
 		test('resizing a pinned column moves the pinned columns after it, live', async ({ h }) => {
-			await mount(h, { selectable: true });
+			await mount(h, { selectable: true, hostW: 900 }); // room for both groups to keep sticking as they widen
 			await scrollX(h, 300);
 			const grip = h.stage.getByRole('separator', { name: 'Resize # column' });
 			await grip.focus();
@@ -198,6 +256,8 @@ if (wanted('DataTablePinned') || wanted('DataTable'))
 		test('the column chooser hides a pinned column; the others close the gap', async ({ h }) => {
 			await mount(h, { selectable: true });
 			await h.stage.getByRole('button', { name: 'Columns' }).click();
+			// the chooser lists the columns as they are shown
+			expect(await h.stage.locator('.colmenu li').allTextContents().then((t) => t.map((x) => x.trim()))).toEqual(['#', 'Name', 'A', 'Team', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'Status', 'Act']);
 			await h.stage.getByRole('checkbox', { name: 'Name' }).click();
 			await expect(head(h, 'Name')).toHaveCount(0);
 			await h.page.keyboard.press('Escape');
@@ -329,24 +389,62 @@ if (wanted('DataTablePinned') || wanted('DataTable'))
 			expect((await box(cellOf(h, 0, 'a1'))).right).toBeLessThanOrEqual((await box(cellOf(h, 0, 'name-1'))).left + 1);
 		});
 
-		test('pinned body cells are opaque in every row state', async ({ h }) => {
-			await mount(h, { selectable: true });
-			const opaque = (l: Locator) => l.evaluate((e) => { const s = getComputedStyle(e); return { color: s.backgroundColor, image: s.backgroundImage }; });
-			const isOpaque = (c: { color: string }) => !/rgba\([^)]*,\s*0(\.\d+)?\)|transparent/.test(c.color);
-			const nm = cellOf(h, 0, 'name-1');
-			expect(isOpaque(await opaque(nm))).toBe(true);
-			await nm.hover();
-			expect(isOpaque(await opaque(nm))).toBe(true);
-			expect((await opaque(nm)).image).toContain('linear-gradient');
-			await nm.click(); // selected
-			await expect(row(h)).toHaveAttribute('data-active', 'true');
-			await row(h).locator('td').first().getByRole('checkbox').check(); // checked
-			await expect(row(h)).toHaveAttribute('data-checked');
-			expect(isOpaque(await opaque(nm))).toBe(true);
-			expect(isOpaque(await opaque(row(h).locator('td').first()))).toBe(true);
-			// a plain cell keeps its translucent row tint
+		test('pinned body cells are opaque in every row state: no pixel of a cell scrolled under them shows through', async ({ h }) => {
+			await mount(h, { selectable: true, edit: true });
+			await scrollX(h, 300); // A to C lie under the start group, D under the end group... all painted red
+			await paintUnpinnedRed(h);
+			const pinnedCells = (i: number) => row(h, i).locator('td[data-pin]');
+			const clean = async (i: number, what: string) => {
+				const n = await pinnedCells(i).count();
+				expect(n).toBe(5);
+				for (let k = 0; k < n; k++) expect(await redPixels(h, pinnedCells(i).nth(k)), `${what}: pinned cell ${k}`).toBe(0);
+			};
+			// the check can fail: a plain cell is red
+			expect(await redPixels(h, cellOf(h, 0, 'e1'))).toBeGreaterThan(100);
 			await h.page.mouse.move(0, 0);
-			expect(isOpaque(await opaque(cellOf(h, 1, 'a2')))).toBe(false);
+			await clean(3, 'plain');
+			await cellOf(h, 1, 'name-2').hover();
+			await clean(1, 'hovered');
+			await cellOf(h, 2, 'name-3').click();
+			await expect(row(h, 2)).toHaveAttribute('data-active', 'true');
+			await h.page.mouse.move(0, 0);
+			await clean(2, 'selected');
+			await row(h, 4).locator('td').first().getByRole('checkbox').check();
+			await expect(row(h, 4)).toHaveAttribute('data-checked');
+			await h.page.mouse.move(0, 0);
+			await clean(4, 'checked');
+			// a pinned cell being edited
+			await row(h, 5).focus();
+			await h.page.keyboard.press('ArrowRight');
+			await h.page.keyboard.press('ArrowRight');
+			await h.page.keyboard.press('Enter');
+			await expect(row(h, 5).locator('td[data-editing]')).toHaveAttribute('data-pin', 'start');
+			await scrollX(h, 300);
+			expect(await redPixels(h, row(h, 5).locator('td[data-editing]'))).toBe(0);
+			await h.page.keyboard.press('Escape');
+			await unpaint(h);
+		});
+
+		test('rounded row bands (a theme\'s --tr-row-radius) never round a pinned cell, so its corners hide the rows under it', async ({ h }) => {
+			await mount(h, { selectable: true });
+			await h.stage.evaluate((st) => st.style.setProperty('--tr-row-radius', '12px')); // as tactile does
+			await scrollX(h, 300);
+			await paintUnpinnedRed(h);
+			for (const i of [1, 2]) {
+				if (i === 1) await cellOf(h, 1, 'name-2').hover();
+				else { await cellOf(h, 2, 'name-3').click(); await h.page.mouse.move(0, 0); }
+				const first = row(h, i).locator('td').first(), last = row(h, i).locator('td').last();
+				expect(await first.evaluate((e) => getComputedStyle(e).borderTopLeftRadius)).toBe('0px');
+				expect(await last.evaluate((e) => getComputedStyle(e).borderTopRightRadius)).toBe('0px');
+				expect(await redPixels(h, first), `row ${i} first`).toBe(0);
+				expect(await redPixels(h, last), `row ${i} last`).toBe(0);
+			}
+			await unpaint(h);
+			// without pinned columns the band keeps its rounded ends
+			await mount(h, { pins: false });
+			await h.stage.evaluate((st) => st.style.setProperty('--tr-row-radius', '12px'));
+			await cellOf(h, 1, 'name-2').hover();
+			expect(await row(h, 1).locator('td').first().evaluate((e) => getComputedStyle(e).borderTopLeftRadius)).toBe('12px');
 		});
 
 		test('the keyboard ring and the selected edge are drawn on pinned cells too', async ({ h }) => {
@@ -362,17 +460,88 @@ if (wanted('DataTablePinned') || wanted('DataTable'))
 			expect(await layers(cellOf(h, 2, 'a3'))).toBe(0); // a plain cell: the row's own outline shows over it
 			await h.page.keyboard.press('Enter');
 			await expect(row(h, 2)).toHaveAttribute('data-active', 'true');
-			// the first cell keeps the theme's selected edge, whatever it is (a theme may set none)
-			const edge = await h.stage.evaluate((st) => {
-				const p = document.createElement('div');
-				p.style.boxShadow = 'var(--tr-row-selected-edge, inset 3px 0 0 var(--tr-primary))';
-				st.querySelector('.tr-table-wrap')!.append(p);
-				const v = getComputedStyle(p).boxShadow;
-				p.remove();
-				return v;
-			});
-			expect(await shadow(cellOf(h, 2, '3'))).toBe(edge);
+			// the first cell keeps the theme's selected edge, whatever it is (a theme may set none): drawn by its ::before
+			expect(await cellOf(h, 2, '3').evaluate((e) => getComputedStyle(e, '::before').boxShadow)).toBe(await selectedEdge(h));
 			expect(await hasShadow(cellOf(h, 2, 'name-3'))).toBe(true); // the edge shadow, beside the ring
+		});
+
+		test('the selected row\'s first cell keeps both its edge shadow and the selected edge when it is the group\'s edge', async ({ h }) => {
+			await mount(h, { hide: ['name'], edit: true }); // # is then both the first cell and the start group's edge
+			await expect(head(h, '#')).toHaveAttribute('data-pin-edge', 'start');
+			await scrollX(h, 150);
+			await cellOf(h, 2, '3').click();
+			await expect(row(h, 2)).toHaveAttribute('data-active', 'true');
+			const id = cellOf(h, 2, '3');
+			expect(await hasShadow(id)).toBe(true);
+			expect(await id.evaluate((e) => getComputedStyle(e, '::before').boxShadow)).toBe(await selectedEdge(h));
+			// the cell's own focus ring joins them
+			await row(h, 2).focus();
+			await h.page.keyboard.press('ArrowRight');
+			await expect(id).toBeFocused();
+			expect(await shadow(id)).toMatch(/inset/);
+			expect(await hasShadow(id)).toBe(true);
+		});
+
+		test('a narrow table: groups that would cover the other columns stop sticking, end group first', async ({ h }) => {
+			// 360px: # and Name (200) fit in 60% of it, Status and Act (190) on top do not
+			await mount(h, { hostW: 360, edit: true });
+			await expect(headRow(h).locator('th[data-pin="start"]')).toHaveCount(2);
+			await expect(headRow(h).locator('th[data-pin="end"]')).toHaveCount(0);
+			await expect(row(h).locator('td[data-pin="end"]')).toHaveCount(0);
+			expect(await headTexts(h)).toEqual(['#', 'Name', 'A', 'Team', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'Status', 'Act']); // the order stays
+			expect(await allReachable(h.stage.locator('table'))).toEqual([]);
+			await scrollX(h, await maxX(h));
+			const w = await inner(h);
+			near((await box(row(h).locator('td').last())).right, w.right - w.pad); // Act scrolls to the end like any column (inside a theme's gutter)
+			await expect(wrapOf(h)).not.toHaveAttribute('data-under-end');
+			// the keyboard still moves through every cell
+			await row(h).focus();
+			await h.page.keyboard.press('ArrowRight');
+			for (let i = 0; i < 12; i++) await h.page.keyboard.press('ArrowRight');
+			await expect(row(h).locator('td').last()).toBeFocused();
+			// with the checkbox column the start group (240) is too wide as well: nothing sticks
+			await mount(h, { hostW: 360, selectable: true });
+			await expect(h.stage.locator('[data-pin]')).toHaveCount(0);
+			await expect(wrapOf(h)).not.toHaveAttribute('data-pinned');
+			expect(await allReachable(h.stage.locator('table'))).toEqual([]);
+			// the host grows: both groups stick again
+			await h.page.locator('[data-testid="host"]').evaluate((e) => ((e as HTMLElement).style.width = '900px'));
+			await expect(headRow(h).locator('th[data-pin="end"]')).toHaveCount(2);
+			await expect(headRow(h).locator('th[data-pin="start"]')).toHaveCount(3);
+			await expectStuck(h, 0, { selectable: true });
+		});
+
+		test('double-click editing leaves the scroll alone; keyboard editing scrolls the cell out', async ({ h }) => {
+			await mount(h, { edit: true });
+			await scrollX(h, 300); // B (ci 4) runs under Name, its end still shows
+			const nm = await box(cellOf(h, 0, 'name-1'));
+			const b = await box(cellOf(h, 0, 'b1'));
+			expect(b.left).toBeLessThan(nm.right);
+			await h.page.mouse.dblclick((nm.right + b.right) / 2, (b.top + b.bottom) / 2);
+			await expect(row(h).locator('td[data-editing] input')).toBeFocused();
+			expect(await wrapOf(h).evaluate((e) => e.scrollLeft)).toBe(300);
+			await h.page.keyboard.press('Escape');
+		});
+
+		test('span mode with a function groupBy spans the first declared column, not a pinned one', async ({ h }) => {
+			await mount(h, { group: 'span', groupFn: true, hide: ['id'] }); // first declared visible: A; first shown: Name (pinned)
+			await expect(row(h, 1).locator('td[data-gspan]')).toHaveCount(1);
+			expect(await row(h, 1).locator('td[data-gspan]').getAttribute('data-ci')).toBe('1'); // A, after Name
+			await expect(cellOf(h, 1, 'name-2')).not.toHaveAttribute('data-gspan');
+		});
+
+		test('docs recipe at phone width: the name stays pinned, the end group lets go, and every column can be reached', async ({ browser }, info) => {
+			test.setTimeout(240_000);
+			const ctx = await browser.newContext({ baseURL: info.project.use.baseURL, viewport: { width: 375, height: 800 } });
+			const page = await ctx.newPage();
+			await page.goto('/docs/data-table', { timeout: 200_000 });
+			const grid = page.getByRole('grid', { name: 'Parcel attributes' });
+			await grid.waitFor({ timeout: 120_000 });
+			// once hydrated and measured: the checkbox and Name (160px) keep sticking, FID lets go
+			await expect(grid.locator('thead th[data-pin="end"]')).toHaveCount(0, { timeout: 60_000 });
+			await expect(grid.locator('thead th[data-pin="start"]')).toHaveCount(2, { timeout: 60_000 });
+			expect(await allReachable(grid)).toEqual([]);
+			await ctx.close();
 		});
 
 		test('grouped: header rows keep their label in view, span mode keeps its pinned cells', async ({ h }) => {

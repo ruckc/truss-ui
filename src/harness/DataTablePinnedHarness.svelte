@@ -5,13 +5,13 @@
 	type Row = { id: number; name: string; team: string; a: string; b: string; c: string; d: string; e: string; f: string; g: string; h: string; status: string; act: string };
 	/**
 	 * Pinned columns (#436). `#` (60) and Name (140) pinned to the start, declared apart (Name after A and B) so their order shows the
-	 * declaration order wins over position; Status (100) and Act (90) pinned to the end; nine 120px columns in between, so the 700px
-	 * host scrolls sideways. `group`: groupBy team as headers or spans. `edit`: Name and B are editable. `flexName`: Name has `flex`
+	 * declaration order wins over position; Status (100) and Act (90) pinned to the end; nine 120px columns in between, so the 760px
+	 * host scrolls sideways. `group`: groupBy team as headers or spans (`groupFn`: through a function). `edit`: Name and B are editable. `flexName`: Name has `flex`
 	 * (with `fill`). `hide`: the hidden columns at mount. `pins: false` renders the same columns without `pinned`.
 	 */
 	let {
-		count = 40, selectable = false, virtual = false, pagination = false, edit = false, fill = false, group = 'none', flexName = false, pins = true, filters = false, hostW = 700, hide = undefined, labels = undefined
-	}: { count?: number; selectable?: boolean; virtual?: boolean; pagination?: boolean; edit?: boolean; fill?: boolean; group?: 'none' | 'header' | 'span'; flexName?: boolean; pins?: boolean; filters?: boolean; hostW?: number; hide?: string[]; labels?: any } = $props();
+		count = 40, selectable = false, virtual = false, pagination = false, edit = false, fill = false, group = 'none', flexName = false, pins = true, filters = false, hostW = 760, hide = undefined, groupFn = false, labels = undefined
+	}: { count?: number; selectable?: boolean; virtual?: boolean; pagination?: boolean; edit?: boolean; fill?: boolean; group?: 'none' | 'header' | 'span'; flexName?: boolean; pins?: boolean; filters?: boolean; hostW?: number; hide?: string[]; groupFn?: boolean; labels?: any } = $props();
 
 	// svelte-ignore state_referenced_locally
 	let rows = $state<Row[]>(Array.from({ length: count }, (_, i) => {
@@ -53,6 +53,6 @@
 	<DataTable
 		caption="Pinned table" {columns} {rows} rowKey={(r) => String(r.id)} {selectable} {virtual} {pagination} pageSize={10} columnMenu
 		filterable={filters ? 'row' : false} maxHeight="320px" width={fill ? 'fill' : 'auto'} bind:widths bind:hiddenColumns bind:selected
-		groupBy={group === 'none' ? undefined : 'team'} groupMode={group === 'span' ? 'span' : 'header'} oncommit={commit} {labels}
+		groupBy={group === 'none' ? undefined : groupFn ? (r) => r.team : 'team'} groupMode={group === 'span' ? 'span' : 'header'} oncommit={commit} {labels}
 	/>
 </div>
