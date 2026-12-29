@@ -21,12 +21,14 @@
 	import SsrStyle from './SsrStyle.svelte';
 	const uid = $props.id();
 	import type { HTMLAttributes } from 'svelte/elements';
+	import type { Snippet } from 'svelte';
 	import Lightbox, { type LightboxLabels } from './Lightbox.svelte';
 
 	/**
 	 * A grid of thumbnails that open a Lightbox at the picture you pick. Each thumbnail is a button named by its picture's `alt` (else its caption, else "Image 3"); closing the viewer
 	 * puts focus back on the thumbnail that opened it. The viewer's index is the grid's too, so paging in the viewer and closing leaves
-	 * `index` on the last picture seen.
+	 * `index` on the last picture seen. Give items an `id` and removing one leaves the other thumbnails (and their loaded images) in place.
+	 * `itemActions` overlays your controls on each thumbnail's corner (shown on hover and keyboard focus, always on touch screens), and `lightboxActions` puts them in the viewer's bar.
 	 */
 	let {
 		items,
@@ -40,6 +42,8 @@
 		index = $bindable(0),
 		labels,
 		lightboxLabels,
+		itemActions,
+		lightboxActions,
 		class: klass,
 		...rest
 	}: {
@@ -64,6 +68,13 @@
 		labels?: Partial<GalleryLabels>;
 		/** Replaces the built-in texts of the viewer that opens from the gallery (see `Lightbox`). */
 		lightboxLabels?: Partial<LightboxLabels>;
+		/**
+		 * Your controls for one picture, overlaid on its thumbnail's top corner: shown while the thumbnail is hovered or has keyboard focus inside, and always with a
+		 * coarse pointer (touch). They sit beside the thumbnail button, not in it, so pressing them never opens the viewer. Use small (`size="sm"`) icon-only buttons.
+		 */
+		itemActions?: Snippet<[item: GalleryItem, index: number]>;
+		/** Passed to the viewer as its `actions`: your controls for the shown picture, in the viewer's top bar (see `Lightbox`). */
+		lightboxActions?: Snippet<[item: GalleryItem, index: number]>;
 		class?: string;
 	} & Omit<HTMLAttributes<HTMLUListElement>, 'children'> = $props();
 
@@ -71,31 +82,49 @@
 
 	function show(i: number, e: MouseEvent) {
 		// some browsers (Safari) do not focus a button when it is clicked: the viewer returns focus to what had it when it opened
-		(e.currentTarget as HTMLElement).focus();
+		opener = e.currentTarget as HTMLElement;
+		opener.focus();
 		index = i;
 		open = true;
+	}
+	/** Keys each thumbnail by the item's `id` when it has one, else by its position. */
+	const keyOf = (it: GalleryItem, i: number) => (it.id === undefined ? i : `id:${it.id}`);
+	let list: HTMLUListElement;
+	let opener: HTMLElement | undefined;
+	// The viewer returns focus to the thumbnail that opened it. If that picture was deleted meanwhile, focus goes to the thumbnail of the last picture seen.
+	function closed() {
+		const o = opener;
+		opener = undefined;
+		if (o && !o.isConnected) list.querySelectorAll<HTMLElement>(':scope > li > .tw > .th')[index]?.focus();
 	}
 </script>
 
 <SsrStyle {uid} rules={{ '': { '--_min': columns, '--_ratio': ratio } }} />
-<ul class="g {klass}" aria-label={label} data-sv={uid} {@attach cssvars(() => ({ '--_min': columns }))} {@attach cssvars(() => ({ '--_ratio': ratio }))} {...rest}>
-	{#each items as it, i (i)}
+<ul class="g {klass}" aria-label={label} data-sv={uid} bind:this={list} {@attach cssvars(() => ({ '--_min': columns }))} {@attach cssvars(() => ({ '--_ratio': ratio }))} {...rest}>
+	{#each items as it, i (keyOf(it, i))}
 		<li>
-			<button type="button" class="th" aria-haspopup="dialog" aria-label={it.alt || it.caption || L.image(i + 1)} onclick={(e) => show(i, e)}>
-				<img src={it.thumb ?? it.src} alt="" loading="lazy" />
-			</button>
+			<div class="tw">
+				<button type="button" class="th" aria-haspopup="dialog" aria-label={it.alt || it.caption || L.image(i + 1)} onclick={(e) => show(i, e)}>
+					<img src={it.thumb ?? it.src} alt="" loading="lazy" />
+				</button>
+				{#if itemActions}<div class="ia">{@render itemActions(it, i)}</div>{/if}
+			</div>
 			{#if captions && it.caption}<span class="c">{it.caption}</span>{/if}
 		</li>
 	{/each}
 </ul>
-<Lightbox {items} bind:open bind:index {loop} {zoomable} label={L.viewer(label)} labels={lightboxLabels} />
+<Lightbox {items} bind:open bind:index {loop} {zoomable} label={L.viewer(label)} labels={lightboxLabels} actions={lightboxActions} onclose={closed} />
 
 <style>
 	.g { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--_min), 1fr)); gap: var(--tr-space-3); }
 	li { min-width: 0; display: flex; flex-direction: column; gap: var(--tr-space-1); }
+	.tw { position: relative; }
 	.th { padding: 0; border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); background: var(--tr-surface-container-low); overflow: hidden; cursor: zoom-in; aspect-ratio: var(--_ratio); display: block; width: 100%; }
 	.th:focus-visible { outline: 2px solid var(--tr-primary); outline-offset: 2px; }
 	.th img { width: 100%; height: 100%; display: block; object-fit: cover; transition: transform var(--tr-dur-move) var(--tr-ease); }
 	.th:hover img { transform: scale(calc(1 + 0.04 * var(--tr-motion-distance))); }
+	.ia { position: absolute; inset-block-start: var(--tr-space-1); inset-inline-end: var(--tr-space-1); display: flex; gap: 2px; padding: 2px; border-radius: var(--tr-radius-md); background: var(--tr-surface); box-shadow: var(--tr-elevation-1); opacity: 0; transition: opacity var(--tr-dur-fast) var(--tr-ease); }
+	.tw:hover .ia, .tw:focus-within .ia { opacity: 1; }
+	@media (pointer: coarse) { .ia { opacity: 1; } }
 	.c { font: 400 var(--tr-text-sm) var(--tr-font-sans); color: var(--tr-on-surface-variant); }
 </style>
