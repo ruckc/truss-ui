@@ -188,6 +188,11 @@ if (wanted('DataTablePinned') || wanted('DataTable'))
 			expect(w[1]).toBeGreaterThan(140);
 			expect(w.filter((_, i) => i !== 1)).toEqual([60, 120, 120, 120, 120, 120, 120, 120, 120, 120, 100, 90]);
 			expect(w.reduce((a, b) => a + b, 0)).toBe(inside); // no checkbox column this time
+			// only pinned columns left: as when every column was resized, the last one takes the leftover
+			await mount(h, { fill: true, hostW: 1700, hide: ['a', 'team', 'b', 'c', 'd', 'e', 'f', 'g', 'h'] });
+			w = await cw();
+			expect(w.slice(0, 3)).toEqual([60, 140, 100]);
+			expect(w[3]).toBe(inside - 300);
 		});
 
 		test('the column chooser hides a pinned column; the others close the gap', async ({ h }) => {

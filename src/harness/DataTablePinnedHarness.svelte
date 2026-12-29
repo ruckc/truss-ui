@@ -5,13 +5,13 @@
 	type Row = { id: number; name: string; team: string; a: string; b: string; c: string; d: string; e: string; f: string; g: string; h: string; status: string; act: string };
 	/**
 	 * Pinned columns (#436). `#` (60) and Name (140) pinned to the start, declared apart (Name after A and B) so their order shows the
-	 * declaration order wins over position; Status (100) and Act (90) pinned to the end; eight 120px columns in between, so the 700px
+	 * declaration order wins over position; Status (100) and Act (90) pinned to the end; nine 120px columns in between, so the 700px
 	 * host scrolls sideways. `group`: groupBy team as headers or spans. `edit`: Name and B are editable. `flexName`: Name has `flex`
-	 * (with `fill`). `pins: false` renders the same columns without `pinned`.
+	 * (with `fill`). `hide`: the hidden columns at mount. `pins: false` renders the same columns without `pinned`.
 	 */
 	let {
-		count = 40, selectable = false, virtual = false, pagination = false, edit = false, fill = false, group = 'none', flexName = false, pins = true, filters = false, hostW = 700, labels = undefined
-	}: { count?: number; selectable?: boolean; virtual?: boolean; pagination?: boolean; edit?: boolean; fill?: boolean; group?: 'none' | 'header' | 'span'; flexName?: boolean; pins?: boolean; filters?: boolean; hostW?: number; labels?: any } = $props();
+		count = 40, selectable = false, virtual = false, pagination = false, edit = false, fill = false, group = 'none', flexName = false, pins = true, filters = false, hostW = 700, hide = undefined, labels = undefined
+	}: { count?: number; selectable?: boolean; virtual?: boolean; pagination?: boolean; edit?: boolean; fill?: boolean; group?: 'none' | 'header' | 'span'; flexName?: boolean; pins?: boolean; filters?: boolean; hostW?: number; hide?: string[]; labels?: any } = $props();
 
 	// svelte-ignore state_referenced_locally
 	let rows = $state<Row[]>(Array.from({ length: count }, (_, i) => {
@@ -37,7 +37,8 @@
 		plain('h', 'H')
 	];
 	let widths = $state<Record<string, number>>({});
-	let hiddenColumns = $state<string[]>();
+	// svelte-ignore state_referenced_locally
+	let hiddenColumns = $state<string[] | undefined>(hide);
 	let selected = $state<string>();
 	const com = fn('commit');
 	function commit(row: Row, key: keyof Row & string, value: unknown) {
