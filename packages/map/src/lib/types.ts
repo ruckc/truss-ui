@@ -210,6 +210,12 @@ export type MapControls = {
 	basemap?: boolean;
 };
 
+/**
+ * #430: the units of the Map's scale line (`scaleUnits`), as OpenLayers' `ScaleLine` takes them: `'metric'` (mm, m, km), `'imperial'`
+ * (in, ft, mi), `'us'` (US survey in, ft, mi) or `'nautical'` (nautical miles). `ScaleBar` keeps its own `ScaleUnit` (`'metric' | 'imperial'`).
+ */
+export type ScaleLineUnits = 'metric' | 'imperial' | 'us' | 'nautical';
+
 /** OpenLayers' attribution control of the Map (`attribution`). */
 export type MapAttribution = {
 	/** `false` (expanded, the default), `true` (collapsed behind its button), or `'auto'`: collapsed while the map is narrower than 640px. */

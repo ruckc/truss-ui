@@ -135,7 +135,7 @@
 	import type { LayerManager } from './layers-ol.js';
 	import type { MapLayer, BasemapOption } from './types.js';
 	import { basemapTiles, pickBasemap } from './basemaps.js';
-	import type { Basemap, FitOptions, FitTarget, MapApi, MapAttribution, MapControls, MapFeatureInfo, MapInitialView, MapMarker, MapSelection, MapViewChange, MapViewState } from './types.js';
+	import type { Basemap, FitOptions, FitTarget, MapApi, MapAttribution, MapControls, MapFeatureInfo, MapInitialView, MapMarker, MapSelection, MapViewChange, MapViewState, ScaleLineUnits } from './types.js';
 	import type { MapContextMenuEvent, MapDeleteRequest, MapDrawEnd, MapDrawMode, MapEditEnd, MapLocateError, MapLocation, MapPopupOptions } from './types.js';
 	import { createEditor, interactionsNow, isDrawMode, loadInteractions } from './edit.js';
 	import { createSelectEditor } from './select-edit.js';
@@ -193,6 +193,7 @@
 		editLayer,
 		snap = true,
 		wheelZoom = 'always',
+		scaleUnits = 'metric',
 		ondrawend,
 		onmodifyend,
 		onmoveend,
@@ -372,6 +373,11 @@
 		 * `'modifier'`: only with Ctrl (⌘ on a Mac); a plain wheel scrolls the page and shows a brief hint (`labels.wheelHint`). Dragging pans in every mode.
 		 */
 		wheelZoom?: 'always' | 'focus' | 'modifier';
+		/**
+		 * #430: the units of the scale line at the bottom right: `'metric'` (the default), `'imperial'` (ft, mi), `'us'` (US survey ft, mi) or `'nautical'`
+		 * (NM); `false` hides it. Applied live: a change switches the units, and `false` removes the control (setting units again brings it back).
+		 */
+		scaleUnits?: ScaleLineUnits | false;
 		/** Snap the pointer to the vertices and edges of the features being edited. Default true. */
 		snap?: boolean;
 		/** A point, line or polygon was drawn: its GeoJSON (lon/lat) and the OpenLayers feature. */
@@ -429,6 +435,9 @@
 	let hint = $state(false);
 	const macKey = () => /Mac|iPhone|iPad/.test(navigator.platform);
 	$effect(() => { wheelZoom; if (ready) untrack(() => applyWheel?.()); });
+	/** #430: the scale line follows `scaleUnits` (`false` takes it off the map). */
+	let applyScale: (() => void) | undefined;
+	$effect(() => { scaleUnits; if (ready) untrack(() => applyScale?.()); });
 	let ctl: { zoomBy(d: number): void; fit(target?: FitTarget, o?: FitOptions): void; setView(v: Partial<Pick<MapViewState, 'center' | 'zoom'>> & { duration?: number }): void; getView(): MapViewState; updateSize(): void; select: MapApi['select'] } | undefined;
 	// the app layer (`trussInteractive`, or picked by `select(layerId, …)`) the selected feature belongs to; undefined for the map's own features
 	let selLayer = $state.raw<any>(undefined);
@@ -769,9 +778,20 @@
 				view,
 				interactions: defaultInteractions({ onFocusOnly: false, mouseWheelZoom: false }),
 				layers: [heatLayer, geoLayer, ptLayer, markerLayer, labelGeoLayer, labelPtLayer],
-				controls: [attrCtl, new ScaleLine({ units: 'metric', minWidth: 64 })],
+				controls: [attrCtl],
 				keyboardEventTarget: el
 			});
+			// #430: one scale line for the map's life, its units from `scaleUnits`; `false` takes it out of the controls and units put it back right after
+			// the attribution, where it always sat (the same element, so the `.ol-scale-line` styles and anything an app hung on it stay)
+			const scaleCtl = new ScaleLine({ units: 'metric', minWidth: 64 });
+			applyScale = () => {
+				const ctls = map.getControls();
+				const on = ctls.getArray().includes(scaleCtl);
+				if (scaleUnits === false) { if (on) map.removeControl(scaleCtl); return; }
+				scaleCtl.setUnits(scaleUnits);
+				if (!on) ctls.insertAt(ctls.getArray().indexOf(attrCtl) + 1, scaleCtl);
+			};
+			applyScale();
 			applyWheel = () => {
 				if (wheel) map.removeInteraction(wheel);
 				wheel = new MouseWheelZoom(wheelZoom === 'modifier' ? { condition: platformModifierKeyOnly } : wheelZoom === 'focus' ? { condition: focusWithTabindex } : {});

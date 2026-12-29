@@ -28730,6 +28730,16 @@
 				"doc": "When the mouse wheel zooms (#313). `'always'` (the default): on hover, no click first. `'focus'`: only once the map has focus (OpenLayers' own default). `'modifier'`: only with Ctrl (⌘ on a Mac); a plain wheel scrolls the page and shows a brief hint (`labels.wheelHint`). Dragging pans in every mode."
 			},
 			{
+				"name": "scaleUnits",
+				"type": "ScaleLineUnits | false",
+				"required": false,
+				"default": "'metric'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "#430: the units of the scale line at the bottom right: `'metric'` (the default), `'imperial'` (ft, mi), `'us'` (US survey ft, mi) or `'nautical'` (NM); `false` hides it. Applied live: a change switches the units, and `false` removes the control (setting units again brings it back)."
+			},
+			{
 				"name": "snap",
 				"type": "boolean",
 				"required": false,

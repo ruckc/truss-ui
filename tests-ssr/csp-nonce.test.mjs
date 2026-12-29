@@ -128,6 +128,17 @@ describe('CSP nonce on the server', () => {
 		assert.equal(locate.locateOptions(false), undefined);
 	});
 
+	test('truss-ol Map (#430): every scaleUnits renders on the server like the default, with no style attribute and no OpenLayers control', async () => {
+		const Map = (await vite.ssrLoadModule('/packages/map/src/lib/Map.svelte')).default;
+		const base = render(Map, { props: { height: 200 } }).body;
+		for (const scaleUnits of ['metric', 'imperial', 'us', 'nautical', false]) {
+			const html = render(Map, { props: { height: 200, scaleUnits } }).body;
+			assert.equal(html.replace(/data-sv="[^"]+"/g, ''), base.replace(/data-sv="[^"]+"/g, ''), String(scaleUnits));
+			assert.doesNotMatch(html, /ol-scale-line/); // the control is built in the browser, once OpenLayers has loaded
+			assert.deepEqual(html.match(/<[a-z][^>]*\sstyle="/g) ?? [], []);
+		}
+	});
+
 	test('setCspNonce is per request: two renders do not leak into each other, and no style attribute is server-rendered', () => {
 		const a = render(Page, { props: { data: { nonce: 'req-a' } } }).body;
 		const b = render(Page, { props: { data: { nonce: 'req-b' } } }).body;
