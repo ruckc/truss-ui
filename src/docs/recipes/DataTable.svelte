@@ -136,6 +136,35 @@ async function onquery({ filters, sort, search, page, pageSize }: DataTableQuery
 <!-- or your own control -->
 <SearchField bind:value={q} />
 <DataTable {columns} {rows} {rowKey} search={q} />`;
+	// an attribute table: one layer's features, many properties, the name kept in view (#436)
+	type Feature = Record<string, string | number> & { fid: number; name: string };
+	const props = ['kind', 'county', 'owner', 'zoning', 'use', 'built', 'storeys', 'area', 'assessed', 'updated'];
+	const features: Feature[] = Array.from({ length: 12 }, (_, i) => ({
+		fid: i + 1, name: ['Oak Hall', 'Mill Lot', 'Pier 4', 'Old Depot', 'Kiln Yard', 'North Field'][i % 6] + (i >= 6 ? ' B' : ''),
+		...Object.fromEntries(props.map((p, k) => [p, k >= 6 ? (i + 1) * (k + 3) * 11 : `${p}-${(i % 4) + 1}`]))
+	}));
+	let pinnedName = $state(true);
+	const attrColumns: Column<Feature>[] = $derived([
+		{ key: 'name', header: 'Name', width: 140, sortable: true, pinned: pinnedName ? 'start' : undefined },
+		...props.map((p, k): Column<Feature> => ({ key: p, header: p[0].toUpperCase() + p.slice(1), width: 120, type: k >= 6 ? 'number' : undefined })),
+		{ key: 'fid', header: 'FID', width: 70, type: 'number', pinned: 'end' }
+	]);
+	const pinCode = `const columns: Column<Feature>[] = [
+  { key: 'name', header: 'Name', width: 140, pinned: 'start' },   // stays in view at the start edge
+  ...props.map((p) => ({ key: p, header: p, width: 120 })),
+  { key: 'fid', header: 'FID', width: 70, pinned: 'end' }        // and this one at the end edge
+];
+
+<DataTable caption="Parcels" {columns} rows={features} rowKey={(f) => String(f.fid)} selectable columnMenu />`;
+	const pinMenuCode = `let pins = $state<Record<string, 'start' | 'end' | undefined>>({ name: 'start' });
+const columns = $derived(base.map((c) => ({ ...c, pinned: pins[c.key] })));
+
+<DataTable {columns} {rows} {rowKey}
+  headerMenu={(column) => [
+    column.pinned
+      ? { label: 'Unpin', icon: 'pin', onselect: () => (pins[column.key] = undefined) }
+      : { label: 'Pin to start', icon: 'pin', onselect: () => (pins[column.key] = 'start') }
+  ]} />`;
 	const dv = `import { displayValue } from '@ruckc/truss-ui';
 
 {displayValue(row, column, locale)}   // same text the table shows by default`;
@@ -315,6 +344,31 @@ async function onquery({ filters, sort, search, page, pageSize }: DataTableQuery
 </p>
 <pre><code>{remoteCode}</code></pre>
 
+<h2>Recipe: an attribute table with a pinned name column</h2>
+<p>
+	A feature layer has many properties, so its attribute table scrolls sideways, and the row's name must stay in view while it does. Set
+	<code>pinned: 'start'</code> on the column: it sticks to the start edge (the left, or the right in a right-to-left page) while the other
+	columns scroll under it, and <code>pinned: 'end'</code> sticks a column to the other edge. Several pinned columns stack side by side in
+	the order they are declared, the start group after the <code>selectable</code> checkbox column, which sticks with them. A pinned column is shown in its group wherever
+	it is declared (start group, the other columns, end group; copy and export follow that order), and a faint shadow on the group's inner edge
+	appears only while rows are scrolled under it. Resizing moves the pinned columns after it as you drag, hiding a pinned column in the
+	Columns menu closes the gap, and keyboard navigation scrolls a cell that would sit under a pinned column back into view, as does an
+	editor opening. With <code>width="fill"</code> a pinned column keeps its width and takes no leftover space unless you give it <code>flex</code>.
+	The offsets are set through the CSSOM and a nonced first-paint rule, so pinning works under a strict Content Security Policy.
+</p>
+<div class="demo">
+	<label class="pin-toggle"><input type="checkbox" bind:checked={pinnedName} /> Pin the name column</label>
+	<div class="narrow">
+		<DataTable caption="Parcel attributes" columns={attrColumns} rows={features} rowKey={(f) => String(f.fid)} selectable columnMenu pagination={false} maxHeight="300px" />
+	</div>
+</div>
+<pre><code>{pinCode}</code></pre>
+<p>
+	DataTable has no drag-reordering of columns, so a column only joins or leaves a pinned group when the app changes <code>pinned</code>: offer
+	it from the column's heading menu, for example.
+</p>
+<pre><code>{pinMenuCode}</code></pre>
+
 <h2>Recipe: displayValue</h2>
 <p>
 	<code>displayValue(row, column, locale?)</code> is the function the table uses for default cell text: <code>Column.format</code> if set,
@@ -325,5 +379,7 @@ async function onquery({ filters, sort, search, page, pageSize }: DataTableQuery
 <pre><code>{dv}</code></pre>
 
 <style>
+	.narrow { max-width: 560px; }
+	.pin-toggle { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 8px; font-size: var(--tr-text-sm); }
 	.demo { margin: 12px 0 16px; padding: 16px; border: 1px dashed var(--tr-outline-variant); border-radius: var(--tr-radius-md); }
 </style>
