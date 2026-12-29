@@ -383,8 +383,10 @@
 		snap?: boolean;
 		/**
 		 * #432: a finished draw selects the new feature and reports it through `onselect`, as a click on it would, once `ondrawend` has run
-		 * (give it an id there: a feature without one is not selected). Only a draw into an `editLayer`, where the feature is kept; without
-		 * one it is only reported. Default false.
+		 * (give it an id there, synchronously). A feature whose id is set asynchronously (after an `await`, a request) is not selected and
+		 * `onselect` is not called for it. A feature the app already selected itself (`api.select` in `ondrawend` or a microtask it queued
+		 * there) is not selected nor reported again. Only a draw into an `editLayer`, where the feature is kept; without one it is only
+		 * reported. Default false.
 		 */
 		selectDrawn?: boolean;
 		/** A point, line or polygon was drawn: its GeoJSON (lon/lat) and the OpenLayers feature. */
@@ -1354,8 +1356,13 @@
 			const vectorById = (id: string) => map.getAllLayers().find((l: any) => layerIdOf(l) === id && typeof l.getSource?.()?.getFeatures === 'function');
 			/** #432 `selectDrawn`: the drawn feature, if it is in its layer and has an id (the app may have dropped it, or not named it yet). */
 			const selectNew = ({ olFeature: f, layer }: MapDrawEnd) => {
+				// the Map went (ondrawend unmounted it)
+				if (dead) return;
 				const l: any = layer === undefined ? undefined : vectorById(layer);
-				if (l && l.getSource().hasFeature(f) && f.getId() !== undefined) choose(f, l);
+				if (!l || !l.getSource().hasFeature(f) || f.getId() === undefined) return;
+				// the app selected it itself (`api.select` in ondrawend, or in a microtask queued there before this one): not selected nor reported again
+				if (selLayer === l && selected === String(f.getId())) return;
+				choose(f, l);
 			};
 			const editor = createEditor({
 				map, own: geoLayer, style: sketch,

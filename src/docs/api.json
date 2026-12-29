@@ -28793,7 +28793,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "#432: a finished draw selects the new feature and reports it through `onselect`, as a click on it would, once `ondrawend` has run (give it an id there: a feature without one is not selected). Only a draw into an `editLayer`, where the feature is kept; without one it is only reported. Default false."
+				"doc": "#432: a finished draw selects the new feature and reports it through `onselect`, as a click on it would, once `ondrawend` has run (give it an id there, synchronously). A feature whose id is set asynchronously (after an `await`, a request) is not selected and `onselect` is not called for it. A feature the app already selected itself (`api.select` in `ondrawend` or a microtask it queued there) is not selected nor reported again. Only a draw into an `editLayer`, where the feature is kept; without one it is only reported. Default false."
 			},
 			{
 				"name": "ondrawend",

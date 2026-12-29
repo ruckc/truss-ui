@@ -176,3 +176,31 @@ test.describe('#432 selectDrawn', () => {
 		expect(h.errors).toEqual([]);
 	});
 });
+
+test.describe('#432 review follow-ups', () => {
+	test("selectDrawn with the app's own api.select in a microtask (knoxmap's flow): selected once, onselect not called a second time", async ({ h }) => {
+		await mount(h, { drawMode: 'Point', props: { selectDrawn: true } });
+		await clickAt(h, 4, 2);
+		await h.settle(300);
+		expect(await h.events('drawend')).toHaveLength(1);
+		expect(await selection(h)).toBe('new1');
+		// the app's select came first and reports nothing; selectDrawn saw the feature already selected and did not select or report it again
+		expect(await h.events('select')).toEqual([]);
+		expect(h.errors).toEqual([]);
+	});
+
+	test('selectDrawn when ondrawend unmounts the Map: nothing is selected or reported after it is gone', async ({ h }) => {
+		await mount(h, {
+			drawMode: 'Point',
+			props: { selectDrawn: true },
+			ondrawend: "(ev) => (e) => { e.olFeature.setId('gone'); window.__gone = true; window.__h.clear(); }"
+		});
+		await h.page.evaluate(() => { delete (window as any).__gone; });
+		await clickAt(h, 4, 2);
+		await h.settle(300);
+		expect(await h.page.evaluate(() => (window as any).__gone)).toBe(true);
+		await expect(h.stage.locator('.trm')).toHaveCount(0);
+		expect(await h.events('select')).toEqual([]);
+		expect(h.errors).toEqual([]);
+	});
+});
