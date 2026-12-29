@@ -83,7 +83,7 @@ export const specs: Record<string, Spec> = {
 	ItemList: { options: { href: [false, 'all', 'some'], onselect: B, rich: B, meta: B, actions: B, bordered: B, dense: B, count: [0, 3], empty: [N, 'text', 'snippet'] }, mode: 'pairwise' },
 	CardGrid: { options: { href: B }, mode: 'pairwise' },
 	Panel: { options: { collapsible: B, open: B, subtitle: B, icon: B, actions: B }, mode: 'pairwise' },
-	FloatingPanel: { options: { anchor: ['top-left', 'top-right', 'bottom-left', 'bottom-right'], stack: B, autohide: B, title: B, withActions: B, toggle: ['touch', 'always', 'never'], open: B, padding: ['none', 'sm', 'md'], labels: B }, mode: 'pairwise' },
+	FloatingPanel: { options: { anchor: ['top-left', 'top-right', 'bottom-left', 'bottom-right'], stack: B, autohide: B, title: B, withActions: B, toggle: ['touch', 'always', 'never'], open: B, padding: ['none', 'sm', 'md'], labels: B, shape: ['card', 'pill'] }, mode: 'pairwise' },
 	Accordion: { options: { multiple: B, open: [[], ['a'], ['a', 'b']], disabledItem: B }, mode: 'pairwise' },
 	SplitPane: { options: { labels: B, orientation: ['horizontal', 'vertical'], size: [30, 50, 80], minFirst: [0, 120], nested: B, defaultSize: [50, 25] }, mode: 'pairwise' },
 	Divider: { options: { vertical: B, label: B }, mode: 'pairwise' },

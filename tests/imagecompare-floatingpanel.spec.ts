@@ -171,7 +171,7 @@ if (wanted('FloatingPanel'))
 				await expect(section).toHaveJSProperty('hidden', !c.open);
 				if (c.title) await expect(h.stage.getByRole('region', { name: 'Panel 1', includeHidden: true })).toHaveCount(1);
 				else await expect(h.stage.getByRole('region', { name: 'Floating 1', includeHidden: true })).toHaveCount(1);
-				await expect(h.stage.getByRole('button', { name: 'Act', includeHidden: true })).toHaveCount(c.title && c.withActions ? 1 : 0);
+				await expect(h.stage.getByRole('button', { name: 'Act', includeHidden: true })).toHaveCount(c.title && c.withActions && c.shape !== 'pill' ? 1 : 0); // a pill has no header (#438)
 				const tog = h.stage.locator('.tog');
 				await expect(tog).toHaveCount(c.toggle === 'never' ? 0 : 1);
 				if (c.toggle === 'always') await expect(tog).toBeVisible();

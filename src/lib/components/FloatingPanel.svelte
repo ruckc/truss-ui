@@ -41,7 +41,9 @@
 		toggle = 'touch',
 		open = $bindable(true),
 		position = 'absolute',
-		padding = 'md',
+		padding,
+		shape = 'card',
+		minWidth,
 		maxHeight,
 		closeOnOutside = false,
 		onclose,
@@ -66,8 +68,16 @@
 		open?: boolean;
 		/** `absolute` fills the nearest positioned ancestor; `fixed` the viewport. */
 		position?: 'absolute' | 'fixed';
-		/** Body padding: `md` is 12px, `sm` 4px, `none` lets the content (a bare toolbar, a list) reach the panel edge. The header keeps its own spacing. */
+		/** Body padding: `md` is 12px, `sm` 4px, `none` lets the content (a bare toolbar, a list) reach the panel edge. The header keeps its own spacing. Default: `md`, or `sm` for `shape="pill"`. */
 		padding?: 'none' | 'sm' | 'md';
+		/**
+		 * `pill` is a compact floating control (like a map's zoom buttons): fully rounded, hugging its content (`minWidth` defaults to `0`), `sm` padding so a 32px icon
+		 * button sits in an even 4px ring, the content laid out in a centred row, and no header: `title` (or `label`) becomes the accessible name and `actions` is not shown.
+		 * The content is not clipped, so a focus ring inside shows in full; nothing scrolls, so keep it to a few controls. The tuck button (`toggle`) works as for a card.
+		 */
+		shape?: 'card' | 'pill';
+		/** Any CSS length for the panel's minimum width (sets `--tr-fp-min-w`). Default `12rem`, or `0` for `shape="pill"`; `"0"` makes a card hug its content too. */
+		minWidth?: string;
 		/**
 		 * Any CSS length that caps the panel's height (sets `--tr-fp-max-h`). Default: the space left in the positioned parent below the panel's anchor offset and the panels stacked before it.
 		 * The header stays visible and only the body scrolls. Recomputed whenever the parent or the stack resizes.
@@ -99,6 +109,8 @@
 	const hidden = $derived(autohide && open && central && !over && !dragging && !focused);
 	const name = $derived(title ?? label ?? L.panel);
 	const cls = $derived(`fp ${klass}`);
+	const pill = $derived(shape === 'pill');
+	const pad = $derived(padding ?? (pill ? 'sm' : 'md'));
 	const togLabel = $derived((open ? L.hide : L.show)(name));
 
 	$effect(() => {
@@ -161,8 +173,8 @@
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
-	bind:this={root} class={cls} data-anchor={anchor} data-position={position} data-hidden={hidden} data-open={open} data-toggle={toggle}
- {@attach cssvars(() => ({ '--fp-offset': `${offset}px` }))} {@attach cssvars(() => ({ '--tr-fp-max-h': maxHeight }))} onpointerdown={(e) => (dragging = e.button === 0)} onfocusin={() => (focused = true)}
+	bind:this={root} class={cls} data-anchor={anchor} data-position={position} data-hidden={hidden} data-open={open} data-toggle={toggle} data-shape={pill ? 'pill' : undefined}
+ {@attach cssvars(() => ({ '--fp-offset': `${offset}px` }))} {@attach cssvars(() => ({ '--tr-fp-max-h': maxHeight, '--tr-fp-min-w': minWidth }))} onpointerdown={(e) => (dragging = e.button === 0)} onfocusin={() => (focused = true)}
 	onfocusout={(e) => (focused = e.currentTarget.contains(e.relatedTarget as Node | null))} {...rest}
 >
 	{#if toggle !== 'never'}
@@ -170,11 +182,11 @@
 			<Icon name="chevron-down" />
 		</button>
 	{/if}
-	<section class="surface" id="{id}-s" hidden={!open} aria-label={title ? undefined : name} aria-labelledby={title ? `${id}-t` : undefined}>
-		{#if title}
+	<section class="surface" id="{id}-s" hidden={!open} aria-label={title && !pill ? undefined : name} aria-labelledby={title && !pill ? `${id}-t` : undefined}>
+		{#if title && !pill}
 			<header><span class="t" id="{id}-t">{title}</span>{#if actions}<div class="act">{@render actions()}</div>{/if}</header>
 		{/if}
-		<div class="body" data-padding={padding} {@attach scrollFocus()}>{@render children()}</div>
+		<div class="body" data-padding={pad} {@attach scrollFocus()}>{@render children()}</div>
 	</section>
 </div>
 
@@ -186,7 +198,7 @@
 	.fp[data-anchor$='left'] { left: 12px; align-items: flex-start; }
 	.fp[data-anchor$='right'] { right: 12px; align-items: flex-end; }
 	.fp[data-hidden='true'] { opacity: 0; pointer-events: none; }
-	.surface { min-width: 12rem; max-width: 100%; background: var(--tr-surface-container-low); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); box-shadow: var(--tr-elevation-2); overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
+	.surface { min-width: var(--tr-fp-min-w, 12rem); max-width: 100%; background: var(--tr-surface-container-low); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); box-shadow: var(--tr-elevation-2); overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
 	.surface[hidden] { display: none; }
 	/* Without backdrop-filter the surface stays opaque so content beneath cannot hurt legibility. */
 	@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -202,6 +214,16 @@
 	.body { padding: 12px; flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 	.body[data-padding='sm'] { padding: 4px; }
 	.body[data-padding='none'] { padding: 0; }
+	/* pill: a stadium (a circle around one square control) that hugs its content; nothing is clipped, so an inner focus ring shows whole */
+	.fp[data-shape='pill'] .surface { min-width: var(--tr-fp-min-w, 0); border-radius: 9999px; overflow: visible; }
+	.fp[data-shape='pill'] .body { display: flex; align-items: center; justify-content: center; gap: 4px; overflow: visible; }
+	/* a flex column aligns its cross axis by the text direction: keep the tuck button and the surface on the anchor's physical edge in RTL too */
+	.fp[data-anchor$='left']:dir(rtl) { align-items: flex-end; }
+	.fp[data-anchor$='right']:dir(rtl) { align-items: flex-start; }
+	@scope ([dir='rtl']) to ([dir='ltr'], [dir='auto']) {
+		.fp[data-anchor$='left'] { align-items: flex-end; }
+		.fp[data-anchor$='right'] { align-items: flex-start; }
+	}
 	.tog { display: none; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 1px solid var(--tr-outline-variant); border-radius: 50%; background: var(--tr-surface-container-low); color: var(--tr-on-surface); cursor: pointer; box-shadow: var(--tr-elevation-1); }
 	.fp[data-toggle='always'] .tog { display: inline-flex; }
 	@media (pointer: coarse) { .fp[data-toggle='touch'] .tog { display: inline-flex; } }
