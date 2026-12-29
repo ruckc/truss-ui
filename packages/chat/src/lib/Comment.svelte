@@ -8,6 +8,8 @@
 	let {
 		author,
 		avatar,
+		avatarReferrerpolicy,
+		avatarCrossorigin,
 		role,
 		roleIntent = 'neutral',
 		tone = 'other',
@@ -26,6 +28,10 @@
 		author: string;
 		/** The avatar image URL. Without it, or when it fails to load, the author's initials are shown. */
 		avatar?: string;
+		/** The avatar image's `referrerpolicy` (`'no-referrer'` for hosts that refuse a picture depending on the `Referer`, such as Google sign-in pictures). */
+		avatarReferrerpolicy?: ReferrerPolicy;
+		/** The avatar image's `crossorigin`. */
+		avatarCrossorigin?: 'anonymous' | 'use-credentials';
 		/** A badge next to the name: "Customer", "Team", "Bot"... */
 		role?: string;
 		/** Colour of the role badge. */
@@ -59,7 +65,7 @@
 
 <li {...rest} class={['cm', klass]} data-tone={tone}>
 	<article aria-labelledby="{id}-a{time === undefined ? '' : ` ${id}-t`}" class="art">
-		<Avatar name={author} src={avatar} />
+		<Avatar name={author} src={avatar} referrerpolicy={avatarReferrerpolicy} crossorigin={avatarCrossorigin} />
 		<div class="main">
 			<header class="head">
 				<strong id="{id}-a" class="author">{author}</strong>

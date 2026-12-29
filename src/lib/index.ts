@@ -239,7 +239,7 @@ export { isInside, consumeEscape, escapeConsumed } from './popover.js';
 export { longPress, LONG_PRESS_MS } from './tip.js';
 export { openModal, closeModal, showTopLayer, scrollIntoViewIfPossible, observeResize, mediaMatches, watchMedia, prefersReducedMotion, scrollBehavior } from './env.js';
 export type { IconName, IconDef, IconText } from './icons/paths.js';
-export type { ColumnFilters, SortState, DataTableQuery, TreeNode, UploadItem, UploadResult, MenuEntry, MenuHeader, Option, OptionGroup, DateRange, Column, ColumnType, MenuItem, Intent, IconSource } from './types.js';
+export type { ColumnFilters, SortState, DataTableQuery, TreeNode, UploadItem, UploadResult, MenuEntry, MenuHeader, AvatarSource, Option, OptionGroup, DateRange, Column, ColumnType, MenuItem, Intent, IconSource } from './types.js';
 export { serializeRows, toCsv, toTsv, toJson, displayValue } from './table-export.js';
 export type { ExportFormat, ExportOptions, ExportSerializer } from './table-export.js';
 export type { Combo } from './keys.js';

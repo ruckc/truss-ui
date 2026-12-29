@@ -69,10 +69,17 @@ export type MenuItem = {
 	onselect?: () => void;
 };
 /**
- * A non-interactive row at the top of a menu (an account menu's avatar, name and email). It is not focusable and arrow-key
- * navigation skips it. `avatar` is `{ src?, name }` rendered with Avatar (initials when there is no `src`) or a snippet for anything else.
+ * A person's avatar as data, rendered with Avatar: `name` gives the initials (shown when there is no `src` or it fails to load) and the accessible name.
+ * `referrerpolicy` and `crossorigin` go to the `<img>` as they are: `referrerpolicy: 'no-referrer'` for hosts that refuse a picture depending on the
+ * `Referer`, such as Google sign-in pictures (`lh3.googleusercontent.com`), which can answer 403.
  */
-export type MenuHeader = { type: 'header'; label: string; description?: string; avatar?: { src?: string; name: string } | Snippet };
+export type AvatarSource = { name: string; src?: string; referrerpolicy?: ReferrerPolicy; crossorigin?: 'anonymous' | 'use-credentials' };
+/**
+ * A non-interactive row at the top of a menu (an account menu's avatar, name and email). It is not focusable and arrow-key
+ * navigation skips it. `avatar` is an `AvatarSource` (`{ src?, name, referrerpolicy?, crossorigin? }`) rendered with Avatar (initials when there is no
+ * `src`) or a snippet for anything else.
+ */
+export type MenuHeader = { type: 'header'; label: string; description?: string; avatar?: AvatarSource | Snippet };
 export type MenuEntry = MenuItem | MenuHeader | { divider: true } | { heading: string };
 
 export type ColumnType = 'text' | 'number' | 'date' | 'datetime' | 'boolean' | 'json';

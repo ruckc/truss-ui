@@ -11,7 +11,8 @@
 <script lang="ts">
 	import { useLabels } from '../labels.js';
 	import Avatar from './Avatar.svelte';
-	let { people, max = 4, size = 'md', labels }: { people: { name: string; src?: string }[]; max?: number; size?: 'sm' | 'md' | 'lg'; /** Replaces the built-in texts (translation). Missing keys keep the defaults. */ labels?: Partial<AvatarGroupLabels> } = $props();
+	import type { AvatarSource } from '../types.js';
+	let { people, max = 4, size = 'md', labels }: { /** The people, in order, each an `AvatarSource` (`{ name, src?, referrerpolicy?, crossorigin? }`). `name` keys each one, so keep names unique. */ people: AvatarSource[]; max?: number; size?: 'sm' | 'md' | 'lg'; /** Replaces the built-in texts (translation). Missing keys keep the defaults. */ labels?: Partial<AvatarGroupLabels> } = $props();
 	const L = useLabels('AvatarGroup', DEFAULTS, () => labels);
 	const shown = $derived(people.slice(0, max));
 	const more = $derived(people.length - shown.length);

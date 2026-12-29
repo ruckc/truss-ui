@@ -8,6 +8,8 @@
 		signedIn = true,
 		avatar = false,
 		avatarUrl = undefined,
+		avatarReferrerpolicy = undefined,
+		avatarCrossorigin = undefined,
 		items = true,
 		install = false,
 		actions = true,
@@ -83,6 +85,9 @@
 		avatar?: boolean;
 		/** #395: a picture of your choice (one that does not load, say). */
 		avatarUrl?: string;
+		/** #431: the picture's referrerpolicy and crossorigin. */
+		avatarReferrerpolicy?: ReferrerPolicy;
+		avatarCrossorigin?: 'anonymous' | 'use-credentials';
 		items?: boolean;
 		install?: boolean;
 		actions?: boolean;
@@ -114,7 +119,7 @@
 	let can = $state(install);
 	const prompt = { get canInstall() { return can; }, install: () => { hs.event('install', []); can = false; } };
 
-	const user = $derived(signedIn ? { name: 'Jane Doe', email: 'jane@example.com', avatarUrl: avatarUrl ?? (avatar ? 'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==' : null) } : null);
+	const user = $derived(signedIn ? { name: 'Jane Doe', email: 'jane@example.com', avatarUrl: avatarUrl ?? (avatar ? 'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==' : null), avatarReferrerpolicy, avatarCrossorigin } : null);
 	let theme = $state<'system' | 'light' | 'dark'>('system');
 	let density = $state<'compact' | 'default' | 'comfortable'>();
 	// svelte-ignore state_referenced_locally
