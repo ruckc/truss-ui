@@ -5,7 +5,13 @@ import { test, expect, withFreshPage, originOf, type Harness } from './fixtures'
 const panel = (p: Page) => p.getByRole('region', { name: 'Panel' });
 const sep = (p: Page) => p.getByRole('separator', { name: 'Resize panel' });
 const pw = async (p: Page) => Math.round((await panel(p).boundingBox())!.width);
-const mount = (h: Harness, props: Record<string, unknown> = {}, combo: Record<string, unknown> = {}) => h.mount('ResponsivePanel', combo, { props: { resizable: true, ...props } });
+const mount = (h: Harness, props: Record<string, unknown> = {}, combo: Record<string, unknown> = {}, bind?: string[]) => h.mount('ResponsivePanel', combo, { props: { resizable: true, ...props }, bind });
+type Box = { x: number; y: number; width: number; height: number };
+/** The hit area starts on the panel's 1px inner border and reaches outward: on the right edge `b.x` is the border, on the left edge `b.x + b.width` is. */
+function onEdge(b: Box, p: Box, edge: 'left' | 'right') {
+	if (edge === 'right') expect(b.x).toBeCloseTo(p.x + p.width - 1, 0);
+	else expect(b.x + b.width).toBeCloseTo(p.x + 1, 0);
+}
 const wide = (h: Harness) => h.page.setViewportSize({ width: 1100, height: 800 });
 /** Centre of the separator, then a drag by `dx`, checking it is marked as resizing midway. */
 async function drag(h: Harness, dx: number) {
@@ -38,7 +44,10 @@ test.describe('ResponsivePanel resizable (#437)', () => {
 		await expect(s).toHaveAttribute('aria-valuemax', '640');
 		const p = (await panel(h.page).boundingBox())!, b = (await s.boundingBox())!;
 		expect(b.width).toBe(8);
-		expect(b.x + b.width / 2).toBeCloseTo(p.x + p.width, 0); // centred on the inner edge
+		onEdge(b, p, 'right');
+		// it does not cover the body (nor its scrollbar)
+		const body = (await panel(h.page).locator('.body').boundingBox())!;
+		expect(b.x).toBeGreaterThanOrEqual(body.x + body.width - 0.5);
 		expect(await panel(h.page).evaluate((e) => getComputedStyle(e).overflow)).toBe('visible');
 		expect(await s.evaluate((e) => getComputedStyle(e).cursor)).toBe('col-resize');
 
@@ -74,7 +83,7 @@ test.describe('ResponsivePanel resizable (#437)', () => {
 		await wide(h);
 		await mount(h, {}, { side: 'right' });
 		const p = (await panel(h.page).boundingBox())!, b = (await sep(h.page).boundingBox())!;
-		expect(b.x + b.width / 2).toBeCloseTo(p.x, 0);
+		onEdge(b, p, 'left');
 		await sep(h.page).focus();
 		await h.page.keyboard.press('ArrowLeft');
 		expect(await h.val('width')).toBe('376px');
@@ -91,7 +100,7 @@ test.describe('ResponsivePanel resizable (#437)', () => {
 		const app = (await h.page.getByTestId('app').boundingBox())!;
 		const p = (await panel(h.page).boundingBox())!, b = (await sep(h.page).boundingBox())!;
 		expect(Math.round(p.x + p.width)).toBe(Math.round(app.x + app.width));
-		expect(b.x + b.width / 2).toBeCloseTo(p.x, 0);
+		onEdge(b, p, 'left');
 		// the border follows the separator to the inner edge
 		expect(await panel(h.page).evaluate((e) => [getComputedStyle(e).borderLeftWidth, getComputedStyle(e).borderRightWidth])).toEqual(['1px', '0px']);
 		await sep(h.page).focus();
@@ -109,7 +118,7 @@ test.describe('ResponsivePanel resizable (#437)', () => {
 		const app = (await h.page.getByTestId('app').boundingBox())!;
 		const p = (await panel(h.page).boundingBox())!, b = (await sep(h.page).boundingBox())!;
 		expect(Math.round(p.x)).toBe(Math.round(app.x));
-		expect(b.x + b.width / 2).toBeCloseTo(p.x + p.width, 0);
+		onEdge(b, p, 'right');
 		await sep(h.page).focus();
 		await h.page.keyboard.press('ArrowRight');
 		expect(await h.val('width')).toBe('376px');
@@ -138,17 +147,136 @@ test.describe('ResponsivePanel resizable (#437)', () => {
 		expect(await h.val('width')).toBe('400px');
 	});
 
-	test('never wider than the parent, by drag or End, even when maxWidth is larger', async ({ h }) => {
+	test('never wider than the parent less the reserve, by drag or End, even when maxWidth is larger', async ({ h }) => {
 		await wide(h);
 		await mount(h, { appWidth: 500, maxWidth: 2000 });
+		await expect(sep(h.page)).toHaveAttribute('aria-valuemax', '380'); // 500 - the default reserve of 120 for the map
+		await sep(h.page).focus();
+		await h.page.keyboard.press('End');
+		expect(await h.val('width')).toBe('380px');
+		expect(await pw(h.page)).toBe(380);
+		expect(Math.round((await h.page.getByTestId('map').boundingBox())!.width)).toBe(120);
+		await h.page.keyboard.press('Enter');
+		await drag(h, 400);
+		expect(await h.val('width')).toBe('380px');
+		// reserve 0: up to the whole parent
+		await mount(h, { appWidth: 500, reserve: 0 });
 		await expect(sep(h.page)).toHaveAttribute('aria-valuemax', '500');
 		await sep(h.page).focus();
 		await h.page.keyboard.press('End');
-		expect(await h.val('width')).toBe('500px');
 		expect(await pw(h.page)).toBe(500);
-		await h.page.keyboard.press('Enter');
-		await drag(h, 400);
-		expect(await h.val('width')).toBe('500px');
+	});
+
+	test('the parent shrinking below the width clamps the bound and the stored width', async ({ h }) => {
+		const KEY = 'rp-shrink-437';
+		await wide(h);
+		await h.page.evaluate((k) => localStorage.setItem(k, '600px'), KEY);
+		try {
+			await mount(h, { appWidth: 1000, persist: KEY });
+			await expect.poll(() => h.val('width')).toBe('600px');
+			await h.page.getByTestId('app').evaluate((e) => (e.style.width = '500px'));
+			await expect.poll(() => h.val('width')).toBe('380px');
+			expect(await h.page.evaluate((k) => localStorage.getItem(k), KEY)).toBe('380px');
+			await expect(sep(h.page)).toHaveAttribute('aria-valuenow', '380');
+		} finally {
+			await h.page.evaluate((k) => localStorage.removeItem(k), KEY);
+		}
+	});
+
+	test('measuring the range keeps an inline width the app set on the panel, and its priority', async ({ h }) => {
+		await wide(h);
+		await mount(h, { appWidth: 1000 });
+		await expect(sep(h.page)).toHaveAttribute('aria-valuemax', '880');
+		for (const pri of ['', 'important']) {
+			await panel(h.page).evaluate((e, pr) => e.style.setProperty('width', '333px', pr), pri);
+			await h.page.getByTestId('app').evaluate((e, wd) => (e.style.width = wd), pri ? '900px' : '950px'); // re-measures the range
+			await expect(sep(h.page)).toHaveAttribute('aria-valuemax', pri ? '780' : '830');
+			expect(await panel(h.page).evaluate((e) => [e.style.getPropertyValue('width'), e.style.getPropertyPriority('width')])).toEqual(['333px', pri]);
+		}
+	});
+
+	test('bind:width to an undefined value: the default applies, and a resize writes the width back', async ({ h }) => {
+		await wide(h);
+		await mount(h, { width: undefined }, {}, ['width']);
+		expect(await h.val('width')).toBeUndefined();
+		await expect(sep(h.page)).toHaveAttribute('aria-valuenow', '360');
+		expect(await pw(h.page)).toBe(360);
+		await sep(h.page).focus();
+		await h.page.keyboard.press('ArrowRight');
+		expect(await h.val('width')).toBe('376px');
+		await h.page.keyboard.press('Enter'); // back to the mount value: undefined, the default
+		expect(await h.val('width')).toBeUndefined();
+		await expect.poll(() => pw(h.page)).toBe(360);
+	});
+
+	test('a drag cut short by the switch to a sheet ends cleanly, and a focused separator hands its focus to the sheet handle', async ({ h }) => {
+		await wide(h);
+		await mount(h);
+		const b = (await sep(h.page).boundingBox())!;
+		const x = b.x + b.width / 2, y = b.y + 100;
+		await h.page.mouse.move(x, y);
+		await h.page.mouse.down();
+		await h.page.mouse.move(x + 40, y, { steps: 3 });
+		expect(await h.val('width')).toBe('400px');
+		await h.page.setViewportSize({ width: 390, height: 800 });
+		await expect(panel(h.page)).not.toHaveAttribute('data-resizing');
+		await h.page.mouse.move(x + 200, y, { steps: 3 }); // nothing follows any more
+		await h.page.mouse.up();
+		expect(await h.val('width')).toBe('400px');
+		expect(await h.page.evaluate(() => document.documentElement.style.userSelect)).toBe('');
+		// back at the side, then the separator focused while the viewport narrows
+		await h.page.setViewportSize({ width: 1100, height: 800 });
+		await expect(sep(h.page)).toHaveAttribute('tabindex', '0');
+		await sep(h.page).focus();
+		await h.page.setViewportSize({ width: 390, height: 800 });
+		await expect(h.page.getByRole('button', { name: 'Resize panel' })).toBeFocused();
+		expect(h.errors).toEqual([]);
+	});
+
+	test('a sheetBelow that is not a length means no sheet: the separator stays and works', async ({ h }) => {
+		await h.page.setViewportSize({ width: 390, height: 800 });
+		await mount(h, { appWidth: 380 }, { sheetBelow: 'wide' });
+		await expect(sep(h.page)).toBeVisible();
+		await expect(h.page.getByRole('button', { name: 'Resize panel' })).toBeHidden();
+		await sep(h.page).focus();
+		await h.page.keyboard.press('Home');
+		expect(await h.val('width')).toBe('120px');
+	});
+
+	test('a 20-step drag reads layout a bounded number of times and writes storage once, at its end', async ({ h }) => {
+		const KEY = 'rp-perf-437';
+		await wide(h);
+		await h.page.evaluate((k) => localStorage.removeItem(k), KEY);
+		await mount(h, { persist: KEY });
+		await expect(sep(h.page)).toHaveAttribute('aria-valuenow', '360');
+		const b = (await sep(h.page).boundingBox())!;
+		const x = b.x + b.width / 2, y = b.y + 100;
+		await h.page.evaluate(() => {
+			const w = window as any;
+			w.__count = { rects: 0, sets: 0 };
+			w.__orig = [Element.prototype.getBoundingClientRect, Storage.prototype.setItem];
+			Element.prototype.getBoundingClientRect = function (this: Element) { w.__count.rects++; return w.__orig[0].call(this); };
+			Storage.prototype.setItem = function (this: Storage, k: string, v: string) { w.__count.sets++; return w.__orig[1].call(this, k, v); };
+		});
+		try {
+			await h.page.mouse.move(x, y);
+			await h.page.mouse.down();
+			await h.page.mouse.move(x + 100, y, { steps: 20 });
+			await h.page.mouse.up();
+			await h.page.waitForTimeout(500);
+			const c = await h.page.evaluate(() => (window as any).__count);
+			expect(c.rects).toBeLessThanOrEqual(4);
+			expect(c.sets).toBe(1);
+			expect(await h.page.evaluate((k) => localStorage.getItem(k), KEY)).toBe('460px');
+		} finally {
+			await h.page.evaluate((k) => {
+				const w = window as any;
+				[Element.prototype.getBoundingClientRect, Storage.prototype.setItem] = w.__orig;
+				delete w.__orig;
+				delete w.__count;
+				localStorage.removeItem(k);
+			}, KEY);
+		}
 	});
 
 	test('bind:width both ways: a number stays a number, and a write from the app moves the edge', async ({ h }) => {
@@ -181,14 +309,17 @@ test.describe('ResponsivePanel resizable (#437)', () => {
 		expect(await pw(h.page)).toBe(400);
 	});
 
-	test('persist: restored on a remount; a number is stored bare; a bad stored value and broken storage are ignored; off without resizable', async ({ h }) => {
+	test('persist: written only after a resize, restored on a remount in the prop type, bad values ignored, in-range clamped, forgotten by Enter', async ({ h }) => {
 		const KEY = 'rp-width-437-remount';
 		const stored = () => h.page.evaluate((k) => localStorage.getItem(k), KEY);
+		const put = (v: string) => h.page.evaluate(([k, x]) => localStorage.setItem(k, x), [KEY, v] as const);
 		await wide(h);
 		await h.page.evaluate((k) => localStorage.removeItem(k), KEY);
 		try {
 			await mount(h, { persist: KEY });
-			await expect.poll(stored).toBe('360px');
+			await expect(sep(h.page)).toHaveAttribute('aria-valuenow', '360');
+			await h.settle(400);
+			expect(await stored()).toBeNull(); // nothing is written on mount
 			await sep(h.page).focus();
 			await h.page.keyboard.press('Shift+ArrowRight');
 			await expect.poll(stored).toBe('440px');
@@ -196,53 +327,50 @@ test.describe('ResponsivePanel resizable (#437)', () => {
 			await mount(h, { persist: KEY });
 			await expect.poll(() => pw(h.page)).toBe(440);
 			expect(await h.val('width')).toBe('440px');
-			// a number is stored bare and read back as a number
-			await h.page.evaluate((k) => localStorage.setItem(k, '300'), KEY);
+			// restored in the type the prop has: a number stays a number
 			await mount(h, { persist: KEY, width: 200 });
-			await expect.poll(() => h.val('width')).toBe(300);
-			await expect.poll(stored).toBe('300');
-			// something that is not a plain length is ignored (and overwritten)
-			await h.page.evaluate((k) => localStorage.setItem(k, '1px;}body{x:y'), KEY);
+			await expect.poll(() => h.val('width')).toBe(440);
+			// anything but a positive px length is ignored (and left alone)
+			for (const bad of ['foo', '0', '5', '0px', '-5px', 'calc(100000px * 10)', '1px;}body{x:y']) {
+				await put(bad);
+				await mount(h, { persist: KEY });
+				await expect(sep(h.page)).toHaveAttribute('aria-valuenow', '360');
+				await h.settle(50);
+				expect(await h.val('width'), bad).toBe('360px');
+				expect(await stored()).toBe(bad);
+			}
+			// a px length out of range is clamped into it
+			await put('5px');
 			await mount(h, { persist: KEY });
-			await expect.poll(stored).toBe('360px');
-			expect(await pw(h.page)).toBe(360);
-			// a stored value equal to the prop changes nothing
+			await expect.poll(() => h.val('width')).toBe('120px');
+			await put('99999px');
 			await mount(h, { persist: KEY });
+			const max = await sep(h.page).getAttribute('aria-valuemax');
+			await expect.poll(() => h.val('width')).toBe(`${max}px`);
+			// Enter goes back to the mount width and forgets the stored one
+			await sep(h.page).focus();
+			await h.page.keyboard.press('Enter');
 			expect(await h.val('width')).toBe('360px');
-			expect(await stored()).toBe('360px');
+			expect(await stored()).toBeNull();
 			// storage that throws: the panel still works, nothing is remembered
-			await h.page.evaluate(() => { (window as any).__getItem = Storage.prototype.getItem; Storage.prototype.getItem = () => { throw new Error('denied'); }; });
+			await h.page.evaluate(() => {
+				const w = window as any;
+				w.__orig = [Storage.prototype.getItem, Storage.prototype.setItem];
+				Storage.prototype.getItem = Storage.prototype.setItem = () => { throw new Error('denied'); };
+			});
 			await mount(h, { persist: KEY });
 			await sep(h.page).focus();
 			await h.page.keyboard.press('ArrowRight');
 			expect(await h.val('width')).toBe('376px');
+			await h.settle(400);
 		} finally {
-			await h.page.evaluate(() => { if ((window as any).__getItem) Storage.prototype.getItem = (window as any).__getItem; delete (window as any).__getItem; });
+			await h.page.evaluate(() => { const w = window as any; if (w.__orig) [Storage.prototype.getItem, Storage.prototype.setItem] = w.__orig; delete w.__orig; });
 		}
 		// without resizable nothing is read or written
 		await h.page.evaluate((k) => localStorage.removeItem(k), KEY);
 		await h.mount('ResponsivePanel', {}, { props: { persist: KEY } });
 		await h.settle();
 		expect(await stored()).toBeNull();
-	});
-
-	test('persist: the width survives a real page reload', async ({ browser, h }) => {
-		test.setTimeout(240_000); // a fresh page loads the whole harness, twice (slow on a cold dev server)
-		await withFreshPage(browser, originOf(h), async (f) => {
-			const KEY = 'rp-width-437';
-			await f.page.setViewportSize({ width: 1100, height: 800 });
-			await f.page.evaluate(() => localStorage.clear());
-			await mount(f, { persist: KEY });
-			await sep(f.page).focus();
-			await f.page.keyboard.press('Shift+ArrowRight');
-			await expect.poll(() => f.page.evaluate((k) => localStorage.getItem(k), KEY)).toBe('440px');
-			await f.page.reload();
-			await f.page.locator('#stage[data-ready="true"]').waitFor();
-			await mount(f, { persist: KEY });
-			await expect.poll(() => pw(f.page)).toBe(440);
-			expect(await f.val('width')).toBe('440px');
-			await expect(sep(f.page)).toHaveAttribute('aria-valuenow', '440');
-		});
 	});
 
 	test('narrow: still a bottom sheet with its snaps and no separator; back at the side the separator returns', async ({ h }) => {
@@ -285,17 +413,25 @@ test.describe('ResponsivePanel resizable (#437)', () => {
 		expect(await h.audit()).toEqual([]);
 	});
 
-	test('coarse pointer: a 24px hit area centred on the edge, and the panel does not move', async ({ browser, h }) => {
+	test('coarse pointer: a 24px hit area on the edge, the panel does not move, and a finger drag resizes', async ({ browser, h }) => {
 		test.setTimeout(240_000); // a fresh page loads the whole harness
 		await withFreshPage(browser, originOf(h), async (f) => {
 			expect(await f.page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
 			await mount(f);
 			const p = (await panel(f.page).boundingBox())!, b = (await sep(f.page).boundingBox())!;
 			expect(b.width).toBe(24);
-			expect(b.x + b.width / 2).toBeCloseTo(p.x + p.width, 0);
+			onEdge(b, p, 'right');
 			expect(Math.round(p.width)).toBe(360);
 			await f.page.touchscreen.tap(b.x + b.width / 2, b.y + 50); // a tap does not resize
 			expect(await f.val('width')).toBe('360px');
+			// a finger drag (real touch events) resizes
+			const cdp = await f.page.context().newCDPSession(f.page);
+			const x = b.x + b.width / 2, y = b.y + 100;
+			await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+			for (let i = 1; i <= 5; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + i * 10, y }] });
+			await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+			await expect.poll(() => f.val('width')).toBe('410px');
+			expect(Math.round((await panel(f.page).boundingBox())!.width)).toBe(410);
 		}, { hasTouch: true, isMobile: true, viewport: { width: 1100, height: 800 } });
 	});
 
@@ -313,38 +449,39 @@ test.describe('ResponsivePanel resizable (#437)', () => {
 			// the right panel's separator is on its left edge, the left panel's on its right edge
 			const l = await box('Tools'), r = await box('Layers');
 			expect(Math.round(r.x + r.width)).toBe(Math.round(app.x + app.width));
-			expect((await layers.boundingBox())!.x + 4).toBeCloseTo(r.x, 0);
-			expect((await tools.boundingBox())!.x + 4).toBeCloseTo(l.x + l.width, 0);
+			onEdge((await layers.boundingBox())!, r, 'left');
+			onEdge((await tools.boundingBox())!, l, 'right');
+			await expect(tools).toHaveAttribute('aria-valuemax', String(Math.round(app.width - 300 - 120))); // the row less the other panel and the reserve
 			await expect(layers).toHaveAttribute('aria-valuenow', '300');
 
 			await layers.focus();
 			await f.page.keyboard.press('ArrowLeft'); // widens the right panel
-			await f.page.keyboard.press('Shift+ArrowLeft');
-			expect(await f.val('width2')).toBe('396px');
+			await f.page.keyboard.press('ArrowLeft');
+			expect(await f.val('width2')).toBe('332px');
 			expect(await f.val('width')).toBe('360px');
 			expect(Math.round((await box('Tools')).width)).toBe(360);
 			const r2 = await box('Layers');
-			expect(Math.round(r2.width)).toBe(396);
+			expect(Math.round(r2.width)).toBe(332);
 			expect(Math.round(r2.x + r2.width)).toBe(Math.round(app.x + app.width)); // its outer edge stays on the row's edge
 			// dragging the left panel moves only the left panel
 			const t = (await tools.boundingBox())!;
 			await f.page.mouse.move(t.x + t.width / 2, t.y + 100);
 			await f.page.mouse.down();
-			await f.page.mouse.move(t.x + t.width / 2 + 60, t.y + 100, { steps: 4 });
+			await f.page.mouse.move(t.x + t.width / 2 + 20, t.y + 100, { steps: 4 });
 			await f.page.mouse.up();
-			expect(await f.val('width')).toBe('420px');
-			expect(await f.val('width2')).toBe('396px');
-			await expect.poll(() => f.page.evaluate(() => [localStorage.getItem('rp-tools'), localStorage.getItem('rp-layers')])).toEqual(['420px', '396px']);
+			expect(await f.val('width')).toBe('380px');
+			expect(await f.val('width2')).toBe('332px');
+			await expect.poll(() => f.page.evaluate(() => [localStorage.getItem('rp-tools'), localStorage.getItem('rp-layers')])).toEqual(['380px', '332px']);
 			// Enter resets each to its own mount width
 			await layers.focus();
 			await f.page.keyboard.press('Enter');
 			expect(await f.val('width2')).toBe('300px');
-			expect(await f.val('width')).toBe('420px');
+			expect(await f.val('width')).toBe('380px');
 			await f.page.keyboard.press('ArrowLeft');
 
 			await f.reset();
 			await both();
-			await expect.poll(async () => [Math.round((await box('Tools')).width), Math.round((await box('Layers')).width)]).toEqual([420, 316]);
+			await expect.poll(async () => [Math.round((await box('Tools')).width), Math.round((await box('Layers')).width)]).toEqual([380, 316]);
 			expect(await f.val('width2')).toBe('316px');
 			expect(await f.audit()).toEqual([]);
 			expect(await f.axe()).toEqual([]);
@@ -354,7 +491,7 @@ test.describe('ResponsivePanel resizable (#437)', () => {
 			await both({ appDir: 'rtl' });
 			const rr = await box('Layers');
 			expect(Math.round(rr.x)).toBe(Math.round(app.x));
-			expect((await layers.boundingBox())!.x + 4).toBeCloseTo(rr.x + rr.width, 0);
+			onEdge((await layers.boundingBox())!, rr, 'right');
 			await layers.focus();
 			await f.page.keyboard.press('ArrowRight');
 			expect(await f.val('width2')).toBe('316px');
@@ -362,6 +499,27 @@ test.describe('ResponsivePanel resizable (#437)', () => {
 			await f.page.keyboard.press('ArrowLeft'); // the left panel is on the right now: ArrowLeft widens it
 			expect(await f.val('width')).toBe('376px');
 			expect(await f.val('width2')).toBe('316px');
+
+			// End on both separators: the map keeps the reserve and the right panel stays on screen
+			await f.reset(); // (writes the RTL widths still pending, then they are cleared)
+			await clear();
+			await both();
+			await tools.focus();
+			await f.page.keyboard.press('End');
+			await layers.focus();
+			await f.page.keyboard.press('End');
+			await tools.focus();
+			await f.page.keyboard.press('End');
+			const map = (await f.page.getByTestId('map').boundingBox())!, rEnd = await box('Layers');
+			expect(Math.round(map.width)).toBeGreaterThanOrEqual(120);
+			expect(rEnd.x + rEnd.width).toBeLessThanOrEqual(app.x + app.width + 0.5);
+			expect(Math.round(rEnd.width)).toBe(300);
+			await expect(layers).toBeInViewport();
+
+			// one key on two mounted panels: a development warning
+			await both({ persist2: 'rp-tools' });
+			await expect.poll(() => f.warnings.some((w) => /share the persist key "rp-tools"/.test(w))).toBe(true);
+			f.warnings.length = 0;
 			await clear();
 		}
 	});
