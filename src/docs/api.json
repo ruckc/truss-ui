@@ -9800,7 +9800,7 @@
 		"package": "@ruckc/truss-ui",
 		"category": "Files",
 		"summary": "Drag-and-drop zone with validation, per-file progress, cancel and retry.",
-		"notes": "Any other attribute (`data-*`, `aria-*`, `id`, `class`, ...) is forwarded to the root `<div>` that holds the drop zone and the file list (not to the drop zone itself).",
+		"notes": "Any other attribute (`data-*`, `aria-*`, `id`, `class`, ...) is forwarded to the root `<div>` that holds the drop zone (or button) and the file list (not to the drop zone itself).",
 		"extends": [],
 		"props": [
 			{
@@ -9933,6 +9933,36 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
+			},
+			{
+				"name": "variant",
+				"type": "'zone' | 'button'",
+				"required": false,
+				"default": "'zone'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`zone` (default): the dashed drop zone with its icon, prompt and hint. `button`: one compact `Button` (icon `upload`) for tight spaces such as a side panel. Its text is `prompt` (a string or a snippet), else `label`, else \"Upload files\". A click opens the picker; it stays a drop target (dragging files over it outlines it with a dashed ring) and a `paste` target while it has focus. The hint (or the generated accepted types and size limit) becomes its hover/focus tooltip and its accessible description instead of visible text. Files show as compact rows under it (name, a thin progress bar while uploading, retry and cancel); `list={false}` keeps the one-line error. `accept`, `maxSize`, `maxFiles`, `multiple`, `upload` and `onfiles` behave exactly as with the zone."
+			},
+			{
+				"name": "size",
+				"type": "'sm' | 'md'",
+				"required": false,
+				"default": "'md'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Size of the `button` variant. Ignored by the zone."
+			},
+			{
+				"name": "buttonVariant",
+				"type": "'filled' | 'tonal' | 'outlined' | 'minimal'",
+				"required": false,
+				"default": "'outlined'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The `Button` variant used by `variant=\"button\"` (`outlined` by default). Ignored by the zone."
 			}
 		],
 		"labels": {
