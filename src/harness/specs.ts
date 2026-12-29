@@ -86,6 +86,8 @@ export const specs: Record<string, Spec> = {
 	CardGrid: { options: { href: B }, mode: 'pairwise' },
 	Panel: { options: { collapsible: B, open: B, subtitle: B, icon: B, actions: B }, mode: 'pairwise' },
 	FloatingPanel: { options: { anchor: ['top-left', 'top-right', 'bottom-left', 'bottom-right'], stack: B, autohide: B, title: B, withActions: B, toggle: ['touch', 'always', 'never'], open: B, padding: ['none', 'sm', 'md'], labels: B }, mode: 'pairwise' },
+	// #438: the compact pill, apart from the card's sample (no `withActions`: a pill does not show them, and says so with a dev warning)
+	FloatingPanelPill: { options: { anchor: ['top-left', 'top-right', 'bottom-left', 'bottom-right'], stack: B, autohide: B, title: B, toggle: ['touch', 'always', 'never'], open: B, padding: ['default', 'none', 'sm', 'md'], labels: B, count: [1, 2] }, mode: 'pairwise' },
 	Accordion: { options: { multiple: B, open: [[], ['a'], ['a', 'b']], disabledItem: B }, mode: 'pairwise' },
 	SplitPane: { options: { labels: B, orientation: ['horizontal', 'vertical'], size: [30, 50, 80], minFirst: [0, 120], nested: B, defaultSize: [50, 25] }, mode: 'pairwise' },
 	Divider: { options: { vertical: B, label: B }, mode: 'pairwise' },

@@ -257,6 +257,25 @@ describe('server output shape', () => {
 		assert.match(ssr(builders.DataTable.component, props({ maxHeight: '300px' })).body + ssr(builders.DataTable.component, props({ maxHeight: '300px' })).head, /max-height:300px/);
 		assert.doesNotMatch(ssr(builders.DataTable.component, props({ maxHeight: 'viewport', height: 'fill' })).body, /data-viewport/);
 	});
+	test('FloatingPanel minWidth and shape="pill" render data attributes and no inline style; a pill has no header but keeps its name (#438)', () => {
+		const props = (over) => ({ ...builders.FloatingPanel.props(first('FloatingPanel', { anchor: 'top-right', title: true, toggle: 'never', open: true, count: 1, padding: undefined })), ...over });
+		// the panel's own elements (the harness content inside sets its own inline sizes)
+		const panel = (html) => { const all = html.match(/<div[^>]*class="fp[^"]*"[^>]*>[\s\S]*?<\/section>/)[0]; return { all, own: [/<div[^>]*class="fp[^"]*"[^>]*>/, /<section[^>]*>/, /<div[^>]*class="body[^"]*"[^>]*>/].map((re) => all.match(re)[0]).join('') }; };
+		const pill = panel(ssr(builders.FloatingPanel.component, props({ shape: 'pill', minWidth: '0' })).body);
+		assertSane(pill.all, 'pill');
+		assert.match(pill.own, /data-shape="pill"/);
+		assert.doesNotMatch(pill.own, /style=/);
+		assert.doesNotMatch(pill.all, /<header/);
+		assert.match(pill.own, /<section[^>]*aria-label="Panel 1"/);
+		assert.doesNotMatch(pill.own, /aria-labelledby/);
+		assert.match(pill.own, /data-padding="sm"/);
+		// a card is unchanged: no shape attribute, the header names it, md padding
+		const card = panel(ssr(builders.FloatingPanel.component, props({ shape: 'card', minWidth: '20rem' })).body);
+		assert.doesNotMatch(card.own, /data-shape|style=/);
+		assert.match(card.all, /<header/);
+		assert.match(card.own, /aria-labelledby=/);
+		assert.match(card.own, /data-padding="md"/);
+	});
 	test('DataTable maxHeight="viewport" paints short before it measures its top: the unmeasured fallback is 17rem, not 0 (#427)', async () => {
 		const { compile } = await import('svelte/compiler');
 		const { readFileSync } = await import('node:fs');

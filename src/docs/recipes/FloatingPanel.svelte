@@ -1,5 +1,28 @@
 <script lang="ts">
-	import { Button, FloatingPanel, Switch } from '@ruckc/truss-ui';
+	import { Avatar, Button, FloatingPanel, MenuButton, Switch } from '@ruckc/truss-ui';
+	import type { MenuEntry } from '@ruckc/truss-ui';
+
+	const account: MenuEntry[] = [
+		{ type: 'header', label: 'Ada Lovelace', description: 'ada@example.com', avatar: { name: 'Ada Lovelace' } },
+		{ label: 'Profile', icon: 'user', onselect: () => {} },
+		{ label: 'Saved places', icon: 'map-pin', onselect: () => {} },
+		{ label: 'Settings', icon: 'cog', onselect: () => {} },
+		{ divider: true },
+		{ label: 'Sign out', icon: 'sign-out', danger: true, onselect: () => {} }
+	];
+
+	const pillCode = `<div class="map" style="position: relative; height: 100vh">
+  <!-- first in the stack: a round control that hugs its avatar -->
+  <FloatingPanel anchor="top-right" stack shape="pill" toggle="never" label="Account">
+    <MenuButton label="AL, Account: Ada Lovelace" align="end" items={account}>
+      {#snippet trigger()}<Avatar name="Ada Lovelace" />{/snippet}
+    </MenuButton>
+  </FloatingPanel>
+  <!-- stacked below it, offset by the pill's measured height -->
+  <FloatingPanel anchor="top-right" stack title="Layers">…</FloatingPanel>
+</div>`;
+
+	const hugCode = `<FloatingPanel anchor="top-left" minWidth="0" label="Scale">1 km</FloatingPanel>`;
 
 	const code = `<div class="canvas" style="position: relative; height: 100vh">
   <FloatingPanel anchor="top-left" stack autohide title="Layers">…</FloatingPanel>
@@ -48,6 +71,43 @@
 	</div>
 </div>
 <pre><code>{toolbarCode}</code></pre>
+
+<h2>Recipe: a round map control above a panel</h2>
+<p>
+	<code>shape="pill"</code> makes a compact floating control in the visual language of a map's zoom and scale buttons: fully rounded, hugging its content, with
+	<code>sm</code> (4px) padding so a 32px icon button or Avatar sits in an even ring, and the content laid out in a centred row (a few icon buttons make a stadium).
+	A pill has no header, so name it with <code>label</code>: that is the region's accessible name (a <code>title</code> is used as the name too, but is never shown).
+	A pill with neither is a plain section rather than a region called "Panel", and warns in development; <code>actions</code> is not shown and warns as well.
+	<code>padding</code> and <code>minWidth</code> still apply when you pass them (<code>padding="none"</code> lets a round button fill the pill). Its content is not
+	clipped, so a focus ring shows whole, and its height is not capped: when the parent is too narrow the controls wrap onto more rows and stay inside it, and
+	panels stacked after it move down by its real height. The tuck button works as for a card; a pill holding one control usually sets <code>toggle="never"</code>,
+	as there is nothing to tuck away.
+</p>
+<p>
+	With <code>stack</code>, each panel lines up with its anchor's edge whatever its width (the right edge for <code>top-right</code> and <code>bottom-right</code>), and the
+	next panel is offset by the narrow one's real measured height plus the 8px gap. Anchors are physical: <code>top-right</code> stays at the right in a right-to-left page,
+	where the tuck button stays on that edge too. To mirror the layout for RTL, choose the anchor from the direction (<code>anchor=&#123;rtl ? 'top-left' : 'top-right'&#125;</code>).
+</p>
+<div class="demo">
+	<div class="cell">
+		<div class="canvas">
+			<FloatingPanel anchor="top-right" stack shape="pill" toggle="never" label="Account">
+				<MenuButton label="AL, Account: Ada Lovelace" align="end" items={account}>
+					{#snippet trigger()}<Avatar name="Ada Lovelace" />{/snippet}
+				</MenuButton>
+			</FloatingPanel>
+			<FloatingPanel anchor="top-right" stack toggle="never" title="Layers"><Switch>Satellite</Switch><Switch>Labels</Switch></FloatingPanel>
+		</div>
+	</div>
+</div>
+<pre><code>{pillCode}</code></pre>
+
+<h2>Hugging the content</h2>
+<p>
+	A card is at least 12rem wide. <code>minWidth</code> takes any CSS length (it sets <code>--tr-fp-min-w</code>, through the CSSOM, so a strict Content Security Policy is
+	fine); <code>minWidth="0"</code> makes a card hug its content. A pill defaults to <code>0</code>, set on the pill itself, so a <code>--tr-fp-min-w</code> that a theme sets on an ancestor for the cards does not widen it.
+</p>
+<pre><code>{hugCode}</code></pre>
 
 <style>
 	.canvas { position: relative; height: 18rem; background: repeating-linear-gradient(45deg, var(--tr-surface-container), var(--tr-surface-container) 12px, var(--tr-surface-container-high) 12px, var(--tr-surface-container-high) 24px); border-radius: var(--tr-radius-md); }

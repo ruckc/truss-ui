@@ -11395,11 +11395,29 @@
 				"name": "padding",
 				"type": "'none' | 'sm' | 'md'",
 				"required": false,
-				"default": "'md'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Body padding: `md` is 12px, `sm` 4px, `none` lets the content (a bare toolbar, a list) reach the panel edge. The header keeps its own spacing."
+				"doc": "Body padding: `md` is 12px, `sm` 4px, `none` lets the content (a bare toolbar, a list) reach the panel edge. The header keeps its own spacing. Default: `md`, or `sm` for `shape=\"pill\"`."
+			},
+			{
+				"name": "shape",
+				"type": "'card' | 'pill'",
+				"required": false,
+				"default": "'card'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`pill` is a compact floating control (like a map's zoom buttons): fully rounded, hugging its content (`minWidth` defaults to `0`), `sm` padding so a 32px icon button sits in an even 4px ring, the content in a centred row that wraps when the parent is too narrow, and no header. Name it with `label` (a `title` is used as the name too); `actions` is not shown (a dev warning says so). A pill with neither is not a named region (it renders no landmark) and warns in dev. The content is not clipped, so a focus ring inside shows in full, and the height is not capped: the pill is as tall as its content. The tuck button (`toggle`) works as for a card."
+			},
+			{
+				"name": "minWidth",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Any CSS length for the panel's minimum width (sets `--tr-fp-min-w`). Default `12rem`, or `0` for `shape=\"pill\"`; `\"0\"` makes a card hug its content too."
 			},
 			{
 				"name": "maxHeight",
