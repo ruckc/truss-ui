@@ -48,13 +48,13 @@ if (wanted('DataTableResize'))
 			expect(w[4]).toBe(120 + Math.floor(left / 4));
 			expect(w[5]).toBe(120 + left - Math.floor(left / 4));
 			await noOverflow(h);
-			await mount(h, { hostW: 1070, flex: 'pinned', selectable: true }); // extra capped at 200
+			await mount(h, { hostW: 1070, flex: 'capped', selectable: true }); // extra capped at 200
 			w = await colWidths(h.stage);
 			expect(w[w.length - 1]).toBe(200);
 			expect(w[0]).toBe(40);
 		});
 
-		test('resizing pins the column and the flexible ones give or take', async ({ h }) => {
+		test('resizing fixes the column width and the flexible ones give or take', async ({ h }) => {
 			await mount(h, { hostW: 900, flex: 'ratio' });
 			const T = h.stage;
 			const before = await colWidths(T);
@@ -76,7 +76,7 @@ if (wanted('DataTableResize'))
 			await noOverflow(h);
 		});
 
-		test('every column pinned: the last one takes the leftover', async ({ h }) => {
+		test('every column resized: the last one takes the leftover', async ({ h }) => {
 			await mount(h, { hostW: 900, seed: { id: 70, name: 120, team: 120, score: 120, note: 120, extra: 120 } });
 			const w = await colWidths(h.stage);
 			expect(w.slice(0, 5)).toEqual([70, 120, 120, 120, 120]);

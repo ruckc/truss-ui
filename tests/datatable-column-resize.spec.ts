@@ -4,7 +4,7 @@ import type { Harness } from './fixtures';
 import { wanted } from './helpers';
 
 // ───────────────────────────── DataTable: column resizing end to end (real pointer drags, touch, pen, keyboard)
-// Frozen / sticky columns do not exist in DataTable (only the header row is sticky, vertically), so there is nothing to test there.
+// Pinned (sticky) columns, and resizing them while scrolled, are covered in datatable-pinned-436.spec.ts.
 
 type Combo = Record<string, unknown>;
 const mount = (h: Harness, combo: Combo = {}, width?: number) =>
