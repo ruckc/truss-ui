@@ -9866,7 +9866,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Visible label shown above the control."
+				"doc": "Accessible name of the drop zone. With `variant=\"button\"` it is the button's visible text instead (and so its name), unless a `prompt` is given: the visible text is always the button's name, so a `prompt` replaces the label there and `label` is not used."
 			},
 			{
 				"name": "hint",
@@ -9923,7 +9923,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Replaces the visible \"Drop files here or browse\" text. The whole zone stays a button that opens the file picker, named by `label`."
+				"doc": "Replaces the visible \"Drop files here or browse\" text. The whole zone stays a button that opens the file picker, named by `label`. With `variant=\"button\"` it is the button's text and its accessible name (`label` is then not used). A snippet is rendered inside the `<button>` (and inside the zone, a `role=\"button\"`): it must be phrasing content (text, `<strong>`, `<span>`, an icon) with nothing interactive in it, no links, buttons or inputs."
 			},
 			{
 				"name": "labels",
@@ -9942,7 +9942,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "`zone` (default): the dashed drop zone with its icon, prompt and hint. `button`: one compact `Button` (icon `upload`) for tight spaces such as a side panel. Its text is `prompt` (a string or a snippet), else `label`, else \"Upload files\". A click opens the picker; it stays a drop target (dragging files over it outlines it with a dashed ring) and a `paste` target while it has focus. The hint (or the generated accepted types and size limit) becomes its hover/focus tooltip and its accessible description instead of visible text. Files show as compact rows under it (name, a thin progress bar while uploading, retry and cancel); `list={false}` keeps the one-line error. `accept`, `maxSize`, `maxFiles`, `multiple`, `upload` and `onfiles` behave exactly as with the zone."
+				"doc": "`zone` (default): the dashed drop zone with its icon, prompt and hint. `button`: one compact `Button` (icon `upload`) for tight spaces such as a side panel. Its text is `prompt` (a string or a snippet), else `label`, else \"Upload files\", and that visible text is always its accessible name (with a `prompt`, `label` is not used; no `aria-label` that could differ from what is shown). A click opens the picker; it stays a drop target (dragging files over it outlines it with a dashed ring) and a `paste` target while it has focus. The hint (or the generated accepted types and size limit) becomes its hover/focus tooltip and its accessible description instead of visible text; while the label is cut off by a narrow container, the tooltip leads with the full label (\"label — hint\"). Files show as compact rows under it (name, a thin progress bar while uploading, retry and cancel); `list={false}` keeps the one-line error. `accept`, `maxSize`, `maxFiles`, `multiple`, `upload` and `onfiles` behave exactly as with the zone."
 			},
 			{
 				"name": "size",

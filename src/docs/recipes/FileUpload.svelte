@@ -22,7 +22,7 @@
 		const failThis = ++tries % 3 === 0;
 		for (let p = 10; p <= 100; p += 10) {
 			await new Promise((r) => setTimeout(r, 180));
-			if (signal.aborted) return;
+			if (signal.aborted) throw signal.reason ?? new DOMException('Upload cancelled', 'AbortError'); // a cancelled upload is not reported as failed
 			if (failThis && p === 60) throw new Error('Connection lost');
 			onProgress(p);
 		}
