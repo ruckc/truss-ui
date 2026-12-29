@@ -28,7 +28,11 @@
 	} = $props();
 
 	const initials = $derived(initialsOf(name));
-	/** What a load depends on: another `src`, `referrerpolicy` or `crossorigin` is a new attempt with its own `<img>`, even after the last one failed. */
+	/**
+	 * What a load depends on: another `src`, `referrerpolicy` or `crossorigin` is a new attempt, even after the last one failed. A picture that loaded keeps its
+	 * `<img>` (the browser loads the new source in it, with no flash of the bare background); after a failure the `{#if}` builds a new one. The failure
+	 * callback reads the attempt current when the image fails, so a failure of the new source marks that one.
+	 */
 	const attempt = $derived(JSON.stringify([src, referrerpolicy, crossorigin]));
 	/** The attempt that did not load, so that another one gets its chance. */
 	let failed = $state<string>();
@@ -36,7 +40,7 @@
 </script>
 
 <span class="av tr-avatar" data-size={size} data-hue={hue} role="img" aria-label={name} title={name}>
-	{#if src && attempt !== failed}{#key attempt}<img {src} {referrerpolicy} {crossorigin} alt="" {@attach settle(() => {}, () => (failed = attempt))} />{/key}{:else}<span class="ini" aria-hidden="true">{initials}</span>{/if}
+	{#if src && attempt !== failed}<img {src} {referrerpolicy} {crossorigin} alt="" {@attach settle(() => {}, () => (failed = attempt))} />{:else}<span class="ini" aria-hidden="true">{initials}</span>{/if}
 	{#if status}<span class="st" data-status={status}></span>{/if}
 </span>
 

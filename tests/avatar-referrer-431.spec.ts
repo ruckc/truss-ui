@@ -119,3 +119,33 @@ test.describe('Avatar referrerpolicy and crossorigin (#431)', () => {
 		expect(await attrs(img)).toEqual([null, null]);
 	});
 });
+
+test.describe('Avatar review follow-ups (#431)', () => {
+	test('a loaded picture whose src changes (a rotating pre-signed URL) keeps its img: no flash of the bare background', async ({ h }) => {
+		await pickyHost(h.page);
+		await h.mount('Avatar', { name: 'Jane Doe' }, { props: { src: picky(), referrerpolicy: 'no-referrer' }, bind: ['src'] });
+		const img = h.stage.locator('img');
+		await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth)).toBe(1);
+		await img.evaluate((i) => { (i as any).__tag = 'first'; });
+		// any removal of the img during the change, however brief, is seen
+		await h.page.evaluate(() => {
+			const w = window as any;
+			w.__removed = 0;
+			w.__mo = new MutationObserver((ms) => { for (const m of ms) for (const n of m.removedNodes) if (n.nodeName === 'IMG') w.__removed++; });
+			w.__mo.observe(document.querySelector('#stage .tr-avatar')!, { childList: true, subtree: true });
+		});
+		const next = picky();
+		await h.set('src', next);
+		await expect(img).toHaveAttribute('src', next);
+		await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth)).toBe(1);
+		expect(await img.evaluate((i) => (i as any).__tag)).toBe('first');
+		expect(await h.page.evaluate(() => { const w = window as any; w.__mo.disconnect(); return w.__removed; })).toBe(0);
+		await expect(h.stage.locator('.ini')).toHaveCount(0);
+		// the same img that then fails falls back to the initials, and another src is tried afresh
+		await h.set('src', 'http://127.0.0.1:1/none.png');
+		await expect(h.stage.locator('.ini')).toHaveText('JD');
+		await h.set('src', PIXEL);
+		await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth)).toBe(1);
+		await expect(h.stage.locator('.ini')).toHaveCount(0);
+	});
+});
