@@ -105,11 +105,15 @@ export type Column<R> = {
 	/**
 	 * DataTable: keeps the column in view while the table scrolls sideways (#436). `'start'` columns stick to the start edge (the left, or the
 	 * right in a right-to-left page) side by side in declaration order, after the `selectable` checkbox column, which then sticks too; `'end'`
-	 * columns stick to the end edge, also in declaration order. A pinned column is shown in its group wherever it sits in `columns` (the start
-	 * group, then the other columns, then the end group), and copy and export follow that order. A subtle shadow marks the edge of each group
-	 * while rows are scrolled under it. With `width="fill"` a pinned column keeps its width and takes no leftover space unless it has `flex`.
-	 * DataTable has no drag-reordering of columns: a column moves into or out of a group only when the app changes `pinned` (a Pin entry in
-	 * `headerMenu`, say).
+	 * columns stick to the end edge, also in declaration order. A subtle shadow marks the inner edge of each group while rows are scrolled under it.
+	 * Display order: a pinned column is shown in its group wherever it sits in `columns` (the start group, then the other columns, then the end
+	 * group), and the Columns menu, keyboard navigation, copy and export all follow that display order. The tree twisties and indentation, a
+	 * function `groupBy` in span mode and row announcements stay on the first visible column in declaration order.
+	 * On a narrow table the groups stop sticking rather than cover the other columns: the end group sticks only while both groups (with the
+	 * checkbox column) take at most 60% of the table's width, the start group only while it alone does; the order stays the same.
+	 * With `width="fill"` a pinned column keeps its width and takes no leftover space unless it has `flex`. A pinned cell clips what a custom
+	 * `cell` positions outside it, as every cell does. DataTable has no drag-reordering of columns: a column moves into or out of a group only
+	 * when the app changes `pinned` (a Pin entry in `headerMenu`, say).
 	 */
 	pinned?: 'start' | 'end';
 	/** Smallest width in px a resize can reach (default 60). */
