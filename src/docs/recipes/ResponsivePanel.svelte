@@ -68,17 +68,20 @@ function choose(id) { select(id); snap = 0; }`;
 	focus it and use <code>ArrowLeft</code>/<code>ArrowRight</code> (16px, 80px with <code>Shift</code>; the arrow moves the edge the way it points),
 	<code>Home</code>/<code>End</code> for <code>minWidth</code>/<code>maxWidth</code>, and <code>Enter</code> to return to the width it mounted with. It is a
 	<code>role="separator"</code> with <code>aria-valuenow</code>, <code>aria-valuemin</code> and <code>aria-valuemax</code> in px, named by <code>handleLabel</code>
-	(or <code>labels.resize</code>). The width never exceeds the parent, and lengths such as <code>rem</code> and <code>%</code> are measured where the panel is laid out.
+	(or <code>labels.resize</code>). Lengths such as <code>rem</code> and <code>%</code> are measured where the panel is laid out. In a row flex parent a resize always leaves
+	<code>reserve</code> px (120 by default) for the rest of the row, so the map never disappears; shrinking the window clamps a width that no longer fits.
 </p>
 <p>
-	<code>bind:width</code> follows the resize; there is no separate event. A number comes back as whole px, a string as <code>"NNNpx"</code>. <code>persist</code> keeps the
-	width in localStorage under that key and restores it after hydration. As a bottom sheet nothing changes: there is no separator, and the snaps apply.
+	<code>bind:width</code> follows the resize; there is no separate event. A number comes back as whole px, a string as <code>"NNNpx"</code>, and an unset width (360px) as a string.
+	<code>persist</code> stores the width a person chose under that key: at the end of a drag, and shortly after the arrow keys, never on mount. Enter forgets it. It is restored after
+	hydration, clamped to the current range, in the type <code>width</code> has. As a bottom sheet nothing changes: there is no separator, and the snaps apply.
 </p>
 <pre><code>{table}</code></pre>
 <h2>Recipe: panels on both sides</h2>
 <p>
 	A right-hand dock works the same way: its separator is on its left edge, and <code>ArrowLeft</code> widens it. Two resizable panels on one page are independent. Give
-	each its own <code>persist</code> key and <code>handleLabel</code>, so the two separators have distinct names. Each panel is capped by the parent, not by the other
-	panel, so give both a <code>maxWidth</code> (a percentage works well) that leaves room for the content between them.
+	each its own <code>persist</code> key (development builds warn about a shared one) and its own <code>handleLabel</code>, so the two separators have distinct names. A panel's
+	largest width is the row less the other panel's width and <code>reserve</code>, so together they can never squeeze out the content between them; a <code>maxWidth</code> still
+	caps each one.
 </p>
 <pre><code>{pair}</code></pre>
