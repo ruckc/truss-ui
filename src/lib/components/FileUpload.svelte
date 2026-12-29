@@ -100,6 +100,10 @@
 		 * With `multiple={false}` or `maxFiles={1}`, choosing another file replaces the current one.
 		 */
 		upload?: (file: File, onProgress: (pct: number) => void, signal: AbortSignal) => Promise<UploadResult>;
+		/**
+		 * Accessible name of the drop zone. With `variant="button"` it is the button's visible text instead (and so its name), unless a
+		 * `prompt` is given: the visible text is always the button's name, so a `prompt` replaces the label there and `label` is not used.
+		 */
 		label?: string;
 		hint?: string;
 		disabled?: boolean;
@@ -116,15 +120,22 @@
 		onfiles?: (files: File[]) => void;
 		/** Show the list of files below the zone. Set false when you consume the file yourself; a rejected file is then reported in one line under the zone. */
 		list?: boolean;
-		/** Replaces the visible "Drop files here or browse" text. The whole zone stays a button that opens the file picker, named by `label`. */
+		/**
+		 * Replaces the visible "Drop files here or browse" text. The whole zone stays a button that opens the file picker, named by `label`.
+		 * With `variant="button"` it is the button's text and its accessible name (`label` is then not used). A snippet is rendered inside the
+		 * `<button>` (and inside the zone, a `role="button"`): it must be phrasing content (text, `<strong>`, `<span>`, an icon) with nothing
+		 * interactive in it, no links, buttons or inputs.
+		 */
 		prompt?: string | Snippet;
 		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
 		labels?: Partial<FileUploadLabels>;
 		/**
 		 * `zone` (default): the dashed drop zone with its icon, prompt and hint. `button`: one compact `Button` (icon `upload`) for tight
-		 * spaces such as a side panel. Its text is `prompt` (a string or a snippet), else `label`, else "Upload files". A click opens the picker;
+		 * spaces such as a side panel. Its text is `prompt` (a string or a snippet), else `label`, else "Upload files", and that visible text is
+		 * always its accessible name (with a `prompt`, `label` is not used; no `aria-label` that could differ from what is shown). A click opens the picker;
 		 * it stays a drop target (dragging files over it outlines it with a dashed ring) and a `paste` target while it has focus. The hint (or the
-		 * generated accepted types and size limit) becomes its hover/focus tooltip and its accessible description instead of visible text. Files
+		 * generated accepted types and size limit) becomes its hover/focus tooltip and its accessible description instead of visible text; while
+		 * the label is cut off by a narrow container, the tooltip leads with the full label ("label — hint"). Files
 		 * show as compact rows under it (name, a thin progress bar while uploading, retry and cancel); `list={false}` keeps the one-line error.
 		 * `accept`, `maxSize`, `maxFiles`, `multiple`, `upload` and `onfiles` behave exactly as with the zone.
 		 */
@@ -203,14 +214,30 @@
 	const firstError = $derived(files.find((f) => f.status === 'error'));
 	const hintText = $derived(hint ?? [accept && L.accepted(accept), maxSize != null && L.max(fmt(maxSize))].filter(Boolean).join(' · '));
 	const uid = $props.id();
-	/** The button variant's hint as a hover/focus tooltip on its `<button>`. The same text is already the button's `aria-describedby` (hidden text, rendered on the server too), so the tip is not read again. */
+	/**
+	 * The button variant's hint as a hover/focus tooltip on its `<button>`. The hint is already the button's `aria-describedby` (hidden text,
+	 * rendered on the server too) and the label its name, so the tip is not read again. While the label is cut off (measured each time the
+	 * tip opens) the tip leads with the full label.
+	 */
 	const hintTip = (wrap: HTMLElement) => {
 		const text = hintText;
 		if (!text) return;
-		return attachTip(wrap.querySelector('button')!, { id: `${uid}-tip`, text: () => text, duplicatesName: true, keepEscape: true });
+		const btn = wrap.querySelector('button')!;
+		return attachTip(btn, {
+			id: `${uid}-tip`,
+			text: () => {
+				const lbl = btn.querySelector<HTMLElement>('.label');
+				return lbl && lbl.scrollWidth > lbl.clientWidth ? `${lbl.textContent!.trim()} — ${text}` : text;
+			},
+			duplicatesName: true,
+			keepEscape: true
+		});
 	};
-	function dragenter(e: DragEvent) { e.preventDefault(); depth++; over = !disabled; }
-	function dragleave() { if (--depth <= 0) { over = false; depth = 0; } }
+	/** Only a drag that carries files lights up the target and makes it droppable (not dragged text, a link or an element of the page). */
+	const carriesFiles = (e: DragEvent) => !!e.dataTransfer?.types.includes('Files');
+	function dragenter(e: DragEvent) { if (!carriesFiles(e)) return; e.preventDefault(); depth++; over = !disabled; }
+	function dragover(e: DragEvent) { if (carriesFiles(e)) e.preventDefault(); }
+	function dragleave(e: DragEvent) { if (!carriesFiles(e)) return; if (--depth <= 0) { over = false; depth = 0; } }
 	function drop(e: DragEvent) {
 		e.preventDefault();
 		over = false; depth = 0;
@@ -229,7 +256,7 @@
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
 		<div class="bz" data-over={over} {@attach hintTip}
 			ondragenter={dragenter}
-			ondragover={(e) => e.preventDefault()}
+			ondragover={dragover}
 			ondragleave={dragleave}
 			ondrop={drop}
 			onpaste={paste === true || paste === 'zone' ? pasted : undefined}
@@ -247,7 +274,7 @@
 		onclick={() => !disabled && input.click()}
 		onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && !disabled && (e.preventDefault(), input.click())}
 		ondragenter={dragenter}
-		ondragover={(e) => e.preventDefault()}
+		ondragover={dragover}
 		ondragleave={dragleave}
 		ondrop={drop}
 		onpaste={paste === true || paste === 'zone' ? pasted : undefined}
@@ -295,8 +322,8 @@
 	.link { color: var(--tr-primary-text, var(--tr-primary)); font-weight: 600; text-decoration: underline; }
 	.ic { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--tr-primary-container); color: var(--tr-on-primary-container); }
 	.hint { font-size: var(--tr-text-sm); }
-	.list { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
-	li { display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 10px; background: var(--tr-surface-container-low); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); }
+	.list { margin: 8px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+	li { display: flex; align-items: center; gap: 10px; padding-block: 6px; padding-inline: 10px 6px; background: var(--tr-surface-container-low); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); }
 	li[data-status='error'] { border-color: var(--tr-danger); }
 	.fi { color: var(--tr-on-surface-variant); }
 	li[data-status='done'] .fi { color: var(--tr-success); }
@@ -310,13 +337,14 @@
 	.bz { display: inline-flex; max-width: 100%; border-radius: var(--tr-radius-md); }
 	.bz[data-over='true'] { outline: 2px dashed var(--tr-primary); outline-offset: 3px; background: color-mix(in srgb, var(--tr-primary-container) 55%, transparent); }
 	/* ...and its files as compact one-line rows: name and a thin bar side by side, an error wraps under the name */
-	.bz ~ .list { margin-top: 6px; gap: 4px; grid-template-columns: minmax(0, 1fr); }
-	.bz ~ .list li { gap: 6px; padding: 2px 2px 2px 8px; }
+	.bz ~ .list { margin-top: 6px; gap: 4px; }
+	.bz ~ .list li { gap: 6px; padding-block: 2px; padding-inline: 8px 2px; }
 	.bz ~ .list .meta { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; }
 	.bz ~ .list .name { flex: 1 1 0; min-width: 0; }
 	.bz ~ .list .name span:first-child { font-weight: 500; font-size: var(--tr-text-sm); }
 	.bz ~ .list .size { display: none; }
 	.bz ~ .list .meta > :global(.pb) { flex: 0 0 34%; }
 	.bz ~ .list .err { flex-basis: 100%; }
-	.err { color: var(--tr-danger); font-size: var(--tr-text-sm); }
+	/* a long unbroken message (a URL, a path) wraps instead of pushing the row out of a narrow panel */
+	.err { color: var(--tr-danger); font-size: var(--tr-text-sm); overflow-wrap: anywhere; min-width: 0; }
 </style>

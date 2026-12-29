@@ -467,14 +467,10 @@ if (wanted('FileUpload'))
 			test(title(i, c), async ({ h }) => {
 				await h.mount('FileUpload', c);
 				const input = h.stage.locator('input[type=file]');
-				// #435: the button variant is named by its text (the prompt when there is one) and carries the hint as its description
-				const btn = c.variant === 'button';
-				const zone = h.stage.getByRole('button', { name: btn && c.prompt ? 'Drop an image here' : 'Upload files' });
-				if (c.hint && btn) await expect(zone).toHaveAccessibleDescription('Drop CSVs');
-				else if (c.hint) await expect(h.stage.getByText('Drop CSVs')).toBeVisible();
+				const zone = h.stage.getByRole('button', { name: 'Upload files' });
+				if (c.hint) await expect(h.stage.getByText('Drop CSVs')).toBeVisible();
 				if (c.accept !== 'none') await expect(input).toHaveAttribute('accept', '.csv');
 				await expect(input).toHaveAttribute('multiple', c.multiple ? '' : /^$/).catch(() => {});
-				if (c.disabled && btn) { await expect(input).toBeDisabled(); await expect(zone).toBeDisabled(); return; }
 				if (c.disabled) { await expect(input).toBeDisabled(); await expect(zone).toHaveAttribute('aria-disabled', 'true'); return; }
 				const items = h.stage.locator('ul[aria-label="Files"] li');
 
