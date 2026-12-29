@@ -6,6 +6,8 @@
 		alt?: string;
 		/** Shown under the picture and announced when it changes. */
 		caption?: string;
+		/** A stable identity (a database id, say). A Gallery keys its thumbnails by it, so removing one picture leaves the others' elements (and loaded images) alone. Falls back to the position. */
+		id?: string | number;
 	}
 
 	export type LightboxLabels = {
@@ -39,6 +41,7 @@
 	import { useLabels } from '../labels.js';
 	import { cssvars } from '../cssvars.js';
 	import type { HTMLDialogAttributes } from 'svelte/elements';
+	import { tick, untrack, type Snippet } from 'svelte';
 	import Button from './Button.svelte';
 	import { startDrag } from '../drag.js';
 	import { consumeEscape } from '../popover.js';
@@ -50,6 +53,8 @@
 	 * and Escape (or the close button, or a swipe down) closes it. `onclose` runs once per close, whichever way it happened, after the dialog has closed. Arrow keys, a swipe or the buttons move between pictures; the mouse wheel,
 	 * a pinch, double-click, the zoom buttons and `+`, `-` and `0` zoom, and a zoomed picture is dragged or moved with the arrow keys.
 	 * The picture, its position and the caption are announced as it changes. Nothing is rendered or loaded while it is closed.
+	 * `actions` puts your own controls for the shown picture (a delete button, a ⋯ menu) in the top bar; the viewer's keys leave them alone. When `items` shrinks
+	 * while it is open (a picture was deleted) the index is clamped and the new position announced, focus stays in the viewer, and it closes once no picture is left.
 	 */
 	let {
 		items,
@@ -65,6 +70,7 @@
 		labels,
 		onclose,
 		onchange,
+		actions,
 		class: klass = '',
 		...rest
 	}: {
@@ -94,12 +100,20 @@
 		onclose?: () => void;
 		/** Called with the new index when the user moves to another picture. */
 		onchange?: (index: number) => void;
+		/**
+		 * Your controls for the shown picture, rendered in the top bar before the zoom and close buttons: an icon-only `Button` (delete), a `MenuButton` with `icon="more"`, say.
+		 * Use `variant="minimal"` and `size="sm"` to match the bar. Tab reaches them, and the viewer's keys (arrows, `+`, `-`, `0`, Home, End) do nothing while focus is in one
+		 * or in a menu it opened; Escape in an open menu closes only the menu.
+		 */
+		actions?: Snippet<[item: LightboxItem, index: number]>;
 		class?: string;
 	} & Omit<HTMLDialogAttributes, 'open' | 'children' | 'onclose' | 'onchange' | 'role'> = $props();
 
 	const L = useLabels('Lightbox', DEFAULTS, () => labels);
 	let el: HTMLDialogElement;
 	let stage = $state<HTMLElement>();
+	let bar = $state<HTMLElement>();
+	let acts = $state<HTMLElement>();
 	let view = $state<View>(HOME);
 	let swipe = $state({ x: 0, y: 0 });
 	let opener: Element | null = null;
@@ -118,6 +132,10 @@
 		if (open && !el.open) {
 			opener = document.activeElement;
 			openModal(el);
+			// the dialog focuses its first control: keep that off the actions, whose keys are their own, so the arrow keys page from the start
+			// (queried: `bind:this` has not run yet in the update that opens it)
+			const box = el.querySelector('.acts');
+			if (box?.contains(document.activeElement)) [...el.querySelectorAll<HTMLElement>('.bar button:not([disabled])')].find((b) => !box.contains(b))!.focus();
 		} else if (!open && el.open) closeModal(el);
 	});
 	// Every way of closing (Escape, the close button, a swipe down, the owner setting `open = false`) ends in the dialog's one `close` event, so
@@ -136,9 +154,41 @@
 		if (o instanceof HTMLElement && o.isConnected) o.focus();
 	}
 
-	// a new picture starts unzoomed
+	// The pictures can change while the viewer is open (one was deleted from `actions`): a bound index past the end is pulled back to
+	// the last picture, focus that was on a control that went away moves to the bar, and the viewer closes once the last picture is gone.
+	// The status line announces the new position by itself, as the total changed.
+	let seen = -1;
+	$effect(() => {
+		const n = count;
+		const shown = open;
+		const i = index;
+		untrack(() => {
+			if (!shown) {
+				seen = -1;
+				return;
+			}
+			if (n === 0) {
+				// an empty list that the viewer was opened on stays open (the owner closes it); one that just lost its last picture closes
+				if (seen > 0) open = false;
+				seen = n;
+				return;
+			}
+			if (!Object.is(i, at)) index = at; // (Object.is: a NaN index must not loop)
+			if (n < seen) tick().then(refocus);
+			seen = n;
+		});
+	});
+	/** After pictures were removed: focus that fell out of the viewer goes to its first action, else to the close button. */
+	function refocus() {
+		if (el.contains(document.activeElement)) return;
+		const first = acts?.querySelector<HTMLElement>('button:not([disabled]), [href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])');
+		(first ?? bar?.querySelector<HTMLElement>('[data-close]'))?.focus();
+	}
+
+	// a new picture starts unzoomed (also one that took the place of a deleted one)
 	$effect(() => {
 		at;
+		item?.src;
 		open;
 		view = HOME;
 		swipe = { x: 0, y: 0 };
@@ -171,6 +221,9 @@
 	}
 
 	function key(e: KeyboardEvent) {
+		const t = e.target as Element;
+		// Keys typed in an action, or in a menu it opened (which sits inside it), are the action's. An Escape in an open menu closes only the menu.
+		if (acts?.contains(t) && (e.key !== 'Escape' || t.closest('[data-tr-popover]'))) return;
 		if (e.key === 'Escape') {
 			// the native close does the work; mark the key as used so a Drawer or Shell sheet underneath stays open
 			consumeEscape(e, true);
@@ -285,14 +338,15 @@
 	onkeydown={key}
 >
 	{#if open && item}
-		<div class="bar">
+		<div class="bar" bind:this={bar}>
 			{#if many}<span class="count" aria-hidden="true">{at + 1} / {count}</span>{/if}
 			<span class="grow"></span>
+			{#if actions}<div class="acts" bind:this={acts}>{@render actions(item, at)}</div>{/if}
 			{#if zoomable}
 				<Button variant="minimal" intent="neutral" size="sm" icon="zoom-out" aria-label={L.zoomOut} disabled={!zoomed} onclick={() => zoomTo(view.scale / 1.5)} />
 				<Button variant="minimal" intent="neutral" size="sm" icon="zoom-in" aria-label={L.zoomIn} disabled={view.scale >= maxZoom} onclick={() => zoomTo(view.scale * 1.5)} />
 			{/if}
-			<Button variant="minimal" intent="neutral" size="sm" icon="cross" aria-label={closeLabel ?? L.close} onclick={() => (open = false)} />
+			<Button variant="minimal" intent="neutral" size="sm" icon="cross" aria-label={closeLabel ?? L.close} data-close onclick={() => (open = false)} />
 		</div>
 		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 		<div class="stage" bind:this={stage} data-zoomed={zoomed} data-swiping={swipe.x !== 0 || swipe.y !== 0} onpointerdown={down} ondblclick={zoomable ? dbl : undefined} onclick={backdrop}>
@@ -320,6 +374,7 @@
 	.tr-lightbox::backdrop { background: var(--tr-scrim); }
 	.bar { display: flex; align-items: center; gap: var(--tr-space-1); padding: var(--tr-space-2) var(--tr-space-3); }
 	.grow { flex: 1; }
+	.acts { display: flex; align-items: center; gap: var(--tr-space-1); min-width: 0; }
 	.count { font: 600 var(--tr-text-sm) var(--tr-font-sans); font-variant-numeric: tabular-nums; color: var(--tr-on-surface-variant); }
 	.stage { position: relative; display: grid; place-items: center; min-height: 0; overflow: hidden; touch-action: none; user-select: none; cursor: zoom-in; }
 	.stage[data-zoomed='true'] { cursor: grab; }
