@@ -10,12 +10,15 @@
 		canvasHeight = 400,
 		nested = false,
 		pillFirst = false,
+		pillButtons = 1,
 		dir,
 		...rest
 	}: {
 		count?: number; open?: boolean; withActions?: boolean; title?: boolean; controls?: number; canvasHeight?: number; nested?: boolean;
 		/** #438: the first panel is a narrow pill holding one 32px round button (the others keep `rest.shape`). */
 		pillFirst?: boolean;
+		/** How many 32px buttons a pill holds. */
+		pillButtons?: number;
 		/** Text direction of the canvas. */
 		dir?: 'ltr' | 'rtl';
 		[k: string]: any;
@@ -41,7 +44,9 @@
 		>
 			{#if isPill(i)}
 				<!-- a 32px round icon button, the size of an Avatar MenuButton -->
-				<button type="button" data-testid="fp-btn-{i}" aria-label="Button {i}" style="display:block;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:var(--tr-primary-container);color:var(--tr-on-primary-container)">{i}</button>
+				{#each Array.from({ length: pillButtons }, (_, k) => k) as k (k)}
+					<button type="button" data-testid={k ? 'fp-btn-' + i + '-' + k : 'fp-btn-' + i} aria-label={k ? 'Button ' + i + '-' + k : 'Button ' + i} style="display:block;flex:none;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:var(--tr-primary-container);color:var(--tr-on-primary-container)">{i}</button>
+				{/each}
 			{:else}
 				<div style="height:{i === 0 ? 60 : 40}px"><button type="button" data-testid="fp-btn-{i}">Button {i}</button></div>
 			{/if}

@@ -1,10 +1,10 @@
 import { test, expect } from './fixtures';
 import type { Harness } from './fixtures';
-import { wanted } from './helpers';
+import { sample, title as caseTitle, wanted } from './helpers';
 
 // #438: FloatingPanel hugs its content (`minWidth`), a compact `shape="pill"`, and a stack that starts with a narrow panel.
 
-if (wanted('FloatingPanel'))
+if (wanted('FloatingPanel') || wanted('FloatingPanelPill'))
 	test.describe('FloatingPanel minWidth and pill (#438)', () => {
 		const base = { anchor: 'top-right', title: false, toggle: 'never', open: true, count: 1 };
 		const mount = (h: Harness, c: Record<string, unknown> = {}, props: Record<string, unknown> = {}) => h.mount('FloatingPanel', { ...base, ...c }, { width: 700, props });
@@ -30,6 +30,12 @@ if (wanted('FloatingPanel'))
 			const s = await box(surface(h));
 			expect(s.width).toBeLessThan(192);
 			expect(Math.round(s.width)).toBe(Math.round(btn.width + 24 + 2));
+		});
+
+		test('a card with a title and actions shows exactly one action control in its header', async ({ h }) => {
+			await mount(h, { title: true, withActions: true, anchor: 'top-left' });
+			await expect(h.stage.getByRole('button', { name: 'Act' })).toHaveCount(1);
+			await expect(fp(h).locator('header').getByRole('button', { name: 'Act' })).toHaveCount(1);
 		});
 
 		test('minWidth takes any CSS length', async ({ h }) => {
@@ -68,6 +74,52 @@ if (wanted('FloatingPanel'))
 			expect(await surface(h).getAttribute('aria-labelledby')).toBeNull();
 			await mount(h, { shape: 'pill' });
 			await expect(h.stage.getByRole('region', { name: 'Floating 1' })).toHaveCount(1);
+		});
+
+		test('pill: an inherited --tr-fp-min-w does not widen it; a card takes it, and an explicit minWidth still wins', async ({ h }) => {
+			await mount(h, { stack: true, count: 2, title: true }, { pillFirst: true });
+			await h.stage.getByTestId('canvas').evaluate((e: HTMLElement) => e.style.setProperty('--tr-fp-min-w', '15rem'));
+			await h.settle(100);
+			expect((await box(surface(h, 0))).width).toBe(42);
+			expect(Math.round((await box(surface(h, 1))).width)).toBe(240);
+			await mount(h, { shape: 'pill', minWidth: '4rem' });
+			await h.stage.getByTestId('canvas').evaluate((e: HTMLElement) => e.style.setProperty('--tr-fp-min-w', '15rem'));
+			expect((await box(surface(h))).width).toBe(64);
+		});
+
+		test('pill: many buttons in a narrow canvas wrap and stay on it; the next stacked panel sits below the real height', async ({ h }) => {
+			await mount(h, { stack: true, count: 2, title: true }, { pillFirst: true, pillButtons: 10, canvasHeight: 500 });
+			const cv = h.stage.getByTestId('canvas');
+			await cv.evaluate((e: HTMLElement) => (e.style.width = '160px'));
+			await h.settle(150);
+			const c = await box(cv);
+			const btns = fp(h).locator('button');
+			expect(await btns.count()).toBe(10);
+			for (const b of await btns.all()) {
+				const bb = await box(b);
+				expect(bb.x).toBeGreaterThanOrEqual(c.x);
+				expect(bb.x + bb.width).toBeLessThanOrEqual(c.x + c.width);
+				expect(bb.y).toBeGreaterThanOrEqual(c.y);
+			}
+			const [a, b] = [await box(fp(h, 0)), await box(fp(h, 1))];
+			const s0 = await box(surface(h, 0));
+			expect(s0.height).toBeGreaterThan(100); // wrapped onto several rows
+			expect(a.height).toBe(s0.height); // not clamped
+			expect(b.y).toBe(a.y + a.height + 8);
+		});
+
+		test('pill: with neither title nor label it is not a region, and warns in dev; actions warn too', async ({ h }) => {
+			await mount(h, { shape: 'pill' }, { label: null });
+			await expect(h.stage.getByRole('region')).toHaveCount(0);
+			expect(await surface(h).getAttribute('aria-label')).toBeNull();
+			await expect.poll(() => h.warnings.join('\n')).toContain('needs a `label`');
+			h.warnings.length = 0;
+			await mount(h, { shape: 'pill', title: true, withActions: true });
+			await expect.poll(() => h.warnings.join('\n')).toContain('`actions` is not shown');
+			h.warnings.length = 0;
+			await mount(h, { shape: 'pill' });
+			await h.settle(100);
+			expect(h.warnings).toEqual([]);
 		});
 
 		test('pill: padding and minWidth still apply when given', async ({ h }) => {
@@ -131,6 +183,19 @@ if (wanted('FloatingPanel'))
 				expect(Math.round(t.x + t.width)).toBe(Math.round(s.x + s.width));
 			});
 
+		// the direction that counts is the computed one: a dir attribute and the CSS direction can disagree
+		for (const [dir, css] of [['rtl', 'ltr'], ['ltr', 'rtl']] as const)
+			for (const anchor of ['top-right', 'top-left'] as const)
+				test(`dir="${dir}" with CSS direction ${css}: the tuck button stays on the ${anchor} edge`, async ({ h }) => {
+					await mount(h, { title: true, toggle: 'always', anchor }, { dir });
+					await h.stage.getByTestId('canvas').evaluate((e: HTMLElement, d) => (e.style.direction = d), css);
+					expect(await fp(h).evaluate((e) => getComputedStyle(e).direction)).toBe(css);
+					const t = await box(fp(h).locator('.tog'));
+					const s = await box(surface(h));
+					if (anchor === 'top-right') expect(Math.round(t.x + t.width)).toBe(Math.round(s.x + s.width));
+					else expect(Math.round(t.x)).toBe(Math.round(s.x));
+				});
+
 		test('RTL keeps the tuck button on the anchor edge (top-left card)', async ({ h }) => {
 			await mount(h, { title: true, toggle: 'always', anchor: 'top-left' }, { dir: 'rtl' });
 			expect(Math.round((await box(fp(h).locator('.tog'))).x)).toBe(Math.round((await box(surface(h))).x));
@@ -144,4 +209,27 @@ if (wanted('FloatingPanel'))
 				await mount(h, { shape: 'pill', title: true });
 				expect(await h.axe()).toEqual([]);
 			});
+	});
+
+if (wanted('FloatingPanelPill'))
+	test.describe('FloatingPanelPill matrix (#438)', () => {
+		for (const [i, c] of sample('FloatingPanelPill').entries()) {
+			test(caseTitle(i, c), async ({ h }) => {
+				await h.mount('FloatingPanelPill', c, { width: 700 });
+				await h.settle(60);
+				const canvas = (await h.stage.getByTestId('canvas').boundingBox())!;
+				const p = (await h.stage.getByTestId('fp-0').boundingBox())!;
+				if ((c.anchor as string).startsWith('top')) expect(Math.round(p.y - canvas.y)).toBe(12);
+				else expect(Math.round(canvas.y + canvas.height - (p.y + p.height))).toBe(12);
+				if ((c.anchor as string).endsWith('left')) expect(Math.round(p.x - canvas.x)).toBe(12);
+				else expect(Math.round(canvas.x + canvas.width - (p.x + p.width))).toBe(12);
+				await expect(h.stage.locator('header')).toHaveCount(0);
+				await expect(h.stage.locator('.fp[data-shape="pill"]')).toHaveCount(c.count as number);
+				const name = c.title ? 'Panel 1' : 'Floating 1';
+				await expect(h.stage.getByRole('region', { name, includeHidden: true })).toHaveCount(1);
+				await expect(h.stage.locator('.body').first()).toHaveAttribute('data-padding', c.padding === 'default' ? 'sm' : (c.padding as string));
+				if (c.open) expect((await h.stage.getByTestId('fp-0').locator('.surface').boundingBox())!.width).toBeLessThan(192);
+				expect(await h.audit()).toEqual([]);
+			});
+		}
 	});
