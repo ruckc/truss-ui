@@ -89,3 +89,32 @@ test.describe('#430 scaleUnits', () => {
 		expect(h.errors).toEqual([]);
 	});
 });
+
+test.describe('#430 review follow-ups', () => {
+	/** The classes of the controls' elements in the map's control container (overlays left out), in DOM order. */
+	const dom = (h: Harness) =>
+		h.page.evaluate(() => [...document.querySelector('#stage .trm .ol-overlaycontainer-stopevent')!.children].filter((e) => !e.classList.contains('ol-overlay-container')).map((e) => e.className as string));
+
+	test('units after false put the scale line back right after the attribution in the DOM too, before a control the app added', async ({ h }) => {
+		await mount(h, { scaleUnits: 'metric' }, ['scaleUnits']);
+		await h.page.evaluate(() => {
+			const m = (window as any).__api.map, attr = m.getControls().item(0);
+			const Control = Object.getPrototypeOf(attr.constructor); // Attribution extends ol/control/Control
+			const el = document.createElement('div');
+			el.className = 'app-ctl ol-unselectable ol-control';
+			m.addControl(new Control({ element: el }));
+		});
+		const order = (a: string[]) => a.map((c) => (c.includes('ol-attribution') ? 'attribution' : c.includes('ol-scale-line') ? 'scale' : c.includes('app-ctl') ? 'app' : c));
+		expect(order(await dom(h))).toEqual(['attribution', 'scale', 'app']);
+		expect(order(await controls(h))).toEqual(['attribution', 'scale', 'app']);
+		await h.set('scaleUnits', false);
+		await expect(line(h)).toHaveCount(0);
+		expect(order(await dom(h))).toEqual(['attribution', 'app']);
+		expect(order(await controls(h))).toEqual(['attribution', 'app']);
+		await h.set('scaleUnits', 'nautical');
+		await expect.poll(() => text(h)).toMatch(/ NM$/);
+		expect(order(await dom(h))).toEqual(['attribution', 'scale', 'app']);
+		expect(order(await controls(h))).toEqual(['attribution', 'scale', 'app']);
+		expect(h.errors).toEqual([]);
+	});
+});

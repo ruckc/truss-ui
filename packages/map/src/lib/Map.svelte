@@ -791,14 +791,16 @@
 				keyboardEventTarget: el
 			});
 			// #430: one scale line for the map's life, its units from `scaleUnits`; `false` takes it out of the controls and units put it back right after
-			// the attribution, where it always sat (the same element, so the `.ol-scale-line` styles and anything an app hung on it stay)
+			// the attribution, where it always sat (the same element, so the `.ol-scale-line` styles and anything an app hung on it stay). OpenLayers
+			// appends an added control's element at the end of its container: it goes back after the attribution's, before any control the app added
 			const scaleCtl = new ScaleLine({ units: 'metric', minWidth: 64 });
+			const scaleEl: HTMLElement = (scaleCtl as any).element;
 			applyScale = () => {
 				const ctls = map.getControls();
 				const on = ctls.getArray().includes(scaleCtl);
 				if (scaleUnits === false) { if (on) map.removeControl(scaleCtl); return; }
 				scaleCtl.setUnits(scaleUnits);
-				if (!on) ctls.insertAt(ctls.getArray().indexOf(attrCtl) + 1, scaleCtl);
+				if (!on) { ctls.insertAt(ctls.getArray().indexOf(attrCtl) + 1, scaleCtl); attrEl.after(scaleEl); }
 			};
 			applyScale();
 			applyWheel = () => {
