@@ -218,7 +218,7 @@
 	<div class="main">
 		{#if tree && entries.length}
 			<nav class="side" aria-label={L.changedFiles}>
-				<Tree {nodes} bind:expanded {selected} {onselect} label={L.changedFiles} nodeActions={status} />
+				<Tree {nodes} bind:expanded {selected} {onselect} label={L.changedFiles} nodeStatus={status} />
 			</nav>
 		{/if}
 		<div class="list">
@@ -270,7 +270,7 @@
 	</div>
 </div>
 
-<!-- the status of a changed file in the tree: its letter, with the whole word in the tooltip and the accessible name -->
+<!-- the status of a changed file in the tree (Tree nodeStatus: always shown, part of the row name): its letter, with the whole word in the tooltip and the accessible name -->
 {#snippet status(n: TreeNode)}
 	{const e = $derived(byPath.get(n.id))}
 	{#if e}
@@ -294,7 +294,6 @@
 	.file[data-viewed='true'] { opacity: 0.8; }
 	.fh { display: flex; align-items: center; gap: var(--tr-space-2); padding: var(--tr-space-1) var(--tr-space-2); background: var(--tr-surface-container-low); font-size: var(--tr-text-sm); }
 	.path { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--tr-font-mono); }
-	.side :global(.acts) { visibility: visible; }
 	.st { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 1.5em; padding: 0 var(--tr-space-1); border-radius: var(--tr-radius-sm); font-size: var(--tr-text-xs, 0.75rem); font-weight: 700; color: var(--tr-on-surface); background: var(--tr-surface-container-high); }
 	.st[data-status='added'] { color: var(--tr-success); } .st[data-status='deleted'] { color: var(--tr-danger); } .st[data-status='renamed'] { color: var(--tr-warning); } .st[data-status='modified'] { color: var(--tr-primary); }
 	.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
