@@ -7,7 +7,7 @@
 	 * host: what contains the table (`plain` block, `card`, `dialog`, a modal `drawer`, a docked `aside` in a flex row).
 	 * wide: the columns add up to more than the host, so the table scrolls horizontally.
 	 */
-	let { host = 'plain', virtual = false, count = 60, wide = false, pagination = false, persist, seed, fill = false, hostW, flex = 'none', selectable = false }: { fill?: boolean; hostW?: number; flex?: 'none' | 'ratio' | 'pinned'; selectable?: boolean; persist?: string; seed?: Record<string, number>; host?: 'plain' | 'card' | 'dialog' | 'drawer' | 'aside'; virtual?: boolean; count?: number; wide?: boolean; pagination?: boolean } = $props();
+	let { host = 'plain', virtual = false, count = 60, wide = false, pagination = false, persist, seed, fill = false, hostW, flex = 'none', selectable = false }: { fill?: boolean; hostW?: number; flex?: 'none' | 'ratio' | 'capped'; selectable?: boolean; persist?: string; seed?: Record<string, number>; host?: 'plain' | 'card' | 'dialog' | 'drawer' | 'aside'; virtual?: boolean; count?: number; wide?: boolean; pagination?: boolean } = $props();
 
 	// svelte-ignore state_referenced_locally
 	const rows: Row[] = Array.from({ length: count }, (_, i) => ({ id: i + 1, name: `row-${i + 1}`, team: ['red', 'green', 'blue'][i % 3], score: (i * 37) % 100, note: `note-${i + 1}`, extra: `x${i}` }));
@@ -20,7 +20,7 @@
 		{ key: 'team', header: 'Team', width: w, sortable: true, filter: 'select' },
 		{ key: 'score', header: 'Score', width: w, type: 'number', sortable: true },
 		{ key: 'note', header: 'Note', width: w, ...(flex === 'ratio' ? { flex: 1 } : {}) },
-		{ key: 'extra', header: 'Extra', width: w, ...(flex === 'ratio' ? { flex: 3 } : {}), ...(flex === 'pinned' ? { flex: 1, maxWidth: 200 } : {}) }
+		{ key: 'extra', header: 'Extra', width: w, ...(flex === 'ratio' ? { flex: 3 } : {}), ...(flex === 'capped' ? { flex: 1, maxWidth: 200 } : {}) }
 	];
 	// svelte-ignore state_referenced_locally
 	let widths = $state<Record<string, number>>({ ...seed });

@@ -22,6 +22,7 @@ export const knownAxe: Record<string, KnownAxe[]> = {
 	DataTable: [{ rule: 'empty-table-header', reason: 'The filter row has an empty <th> for columns that cannot be filtered and for the selection column', todo: 'Give those cells a visually hidden label, or use <td>' }],
 	DataTableGroup: [{ rule: 'empty-table-header', reason: 'The filter row has an empty <th> for columns without a filter', todo: 'Give those cells a visually hidden label, or use <td>' }],
 	DataTableOps: [{ rule: 'color-contrast', reason: 'Rows of a stale (re-loading) table are dimmed on purpose while the new data loads (3.8:1)', todo: 'Dim with a method that keeps 4.5:1 for the text, e.g. a loading overlay' }],
+	DataTablePinned: [{ rule: 'empty-table-header', reason: 'The filter row has an empty <th> for columns without a filter', todo: 'Give those cells a visually hidden label, or use <td>' }],
 	DataTableResize: [{ rule: 'empty-table-header', reason: 'The filter row has an empty <th> for columns without a filter', todo: 'Give those cells a visually hidden label, or use <td>' }],
 	DensityChart: [{ rule: 'aria-allowed-role', reason: 'It embeds ColorScale, which is a <figure role="img">', todo: 'Fixed together with ColorScale' }],
 	DiffFiles: [{ rule: 'label-content-name-mismatch', reason: NAME, todo: 'Start the aria-label of the hunk copy buttons with their visible text' }],

@@ -86,6 +86,7 @@ import DataTableCellHarness from './DataTableCellHarness.svelte';
 import DataTableEditHarness from './DataTableEditHarness.svelte';
 import DataTableRemotePagingHarness from './DataTableRemotePagingHarness.svelte';
 import DataTableViewportHarness from './DataTableViewportHarness.svelte';
+import DataTablePinnedHarness from './DataTablePinnedHarness.svelte';
 import FormDialogDependentHarness from './FormDialogDependentHarness.svelte';
 import FormDialogRichHarness from './FormDialogRichHarness.svelte';
 import TreeAdvancedHarness from './TreeAdvancedHarness.svelte';
@@ -722,6 +723,7 @@ export const builders: Record<string, Builder> = {
 	EventCalendar: { component: EventCalendarHarness, props: (c) => clean({ labels: c.labels ? FR.EventCalendar : undefined, withToday: c.withToday, view: c.view, date: opt(c.date as any), weekStart: c.weekStart, locale: c.locale, editable: c.editable, hour12: opt(c.hour12 as any), custom: c.custom, veto: c.veto, crowded: c.crowded, hours: c.hours }), settle: 30 },
 	Dnd: { component: DndHarness, props: (c) => clean({ tableLabels: c.labels ? FR.DataTable : undefined, menu: c.menu, tree: c.tree, table: c.table, rowDrop: c.rowDrop, customPayload: c.customPayload }), settle: 30 },
 	DataTableGroup: { component: DataTableGroupHarness, props: (c) => clean({ labels: c.labels ? FR.DataTable : undefined, mode: c.mode, detail: c.detail, virtual: c.virtual, byFn: c.byFn, count: c.count, custom: c.custom, fill: c.fill }), settle: 30 },
+	DataTablePinned: { component: DataTablePinnedHarness, props: (c) => clean({ labels: c.labels ? FR.DataTable : undefined, count: c.count, selectable: c.selectable, virtual: c.virtual, pagination: c.pagination, edit: c.edit, fill: c.fill, group: c.group, flexName: c.flexName, pins: c.pins, filters: c.filters, hostW: c.hostW, hide: c.hide as string[] | undefined, groupFn: c.groupFn }), settle: 30 },
 	DataTableViewport: { component: DataTableViewportHarness, props: (c) => clean({ mode: c.mode }), settle: 30 },
 	DataTableRemotePaging: { component: DataTableRemotePagingHarness, props: (c) => clean({ count: c.count, withTotal: c.withTotal, virtual: c.virtual, startPage: c.startPage, delay: c.delay, pageSize: c.pageSize, startStale: c.startStale, startFilters: c.startFilters, preload: c.preload, clearRows: c.clearRows, noStale: c.noStale, filterRow: c.filterRow }), settle: 30 },
 	FormDialogDependent: { component: FormDialogDependentHarness, props: (c) => clean({ mode: c.mode, delay: c.delay, slow: c.slow, badDep: c.badDep }), settle: 80 },

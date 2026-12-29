@@ -282,6 +282,30 @@ describe('server output shape', () => {
 		assert.match(mk('EditableText', { value: 'abc', affordance: 'icon' }), /data-affordance="icon"/);
 		assert.doesNotMatch(mk('EditableText', { value: 'abc', affordance: 'underline' }), /<svg/);
 	});
+	test('DataTable pinned columns render sticky cells and their offsets as a first-paint rule, never as inline style (#436)', () => {
+		const html = mk('DataTablePinned', { selectable: true, virtual: false, pagination: false, edit: false, fill: false, group: 'none', filters: true, count: 3 });
+		const table = html.slice(html.indexOf('class="tr-table'));
+		assert.doesNotMatch(table, /\sstyle="/); // a strict CSP blocks style attributes (#251): offsets come from the CSSOM and the nonced rule
+		assert.match(table, /data-pinned/);
+		// display order: checkbox, # and Name (start), the rest, Status and Act (end)
+		const heads = [...table.slice(0, table.indexOf('</tr>')).matchAll(/<th\b[^>]*>/g)].map((m) => m[0]);
+		assert.equal(heads.length, 14);
+		assert.match(heads[0], /data-pin="start"/);
+		assert.match(heads[1], /data-pin="start"/);
+		assert.match(heads[2], /data-pin="start"[^>]*data-pin-edge="start"|data-pin-edge="start"[^>]*data-pin="start"/);
+		assert.doesNotMatch(heads[3], /data-pin/);
+		assert.match(heads[12], /data-pin="end"/);
+		assert.match(heads[12], /data-pin-edge="end"/);
+		assert.match(heads[13], /data-pin="end"/);
+		// the offsets: # after the 40px checkbox, Name after # (60px); Act at the end, Status before Act (90px)
+		assert.match(html, /> \.tr-table-wrap > table > \* > tr > \[data-pin\]:nth-child\(2\)\{--pin:40px\}/);
+		assert.match(html, /:nth-child\(3\)\{--pin:100px\}/);
+		assert.match(html, /:nth-child\(13\)\{--pin:90px\}/);
+		assert.match(html, /:nth-child\(14\)\{--pin:0px\}/);
+		// without pinned columns: no sticky cells, no offset rules
+		const plain = mk('DataTablePinned', { pins: false, selectable: true, count: 3 });
+		assert.doesNotMatch(plain, /data-pin|--pin/);
+	});
 	test('a file browser (Tree + DataTable with drag and drop) renders on the server; the dnd helpers are inert without a DOM', () => {
 		const html = mk('Dnd', {});
 		assert.match(html, /role="tree"/);

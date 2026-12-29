@@ -100,8 +100,22 @@ export type Column<R> = {
 	/** Renders this column's cells (badges, links, buttons) and only this column's: every other column keeps its default text, with no fallback branch needed. Wins over the table-level `cell` (which replaces rendering for every column and gets the default `text` to fall back on). Display only: sorting, filtering and export keep using the raw value and `format`. */
 	cell?: Snippet<[row: R]>;
 	width?: number;
-	/** With `DataTable width="fill"`: this column takes a share of the leftover space, in proportion to `flex` (`flex: 2` gets twice the share of `flex: 1`). Without any `flex` column, every column shares the leftover in proportion to its width. Ignored with `width="auto"` and for a column the user resized. */
+	/** With `DataTable width="fill"`: this column takes a share of the leftover space, in proportion to `flex` (`flex: 2` gets twice the share of `flex: 1`). Without any `flex` column, every column shares the leftover in proportion to its width. Ignored with `width="auto"` and for a column the user resized. A `pinned` column takes a share only when it has `flex`. */
 	flex?: number;
+	/**
+	 * DataTable: keeps the column in view while the table scrolls sideways (#436). `'start'` columns stick to the start edge (the left, or the
+	 * right in a right-to-left page) side by side in declaration order, after the `selectable` checkbox column, which then sticks too; `'end'`
+	 * columns stick to the end edge, also in declaration order. A subtle shadow marks the inner edge of each group while rows are scrolled under it.
+	 * Display order: a pinned column is shown in its group wherever it sits in `columns` (the start group, then the other columns, then the end
+	 * group), and the Columns menu, keyboard navigation, copy and export all follow that display order. The tree twisties and indentation, a
+	 * function `groupBy` in span mode and row announcements stay on the first visible column in declaration order.
+	 * On a narrow table the groups stop sticking rather than cover the other columns: the end group sticks only while both groups (with the
+	 * checkbox column) take at most 60% of the table's width, the start group only while it alone does; the order stays the same.
+	 * With `width="fill"` a pinned column keeps its width and takes no leftover space unless it has `flex`. A pinned cell clips what a custom
+	 * `cell` positions outside it, as every cell does. DataTable has no drag-reordering of columns: a column moves into or out of a group only
+	 * when the app changes `pinned` (a Pin entry in `headerMenu`, say).
+	 */
+	pinned?: 'start' | 'end';
 	/** Smallest width in px a resize can reach (default 60). */
 	minWidth?: number;
 	/** Largest width in px a resize can reach (default unbounded). Exposed as `aria-valuemax` on the resize handle. */
