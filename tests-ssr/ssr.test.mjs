@@ -1343,6 +1343,26 @@ describe('ResponsivePanel and MenuItem links on the server (#304)', () => {
 		assert.match(html, /aria-label="Panel"/);
 		assert.match(html, /aria-label="Resize panel"/);
 	});
+	test('resizable (#437): a separator gated to the side panel by the complement of the sheet query, no inline style; without it the markup is as before', () => {
+		const plain = ssr(K.ResponsivePanel, { children, width: '320px' }).body;
+		assert.doesNotMatch(plain, /role="separator"|data-resizing|not all and|class="edge/);
+		const html = ssr(K.ResponsivePanel, { children, resizable: true, width: 300, minWidth: '10rem', persist: 'k', label: 'Layers' }).body;
+		assert.match(html, /--w:300px/);
+		const sep = html.match(/<div[^>]*role="separator"[^>]*>/)?.[0];
+		assert.ok(sep, 'a separator');
+		assert.match(sep, /aria-orientation="vertical"/);
+		assert.match(sep, /tabindex="0"/);
+		assert.match(sep, /aria-label="Resize panel"/);
+		assert.doesNotMatch(sep, /aria-valuenow/); // measured after mount
+		assert.match(html, /@media not all and \(max-width:640px\)\{\[data-sv="[^"]+"\]\[data-sv="[^"]+"\]\{overflow:visible\}[^}]*\[data-side="left"\]\{border-right:0;border-inline-end:1px solid var\(--tr-outline-variant\)\}[^}]*>\.edge\{display:block\}\}/);
+		assert.match(html, /@media \(max-width:640px\)\{/); // the sheet rule is still there, unchanged
+		assert.doesNotMatch(html, /style="/);
+		assert.doesNotMatch(html, /data-resizing/);
+		assertSane(html, 'ResponsivePanel resizable');
+		const right = ssr(K.ResponsivePanel, { children, resizable: true, side: 'right', handleLabel: 'Resize layers', labels: { resize: 'x' } }).body;
+		assert.match(right, /\[data-side="right"\]\{border-left:0;border-inline-start:1px solid/);
+		assert.match(right, /role="separator"[^>]*aria-label="Resize layers"/);
+	});
 	test('a Menu link item renders target, the default rel and the new-tab hint', () => {
 		const html = ssr(K.Menu, { items: [{ label: 'Directions', href: 'https://maps.example/dir', target: '_blank' }, { label: 'Help', href: '/help', rel: 'help' }] }).body;
 		assert.match(html, /<a href="https:\/\/maps\.example\/dir" target="_blank" rel="noopener noreferrer"/);
