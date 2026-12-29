@@ -1327,11 +1327,25 @@
 				return sketchStyle;
 			};
 			const gj = new GeoJSON();
+			/**
+			 * #432: a draw just finished on a press (a click placing a point, or the click or double-click that ends a line or polygon). OpenLayers
+			 * fires `drawend` while it handles that pointerup and emulates the gesture's `click` right after, in the same task, with the press
+			 * as its event; the `singleclick` 250ms later carries the same event. That event is kept, so the gesture is never taken as a
+			 * selection click, whatever `drawMode` the app switched to in `ondrawend`. A draw finished without a press (Enter,
+			 * `finishDrawing()`) has no click after it: the mark lapses at the end of the task.
+			 */
+			let finishing = false;
+			const finishClicks = new WeakSet<Event>();
+			const drawend = (e: MapDrawEnd) => {
+				finishing = true;
+				queueMicrotask(() => { finishing = false; });
+				ondrawend?.(e);
+			};
 			const editor = createEditor({
 				map, own: geoLayer, style: sketch,
 				find: (id) => map.getAllLayers().find((l: any) => layerIdOf(l) === id && typeof l.getSource?.()?.getFeatures === 'function'),
 				toGeoJSON: (f) => gj.writeFeatureObject(f, { featureProjection: 'EPSG:3857', dataProjection: 'EPSG:4326' }) as any,
-				events: () => ({ drawend: ondrawend, modifyend: onmodifyend, moveend: onmoveend })
+				events: () => ({ drawend, modifyend: onmodifyend, moveend: onmoveend })
 			});
 			let lastMode: MapDrawMode | null = null;
 			selEdit = createSelectEditor({
@@ -1431,16 +1445,20 @@
 				if (oncontextmenu && (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey))) { e.preventDefault(); ctxKey(); return true; }
 				return false;
 			}
-			/** Whether OpenLayers' click is not a selection: the lift of a long-press, or a click that adds a vertex. */
+			/** Whether OpenLayers' click is not a selection: the lift of a long-press, the press that finished a draw, or a click that adds a vertex. */
 			function click303(ev: Event, pixel: number[]): boolean {
 				if (pressed) { pressed = false; return true; }
+				if (finishClicks.has(ev)) return true; // #432: the press that finished a draw (before #316, so it never removes the vertex it ended on)
 				if (selEdit.click(pixel)) return true; // #316: a click on a vertex of the edited feature removes it
 				return editor.drawing || queuedClicks.has(ev);
 			}
 			// #306: a click while the first draw mode loads is a vertex, added once it is live (OpenLayers' `click` comes at once,
 			// `singleclick` 250ms later, by when the mode may be live: the event tells the buffered click from a selection)
 			const queuedClicks = new WeakSet<Event>();
-			map.on('click', (e) => { if (editor.pending) { editor.queue(e.coordinate); queuedClicks.add(e.originalEvent); } });
+			map.on('click', (e) => {
+				if (editor.pending) { editor.queue(e.coordinate); queuedClicks.add(e.originalEvent); }
+				if (finishing) { finishing = false; finishClicks.add(e.originalEvent); }
+			});
 			/** The theme changed: the location layer and the sketch redraw with the new tokens. */
 			function restyle303() { locLayer?.changed(); editor.restyle(); selEdit.restyle(); }
 
