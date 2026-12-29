@@ -291,42 +291,44 @@ if (wanted('TreeOptions') || wanted('Tree'))
 		});
 
 		test.describe('checked state and row names', () => {
-			test('a row is named by its label and status only, and exposes its checked state (true, mixed, false)', async ({ h }) => {
+			test('a row is named from its content (label, then status), as before, and exposes its checked state (true, mixed, false)', async ({ h }) => {
 				await h.mount('TreeOptions', { status: true, actions: true, actionsVisibility: 'always', clickAction: 'check', selected0: 'units', disabledGroup: true });
 				await row(h, 'zones').locator('.lbl').click();
 				await expect(h.stage.getByRole('tree')).toMatchAriaSnapshot(`
 					- tree "Layers":
-					  - treeitem "Base layers" [checked] [expanded] [level=1]
-					  - treeitem "Streets" [checked] [level=2]
-					  - treeitem "Imagery" [disabled] [level=2]
-					  - treeitem "Operations" [checked=mixed] [expanded] [level=1]
-					  - treeitem "Units Unsaved changes" [level=2] [selected]
-					  - treeitem "Routes" [level=2]
-					  - treeitem "Zones" [checked] [level=2]
-					  - treeitem "Notes Unsaved changes" [level=1]
-					  - treeitem "Archive" [level=1]
+					  - treeitem /Base layers/ [checked] [expanded] [level=1]
+					  - treeitem /Streets/ [checked] [level=2]
+					  - treeitem /Imagery/ [disabled] [level=2]
+					  - treeitem /Operations/ [checked=mixed] [expanded] [level=1]
+					  - treeitem /Units Unsaved changes/ [level=2] [selected]
+					  - treeitem /Routes/ [level=2]
+					  - treeitem /Zones/ [checked] [level=2]
+					  - treeitem /Notes Unsaved changes/ [level=1]
+					  - treeitem /Archive/ [level=1]
 				`);
 				await expect(row(h, 'routes')).toHaveAttribute('aria-checked', 'false');
 				await expect(row(h, 'ops')).toHaveAttribute('aria-checked', 'mixed');
-				await expect(h.stage.locator('[role=tree]').getByRole('treeitem', { name: 'Zones', exact: true })).toHaveAttribute('aria-checked', 'true');
+				await expect(row(h, 'zones')).toHaveAttribute('aria-checked', 'true');
+				await expect(h.stage.locator('li[aria-labelledby]')).toHaveCount(0); // no aria-labelledby: the name comes from the content, as on main
 				// without checkable there is no checked state; without a status the label alone names the row
 				await h.mount('TreeOptions', { checkable: false, actions: true });
 				await expect(h.stage.locator('li[aria-checked]')).toHaveCount(0);
 				await expect(row(h, 'units')).toHaveAccessibleName('Units');
 			});
 
-			test('with a badge and a description the name is all the text the row shows (label, description, badge), read once; axe is clean', async ({ h }) => {
+			test('with a badge and a description the name is the label and badge and the description stays the accessible description, as before; axe is clean', async ({ h }) => {
 				await h.mount('TreeAdvanced', { meta: true, actions: true });
 				const r = h.stage.locator('li[data-id="f0-0"]');
-				await expect(r).toHaveAccessibleName('File 0-0 Desc 0-0 new');
-				await expect(r).not.toHaveAttribute('aria-describedby'); // not read a second time as a description
-				await expect(r.locator('.lbl .desc')).toHaveText('Desc 0-0'); // real text: find-in-page and copy work
-				await expect(r.locator('[aria-hidden="true"]', { hasText: 'Desc' })).toHaveCount(0);
+				await expect(r).toHaveAccessibleName('File 0-0 new');
+				await expect(r).toHaveAccessibleDescription('Desc 0-0');
+				await expect(r.locator('.lbl .desc')).toHaveText('Desc 0-0'); // real text in the DOM (find-in-page and copy work), hidden from the name
+				await expect(r.locator('.lbl .desc')).toHaveAttribute('aria-hidden', 'true');
+				await expect(r).toHaveAttribute('aria-describedby', (await r.locator('.desc').getAttribute('id'))!);
 				await expectNoAxeViolations(h);
 				for (const t of ['light', 'dark'] as const) {
 					await h.mount('TreeOptions', { status: true, actions: true, actionsVisibility: 'always', longLabel: true, clickAction: 'check' });
 					await h.theme(t);
-					await expectNoAxeViolations(h); // label-content-name-mismatch: the name holds all the visible text
+					await expectNoAxeViolations(h); // label-content-name-mismatch: the hidden description is not counted as visible text
 				}
 			});
 

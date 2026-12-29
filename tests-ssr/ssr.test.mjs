@@ -2114,9 +2114,11 @@ describe('Tree row options on the server (#434)', () => {
 		assert.match(html, /<li[^>]*data-id="units"[^>]*aria-selected="true"|<li[^>]*aria-selected="true"[^>]*data-id="units"/);
 		assert.ok(html.indexOf('class="stat') < html.indexOf('class="acts'), 'the status comes before the actions');
 		// checked state and the row's name on the server too; with clickAction 'check' only the selected row carries aria-selected
-		assert.match(html, /<li[^>]*data-id="routes"[^>]*aria-checked="false" aria-labelledby="(s\d+)-l-routes \1-d-routes \1-s-routes"/);
+		assert.match(html, /<li[^>]*data-id="routes"[^>]*aria-checked="false"/);
+		assert.doesNotMatch(html, /<li[^>]*aria-labelledby/); // named from its content, as before
+		assert.match(html, /<li[^>]*data-id="routes"[^>]*aria-describedby="s\d+-d-routes"/);
 		assert.match(html, /<li[^>]*data-id="base"[^>]*aria-checked="true"/); // its only enabled leaf is checked (the disabled one does not count)
-		assert.match(html, /<span class="lbl[^"]*"><span id="s\d+-l-routes">Hydrography[^<]*<\/span>(?:<!--[^>]*-->)* <span class="desc[^"]*" id="s\d+-d-routes">Updated hourly<\/span>/); // the description is real text, in the name
+		assert.match(html, /<span class="lbl[^"]*">Hydrography[^<]*(?:<!--[^>]*-->)*<span class="desc[^"]*" id="s\d+-d-routes" aria-hidden="true">Updated hourly<\/span>/); // real text, hidden from the name: the accessible description
 		assert.doesNotMatch(html, /aria-selected="false"/);
 		assert.match(html, /Hydrography and drainage basins/);
 		assert.doesNotMatch(html, /\sstyle="|\stitle="Hydrography/);

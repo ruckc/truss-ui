@@ -151,13 +151,8 @@
 	} & Omit<HTMLAttributes<HTMLUListElement>, 'children' | 'role' | 'ondrop' | 'draggable' | 'onselect'> = $props();
 
 	const uid = $props.id();
-	/** Ids of a node's label (with its description), badge and status, which name the row (`aria-labelledby`): all the text it shows, but not the checkbox or the action names. */
-	const lblId = (n: TreeNode) => `${uid}-l-${encodeURIComponent(n.id)}`;
-	const statId = (n: TreeNode) => `${uid}-s-${encodeURIComponent(n.id)}`;
-	const descId = (n: TreeNode) => `${uid}-d-${encodeURIComponent(n.id)}`;
-	const badgeId = (n: TreeNode) => `${uid}-b-${encodeURIComponent(n.id)}`;
-	/** The row's name: its label and description, badge and status. */
-	const nameIds = (n: TreeNode) => [lblId(n), n.description ? descId(n) : '', n.badge != null ? badgeId(n) : '', nodeStatus ? statId(n) : ''].filter(Boolean).join(' ');
+	/** Id of a node's description element, referenced by `aria-describedby` (encoded so ids with spaces stay one token). */
+	const descId = (n: TreeNode) => (n.description ? `${uid}-d-${encodeURIComponent(n.id)}` : undefined);
 	const ARIA_CHECKED = { all: 'true', some: 'mixed', none: 'false' } as const;
 
 	const loaded = new SvelteMap<string, TreeNode[]>();
@@ -296,7 +291,7 @@
 	// ---------- a cut label's full text as a tooltip: one per tree, delegated from the list (no listener per row)
 	/**
 	 * Shown on hover over a label the ellipsis cuts (measured when it would open), when a row with a cut label gets keyboard focus, and on a touch long-press.
-	 * Its text repeats the row's accessible name, so it is not referenced by `aria-describedby`.
+	 * Its text repeats the row's accessible name and description, so it is not referenced by `aria-describedby`.
 	 */
 	let tip = $state<{ el: HTMLElement; text: string }>();
 	let tipTimer: ReturnType<typeof setTimeout> | undefined;
@@ -640,8 +635,8 @@
 				<li
 					role="treeitem" data-id={n.id} aria-level={r.depth + 1} aria-setsize={r.size} aria-posinset={r.pos}
 					aria-expanded={expandable(n) ? openSet.has(n.id) : undefined} aria-selected={selects ? sel : sel || undefined}
-					aria-checked={checkable ? ARIA_CHECKED[checkState(n)] : undefined} aria-labelledby={nameIds(n)}
-					aria-disabled={n.disabled} tabindex={tab} data-selected={sel}
+					aria-checked={checkable ? ARIA_CHECKED[checkState(n)] : undefined}
+					aria-disabled={n.disabled} aria-describedby={descId(n)} tabindex={tab} data-selected={sel}
 					data-cut={cut.includes(n.id) || (drag?.ids.includes(n.id) ?? false) || undefined}
 					data-drop={over?.id === n.id ? over.pos : undefined}
 				 {@attach cssvars(() => ({ 'padding-inline-start': `${r.depth * 18 + 4}px` }))}
@@ -662,12 +657,12 @@
 						</span>
 					{/if}
 					{#if n.icon}<Icon name={n.icon} />{:else if expandable(n) || kids(n)}<Icon name="folder" />{:else}<Icon name="file" />{/if}
-					<!-- the label and its description: the first part of the row's name (`aria-labelledby`), so the name holds all the text the row shows; a real space between them, so the text reads as two words -->
-					<span class="lbl"><span id={lblId(n)}>{n.label}</span>{#if n.description}{' '}<span class="desc" id={descId(n)}>{n.description}</span>{/if}</span>
-					{#if n.badge != null}<span class="bdg" id={badgeId(n)}><Badge dot={false}>{n.badge}</Badge></span>{/if}
+					<!-- the row is named from its content (label, badge, status); the description is hidden from the name and is the row's accessible description -->
+					<span class="lbl">{n.label}{#if n.description}<span class="desc" id={descId(n)} aria-hidden="true">{n.description}</span>{/if}</span>
+					{#if n.badge != null}<Badge dot={false}>{n.badge}</Badge>{/if}
 					{#if nodeStatus}
 						<!-- svelte-ignore a11y_no_static_element_interactions -->
-						<span class="stat" id={statId(n)} onclick={(e) => e.stopPropagation()} ondblclick={(e) => e.stopPropagation()} onpointerdown={(e) => e.stopPropagation()}>{@render nodeStatus(n)}</span>
+						<span class="stat" onclick={(e) => e.stopPropagation()} ondblclick={(e) => e.stopPropagation()} onpointerdown={(e) => e.stopPropagation()}>{@render nodeStatus(n)}</span>
 					{/if}
 					{#if nodeActions && !n.disabled}
 						<!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -712,8 +707,7 @@
 	li > :global(svg) { color: var(--tr-on-surface-variant); }
 	.lbl { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	/* hidden actions are also unfocusable, so Tab only enters the actions of the focused / hovered row */
-	.desc { margin-inline-start: 4px; color: var(--tr-on-surface-variant); font-size: var(--tr-text-sm); }
-	.bdg { display: inline-flex; flex: none; }
+	.desc { margin-inline-start: 8px; color: var(--tr-on-surface-variant); font-size: var(--tr-text-sm); }
 	/* hidden actions take no clicks (a visibility: hidden box is not hit); visibility alone, so an app that shows them its own way (DiffFiles did) can still use them */
 	.acts, .stat { display: inline-flex; flex: none; align-items: center; gap: 2px; }
 	.acts { visibility: hidden; }

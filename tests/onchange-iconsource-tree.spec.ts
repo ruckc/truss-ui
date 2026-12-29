@@ -121,14 +121,13 @@ if (wanted('EmptyState') || wanted('MenuButton') || wanted('SplitButton'))
 const row = (h: Harness, id: string) => h.stage.locator(`li[data-id="${id}"]`);
 if (wanted('Tree') || wanted('TreeAdvanced'))
 	test.describe('TreeNode badge, description and data', () => {
-		test('badge renders as a Badge (0 included); the description and badge are part of the row name (#434: it was the accessible description)', async ({ h }) => {
+		test('badge renders as a Badge (0 included) and the description is the accessible description', async ({ h }) => {
 			await h.mount('Tree', { expanded: ['a'], meta: true });
 			await expect(row(h, 'a1').locator('.tr-badge')).toHaveText('12');
 			await expect(row(h, 'c').locator('.tr-badge')).toHaveText('0');
 			await expect(row(h, 'a2').locator('.tr-badge')).toHaveCount(0);
 			await expect(row(h, 'a1').locator('.desc')).toHaveText('First child');
-			await expect(row(h, 'a1')).toHaveAccessibleName('Alpha 1 First child 12'); // the name is the text the row shows, read once
-			await expect(row(h, 'a1')).not.toHaveAttribute('aria-describedby');
+			await expect(row(h, 'a1')).toHaveAccessibleDescription('First child');
 			await expect(row(h, 'a2')).not.toHaveAttribute('aria-describedby');
 		});
 		test('row height is unchanged by badge and description', async ({ h }) => {
