@@ -315,18 +315,18 @@ if (wanted('TreeOptions') || wanted('Tree'))
 				await expect(row(h, 'units')).toHaveAccessibleName('Units');
 			});
 
-			test('with a badge and a description the name is the visible text (label, badge) and the description stays a description; axe is clean', async ({ h }) => {
+			test('with a badge and a description the name is all the text the row shows (label, description, badge), read once; axe is clean', async ({ h }) => {
 				await h.mount('TreeAdvanced', { meta: true, actions: true });
 				const r = h.stage.locator('li[data-id="f0-0"]');
-				await expect(r).toHaveAccessibleName('File 0-0 new');
-				await expect(r).toHaveAccessibleDescription('Desc 0-0');
-				await expect(r.locator('.desc')).toHaveText('Desc 0-0');
-				expect(await r.locator('.lbl').evaluate((l) => l.textContent + '|' + getComputedStyle(l.querySelector('[data-desc]')!, '::after').content)).toBe('File 0-0|"Desc 0-0"'); // shown, but not text
+				await expect(r).toHaveAccessibleName('File 0-0 Desc 0-0 new');
+				await expect(r).not.toHaveAttribute('aria-describedby'); // not read a second time as a description
+				await expect(r.locator('.lbl .desc')).toHaveText('Desc 0-0'); // real text: find-in-page and copy work
+				await expect(r.locator('[aria-hidden="true"]', { hasText: 'Desc' })).toHaveCount(0);
 				await expectNoAxeViolations(h);
 				for (const t of ['light', 'dark'] as const) {
 					await h.mount('TreeOptions', { status: true, actions: true, actionsVisibility: 'always', longLabel: true, clickAction: 'check' });
 					await h.theme(t);
-					await expectNoAxeViolations(h); // label-content-name-mismatch: the description is not counted as visible text
+					await expectNoAxeViolations(h); // label-content-name-mismatch: the name holds all the visible text
 				}
 			});
 
