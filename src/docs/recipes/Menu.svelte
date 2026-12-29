@@ -89,7 +89,8 @@ const items = $derived(
 	<code>trigger</code> on <code>MenuButton</code> replaces the label, icon and chevron with your own content, rendered inside the real button, so
 	<code>aria-haspopup</code>, <code>aria-expanded</code>, keyboard and focus work as for any trigger. The snippet receives <code>{'{ open }'}</code>. The button needs
 	an accessible name: it uses <code>label</code> unless you pass <code>aria-label</code>. A <code>{'{ type: \'header\', label, description?, avatar? }'}</code> entry adds a non-interactive
-	row at the top of the menu: it is not focusable, arrow keys skip it, and <code>avatar</code> is <code>{'{ src?, name }'}</code> (rendered with <code>Avatar</code>) or a snippet.
+	row at the top of the menu: it is not focusable, arrow keys skip it, and <code>avatar</code> is an <code>AvatarSource</code>, <code>{'{ src?, name, referrerpolicy?, crossorigin? }'}</code> (rendered with <code>Avatar</code>, the last two passed to its
+	<code>&lt;img&gt;</code>: <code>referrerpolicy: 'no-referrer'</code> for Google sign-in pictures, which can answer 403 depending on the Referer), or a snippet.
 	Existing <code>{'{ heading }'}</code> entries are unchanged. <code>tooltip</code> adds a hover/focus hint to the trigger.
 </p>
 <div class="demo">
