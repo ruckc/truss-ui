@@ -145,12 +145,12 @@ async function onquery({ filters, sort, search, page, pageSize }: DataTableQuery
 	}));
 	let pinnedName = $state(true);
 	const attrColumns: Column<Feature>[] = $derived([
-		{ key: 'name', header: 'Name', width: 140, sortable: true, pinned: pinnedName ? 'start' : undefined },
+		{ key: 'name', header: 'Name', width: 120, sortable: true, pinned: pinnedName ? 'start' : undefined },
 		...props.map((p, k): Column<Feature> => ({ key: p, header: p[0].toUpperCase() + p.slice(1), width: 120, type: k >= 6 ? 'number' : undefined })),
 		{ key: 'fid', header: 'FID', width: 70, type: 'number', pinned: 'end' }
 	]);
 	const pinCode = `const columns: Column<Feature>[] = [
-  { key: 'name', header: 'Name', width: 140, pinned: 'start' },   // stays in view at the start edge
+  { key: 'name', header: 'Name', width: 120, pinned: 'start' },   // stays in view at the start edge
   ...props.map((p) => ({ key: p, header: p, width: 120 })),
   { key: 'fid', header: 'FID', width: 70, pinned: 'end' }        // and this one at the end edge
 ];
@@ -350,10 +350,12 @@ const columns = $derived(base.map((c) => ({ ...c, pinned: pins[c.key] })));
 	<code>pinned: 'start'</code> on the column: it sticks to the start edge (the left, or the right in a right-to-left page) while the other
 	columns scroll under it, and <code>pinned: 'end'</code> sticks a column to the other edge. Several pinned columns stack side by side in
 	the order they are declared, the start group after the <code>selectable</code> checkbox column, which sticks with them. A pinned column is shown in its group wherever
-	it is declared (start group, the other columns, end group; copy and export follow that order), and a faint shadow on the group's inner edge
+	it is declared (start group, the other columns, end group), and the Columns menu, keyboard navigation, copy and export follow that display order, and a faint shadow on the group's inner edge
 	appears only while rows are scrolled under it. Resizing moves the pinned columns after it as you drag, hiding a pinned column in the
 	Columns menu closes the gap, and keyboard navigation scrolls a cell that would sit under a pinned column back into view, as does an
-	editor opening. With <code>width="fill"</code> a pinned column keeps its width and takes no leftover space unless you give it <code>flex</code>.
+	editor opening from the keyboard. On a narrow table, a phone say, pinned columns would leave no room for the rest, so the groups stop sticking:
+	the end group only sticks while both groups (and the checkbox column) take at most 60% of the width, the start group while it alone does, and the order
+	stays as it is. With <code>width="fill"</code> a pinned column keeps its width and takes no leftover space unless you give it <code>flex</code>.
 	The offsets are set through the CSSOM and a nonced first-paint rule, so pinning works under a strict Content Security Policy.
 </p>
 <div class="demo">
