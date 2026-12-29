@@ -6,6 +6,8 @@
 		resize: string;
 	};
 	const DEFAULTS: ResponsivePanelLabels = { panel: 'Panel', resize: 'Resize panel' };
+	/** Persist keys of the mounted resizable panels, to warn (in development) when two share one. */
+	const persistKeys = new Map<string, number>();
 </script>
 
 <script lang="ts">
@@ -23,14 +25,16 @@
 	import { useVisualViewport } from '../viewport.js';
 	import { startDrag } from '../drag.js';
 	import { untrack } from 'svelte';
+	import { DEV } from 'esm-env';
 	setPageNav(null); // a Page inside does not inherit the layout's nav line
 
 	let {
 		side = 'left',
-		width = $bindable('360px'),
+		width = $bindable(),
 		resizable = false,
 		minWidth = 120,
 		maxWidth,
+		reserve = 120,
 		persist,
 		sheetBelow = narrowBreakpoint(),
 		snap = $bindable(0),
@@ -48,22 +52,28 @@
 		/** Which edge the side panel sits on while the viewport is wide. Place the panel in a row flex (or grid) parent next to the content, before it for `left` and after it for `right`. */
 		side?: 'left' | 'right';
 		/**
-		 * Width of the side panel: any CSS length (`"360px"`, `"25rem"`, `"30%"`) or a number of px (default `"360px"`); it never exceeds its parent.
+		 * Width of the side panel: any CSS length (`"360px"`, `"25rem"`, `"30%"`) or a number of px; unset (or `undefined`) it is `"360px"`. It never exceeds its parent.
 		 * Bindable: with `resizable`, a drag or a key writes it back in whole px, as a number if it was a number and otherwise as a `"NNNpx"` string. `bind:width` is how you follow a resize; there is no separate event.
 		 */
 		width?: string | number;
 		/**
 		 * Side panel only: a separator on the inner edge (the side facing the content) resizes the panel. Drag it, or focus it and use ArrowLeft / ArrowRight (16px, 80px with Shift; the arrow moves the edge the way it points, right to left too),
-		 * Home / End for `minWidth` / `maxWidth`, and Enter to return to the width the panel mounted with. As a bottom sheet nothing changes: no separator, and the snaps apply.
+		 * Home / End for the smallest and largest width, and Enter to return to the width the panel mounted with (and forget a persisted one). As a bottom sheet nothing changes: no separator, and the snaps apply.
 		 */
 		resizable?: boolean;
 		/** With `resizable`: the smallest width a resize gives, a CSS length or px (default 120). Measured where the panel is laid out, so `rem` and `%` work. */
 		minWidth?: string | number;
-		/** With `resizable`: the largest width a resize gives, a CSS length or px. Unset, the parent's width; it never exceeds the parent either way. */
+		/** With `resizable`: the largest width a resize gives, a CSS length or px. Unset, the room the row leaves (see `reserve`); it never exceeds that either way. */
 		maxWidth?: string | number;
 		/**
-		 * With `resizable`: a localStorage key. The width is restored from it after mount and written on every change (`"320"` for a number, otherwise the length). Unavailable storage and the server are ignored.
-		 * The restore runs after hydration, so a stored width that differs from `width` moves the edge once on load.
+		 * With `resizable`, in a row flex parent: px a resize always leaves for the rest of the row (default 120). The largest width is the parent's content width, minus its gaps, minus the
+		 * widths of the other in-flow children that do not grow (`flex-grow: 0`, such as a second panel), minus `reserve`; so two panels never squeeze the content between them away. `minWidth` still wins.
+		 */
+		reserve?: number;
+		/**
+		 * With `resizable`: a localStorage key. A width the person chose (at the end of a drag, shortly after the keys; never on mount) is written as `"NNNpx"`, and Enter forgets it. It is restored after mount, clamped to the
+		 * current range, in the type `width` has; anything but a positive px length is ignored. Unavailable storage and the server are ignored. The restore runs after hydration, so a stored width moves the edge once on load.
+		 * Each panel needs its own key (development builds warn when two mounted panels share one).
 		 */
 		persist?: string;
 		/**
@@ -98,11 +108,16 @@
 	/** The breakpoint as a CSS length; anything that could end the generated rule early is stripped. */
 	const below = $derived((typeof sheetBelow === 'number' ? `${sheetBelow}px` : String(sheetBelow)).replace(/[^\w.%()+*/ -]/g, ''));
 
+	/** Whether `below` is a length a media query accepts. */
+	const validBelow = $derived(/^(0|\d*\.?\d+(px|r?em|ex|ch|vw|vh|vmin|vmax|[dsl]vw|cm|mm|in|pt|pc|q)|calc\(.*\))$/i.test(below.trim()));
+
 	let el = $state<HTMLElement>();
 	let probe = $state<HTMLElement>();
 	let grip = $state<HTMLButtonElement>();
 	let dragH = $state<number>();
-	const vars = $derived({ '--w': typeof width === 'number' ? `${width}px` : width, '--h': dragH !== undefined ? `${dragH}px` : snapCss(snaps[cur]) });
+	/** `width`, with `undefined` meaning the default. */
+	const w = $derived(width ?? '360px');
+	const vars = $derived({ '--w': typeof w === 'number' ? `${w}px` : w, '--h': dragH !== undefined ? `${dragH}px` : snapCss(snaps[cur]) });
 
 	// The side panel is the base style; below the breakpoint a media rule turns the same element into a fixed bottom sheet with its handle.
 	const rule = $derived.by(() => {
@@ -111,7 +126,9 @@
 		// Its border moves to the logical inner edge too, so right to left the separator still sits on it (left to right nothing changes).
 		const sel = `${n}[data-side][data-side="${side === 'right' ? 'right' : 'left'}"]`;
 		const inner = side === 'right' ? 'border-left:0;border-inline-start' : 'border-right:0;border-inline-end';
-		const edge = resizable ? `@media not all and (max-width:${below}){${n}{overflow:visible}${sel}{${inner}:1px solid var(--tr-outline-variant)}${n}>.edge{display:block}}` : '';
+		const atSide = `${n}{overflow:visible}${sel}{${inner}:1px solid var(--tr-outline-variant)}${n}>.edge{display:block}`;
+		// a breakpoint that is not a length could never match: then there is no sheet, and the separator is always there
+		const edge = resizable ? (validBelow ? `@media not all and (max-width:${below}){${atSide}}` : atSide) : '';
 		return `${edge}@media (max-width:${below}){${n}{position:fixed;left:0;right:0;bottom:var(--tr-keyboard-inset,0px);z-index:30;width:auto;max-width:none;height:var(--h);max-height:var(--avail);padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px);border:1px solid var(--tr-outline-variant);border-bottom:0;border-radius:var(--tr-radius-lg) var(--tr-radius-lg) 0 0;box-shadow:var(--tr-elevation-4);transition:height var(--tr-dur-move) var(--tr-ease)}${n}[data-dragging="true"]{transition:none}${n}>.handle{display:block}${n}>.body{padding:0 16px calc(12px + env(safe-area-inset-bottom,0px))}}`;
 	});
 
@@ -155,89 +172,230 @@
 
 	// ---------- resizing the side panel (#437)
 	const initial = untrack(() => width); // what Enter restores: the width at mount, before any persisted one
-	/** The px a length gives the side panel where it is laid out: set as the panel's own `width` (CSSOM, CSP-safe) for one synchronous layout, then removed. `max-width: 100%` caps it at the parent. */
+	let edgeEl = $state<HTMLElement>();
+	/**
+	 * The px a length gives the side panel where it is laid out: set as the panel's own inline width (CSSOM, CSP-safe) for one synchronous layout, then the inline width it had
+	 * (an app's own, with its priority) is put back. `max-width: 100%` caps the result at the parent.
+	 */
 	function measure(v: string | number) {
 		const s = el!.style;
-		s.width = typeof v === 'number' ? `${v}px` : v;
-		const w = el!.getBoundingClientRect().width;
-		s.removeProperty('width');
-		return w;
+		const old = s.getPropertyValue('width'), pri = s.getPropertyPriority('width');
+		s.setProperty('width', typeof v === 'number' ? `${v}px` : v, 'important');
+		const px = el!.getBoundingClientRect().width;
+		if (old) s.setProperty('width', old, pri);
+		else s.removeProperty('width');
+		return px;
 	}
-	/** The separator's geometry: the panel's width, the clamp range in px, and whether the inner edge is the physical right one. Unset while there is nothing to resize. */
+
+	/** The separator's geometry: the panel's width, the range in px, and whether the inner edge is the physical right one. Unset while there is nothing to resize (a sheet). */
 	let geo = $state<{ now: number; lo: number; hi: number; right: boolean }>();
-	function fit() {
-		if (!resizable || !el || isSheet()) return void (geo = undefined);
+	/** In-flow siblings that keep their size: their widths count against the largest width, so a change to one of them re-measures the range. */
+	let fixed: Element[] = [];
+	/** The range needs measuring again (a prop, the parent or a fixed sibling changed); otherwise a re-fit only takes the panel's new width from the ResizeObserver. */
+	let dirty = true;
+	let selfW: number | undefined;
+	let sheetMq: MediaQueryList | undefined;
+	/** The observers are running (resizable, mounted, in a parent element): only then is there anything to fit. */
+	let active = false;
+
+	function range() {
+		const node = el!, parent = node.parentElement!;
 		const lo = measure(minWidth);
-		const hi = Math.max(lo, measure(maxWidth ?? '100%'));
+		let hi = measure(maxWidth ?? '100%');
+		fixed = [];
+		const ps = getComputedStyle(parent);
+		if (ps.display.endsWith('flex') && !ps.flexDirection.startsWith('column')) {
+			let taken = 0, flow = 0;
+			for (const c of parent.children) {
+				if (c === node) continue;
+				const cs = getComputedStyle(c);
+				if (cs.display === 'none' || cs.position === 'absolute' || cs.position === 'fixed') continue;
+				flow++;
+				if (parseFloat(cs.flexGrow) > 0) continue; // the content that gives way
+				fixed.push(c);
+				taken += c.getBoundingClientRect().width;
+			}
+			const content = parent.clientWidth - parseFloat(ps.paddingLeft) - parseFloat(ps.paddingRight) - flow * (parseFloat(ps.columnGap) || 0);
+			if (flow) hi = Math.min(hi, content - taken - reserve);
+		}
 		// the separator is on the inline end of a `left` panel and the inline start of a `right` one: the edge that faces the content in a row flex
-		const right = (side === 'left') !== (getComputedStyle(el).direction === 'rtl');
-		geo = { now: el.getBoundingClientRect().width, lo, hi, right };
+		const right = (side === 'left') !== (getComputedStyle(node).direction === 'rtl');
+		return { lo, hi: Math.max(lo, hi), right };
 	}
-	// re-measure when the panel or its parent changes size (this also covers the switch to and from a sheet) ...
+
+	/** Re-fit at most once a frame. */
+	let frame = 0;
+	const schedule = () => void (frame ||= requestAnimationFrame(() => ((frame = 0), fit())));
+	function fit() {
+		if (!active || resizing) return; // the range is fixed for the length of a drag; its end re-fits
+		if (sheetMq?.matches) return leaveSide();
+		if (dirty || !geo) {
+			dirty = false;
+			geo = { ...range(), now: measure(w) };
+			restore();
+			// the parent (or a fixed sibling) grew into the panel: keep the bound and the stored width in range
+			if (geo.now > geo.hi + 0.5) {
+				put(geo.hi);
+				if (stored) save(true);
+			}
+		} else if (selfW !== undefined) geo = { ...geo, now: selfW };
+	}
+	/** The panel became a sheet: end a drag, drop the separator, and give its focus to the sheet's handle. */
+	function leaveSide() {
+		stopResize?.();
+		end();
+		dirty = true;
+		geo = undefined;
+		if (document.activeElement === edgeEl) grip?.focus();
+	}
+	// the separator that a switch to a sheet hides loses its focus (without a new target): the sheet's handle takes it
+	function onedgeblur(e: FocusEvent) {
+		if (!e.relatedTarget && sheetMq?.matches) grip?.focus();
+	}
+
 	$effect(() => {
-		if (!resizable || !el) return;
-		const ro = new ResizeObserver(() => fit());
-		ro.observe(el);
-		if (el.parentElement) ro.observe(el.parentElement);
-		return () => ro.disconnect();
+		const node = el, parent = node?.parentElement;
+		if (!resizable || !node || !parent) return;
+		active = true;
+		const ro = new ResizeObserver((entries) => {
+			for (const e of entries) {
+				if (e.target === node) selfW = e.borderBoxSize[0].inlineSize;
+				else if (e.target === parent || fixed.includes(e.target)) dirty = true;
+			}
+			if (!resizing) schedule();
+		});
+		const watch = () => { for (const t of [node, parent, ...parent.children]) ro.observe(t); };
+		watch();
+		// a panel or other content added to the row changes the range
+		const mo = new MutationObserver(() => ((dirty = true), watch(), schedule()));
+		mo.observe(parent, { childList: true });
+		const mq = validBelow ? matchMedia(`(max-width:${below})`) : undefined;
+		sheetMq = mq;
+		const onmq = () => ((dirty = true), mq!.matches ? leaveSide() : schedule());
+		mq?.addEventListener('change', onmq);
+		return () => {
+			active = false;
+			ro.disconnect();
+			mo.disconnect();
+			mq?.removeEventListener('change', onmq);
+			cancelAnimationFrame(frame);
+			frame = 0;
+			dirty = true;
+			geo = undefined;
+		};
 	});
-	// ... and once a prop it depends on has reached the DOM
+	// a prop the range depends on changed
 	$effect(() => {
-		void [resizable, width, minWidth, maxWidth, side, el];
-		untrack(fit);
+		void [minWidth, maxWidth, reserve, side];
+		dirty = true;
+		untrack(schedule);
 	});
 
+	/** Clamp to the range and write `width` back in the type it has. */
 	function put(px: number) {
-		const g = geo!;
+		const g = geo;
+		if (!g) return;
 		const v = Math.min(Math.floor(g.hi), Math.max(Math.ceil(g.lo), Math.round(px)));
+		geo = { ...g, now: v };
 		width = typeof width === 'number' ? v : `${v}px`;
 	}
+
+	// ---- persist: read once per key after the first measure, written only after a person's resize
+	/** The key's stored width was taken (so a clamp after a parent shrink writes it back). */
+	let stored = false;
+	let restoredKey: string | undefined;
+	function restore() {
+		const key = resizable ? persist : undefined;
+		if (!key || key === restoredKey) return;
+		restoredKey = key;
+		stored = false;
+		let saved: string | null = null;
+		try { saved = localStorage.getItem(key); } catch { /* storage unavailable */ }
+		const m = /^\s*(\d+(?:\.\d+)?)px\s*$/.exec(saved ?? '');
+		if (!m || !(Number(m[1]) > 0)) return; // only what this component writes: a positive px length
+		stored = true;
+		put(Number(m[1]));
+	}
+	let saveTimer: ReturnType<typeof setTimeout> | undefined;
+	let pending: (() => void) | undefined;
+	/** Write the pending width now. */
+	function flush() {
+		clearTimeout(saveTimer);
+		const f = pending;
+		pending = undefined;
+		f?.();
+	}
+	/** Store the width: at once (a drag's end), or once the keys have been quiet for a moment. */
+	function save(now = false) {
+		const key = resizable ? persist : undefined;
+		if (!key || !geo) return;
+		const px = Math.round(geo.now);
+		stored = true;
+		pending = () => { try { localStorage.setItem(key, `${px}px`); } catch { /* storage unavailable */ } };
+		clearTimeout(saveTimer);
+		if (now) flush();
+		else saveTimer = setTimeout(flush, 300);
+	}
+	// a pending write is not lost when the panel goes away
+	$effect(() => flush);
+	// two mounted panels on one key overwrite each other's width
+	$effect(() => {
+		const key = resizable ? persist : undefined;
+		if (!key) return;
+		const n = (persistKeys.get(key) ?? 0) + 1;
+		persistKeys.set(key, n);
+		if (DEV && n > 1) console.warn(`ResponsivePanel: ${n} mounted panels share the persist key "${key}"; each overwrites the other's width. Give each its own key.`);
+		return () => {
+			const left = persistKeys.get(key)! - 1;
+			if (left) persistKeys.set(key, left);
+			else persistKeys.delete(key);
+		};
+	});
+
+	// ---- the separator's pointer and keys
 	let resizing = $state(false);
+	let moved = false;
 	let stopResize: (() => void) | undefined;
+	function end() {
+		stopResize = undefined;
+		if (!resizing) return;
+		resizing = false;
+		if (moved) save(true);
+	}
 	$effect(() => () => stopResize?.());
 	function onedgedown(e: PointerEvent) {
-		if (!geo) return;
-		const { now, right } = geo;
+		const g = geo;
+		if (!g) return;
+		moved = false;
 		stopResize = startDrag(e, {
-			target: e.target as Element, cursor: 'col-resize', // the separator has no children; currentTarget can be the delegation root
-			move: (_, dx) => put(now + (right ? dx : -dx)),
-			end: () => ((stopResize = undefined), (resizing = false))
+			target: edgeEl, cursor: 'col-resize',
+			move: (_, dx) => ((moved = true), put(g.now + (g.right ? dx : -dx))),
+			end: () => (end(), schedule())
 		});
 		resizing = !!stopResize;
 	}
 	function onedgekey(e: KeyboardEvent) {
-		if (!geo) return;
+		const g = geo;
+		if (!g) return;
 		const step = e.shiftKey ? 80 : 16; // SplitPane's px steps
-		const grow = geo.right ? 'ArrowRight' : 'ArrowLeft';
-		const shrink = geo.right ? 'ArrowLeft' : 'ArrowRight';
-		if (e.key === grow) put(geo.now + step);
-		else if (e.key === shrink) put(geo.now - step);
-		else if (e.key === 'Home') put(geo.lo);
-		else if (e.key === 'End') put(geo.hi);
-		else if (e.key === 'Enter') width = initial;
-		else return;
+		const grow = g.right ? 'ArrowRight' : 'ArrowLeft';
+		const shrink = g.right ? 'ArrowLeft' : 'ArrowRight';
+		if (e.key === grow) put(g.now + step);
+		else if (e.key === shrink) put(g.now - step);
+		else if (e.key === 'Home') put(g.lo);
+		else if (e.key === 'End') put(g.hi);
+		else if (e.key === 'Enter') {
+			// back to the mount width, and the stored one is forgotten
+			width = initial;
+			geo = { ...g, now: measure(initial ?? '360px') };
+			clearTimeout(saveTimer);
+			pending = undefined;
+			stored = false;
+			try { if (persist) localStorage.removeItem(persist); } catch { /* storage unavailable */ }
+		} else return;
+		if (e.key !== 'Enter') save();
 		e.preventDefault();
 	}
-
-	// restore the persisted width once per key, then write every change; a stored value is only taken if it is a plain length
-	const LENGTH = /^[\w.%()+*/ -]+$/;
-	let restored: string | undefined;
-	$effect(() => {
-		const key = resizable ? persist : undefined;
-		const now = width;
-		if (!key) return void (restored = undefined);
-		try {
-			if (restored !== key) {
-				restored = key;
-				const saved = localStorage.getItem(key)?.trim();
-				if (saved && LENGTH.test(saved)) {
-					const v = /^\d+(\.\d+)?$/.test(saved) ? Number(saved) : saved;
-					if (v !== now) return void (width = v);
-				}
-			}
-			localStorage.setItem(key, String(now));
-		} catch { /* storage unavailable: the width just isn't remembered */ }
-	});
 
 	function onkeydown(e: KeyboardEvent) {
 		if (e.key !== 'Escape' || e.defaultPrevented || cur === 0 || !isSheet()) return;
@@ -262,9 +420,9 @@
 	{#if resizable}
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions: a focusable separator is a widget (the WAI-ARIA window splitter) -->
 		<div
-			class="edge" role="separator" tabindex="0" aria-orientation="vertical" aria-label={handleLabel ?? L.resize}
+			bind:this={edgeEl} class="edge" role="separator" tabindex={geo ? 0 : undefined} aria-orientation="vertical" aria-label={handleLabel ?? L.resize}
 			aria-valuenow={geo && Math.round(geo.now)} aria-valuemin={geo && Math.round(geo.lo)} aria-valuemax={geo && Math.round(geo.hi)}
-			onpointerdown={onedgedown} onkeydown={onedgekey}
+			onpointerdown={onedgedown} onkeydown={onedgekey} onblur={onedgeblur}
 		></div>
 	{/if}
 	<div class="probe" bind:this={probe} aria-hidden="true"></div>
@@ -286,17 +444,22 @@
 	.handle:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--tr-primary); }
 	.body:focus-visible { outline: 2px solid var(--tr-primary); outline-offset: -2px; }
 	.body { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 16px; }
-	/* The resize separator (side panel only: the generated rule shows it). An 8px hit area (24px for a finger) centred on the inner edge (the offsets count from inside the 1px border), absolutely placed so nothing moves. */
+	/*
+	 * The resize separator (side panel only: the generated rule shows it). An 8px hit area (24px for a finger) that starts on the 1px inner border and reaches outward, so it never covers the
+	 * body's own scrollbar; absolutely placed (the offsets count from inside the border), so nothing moves. The accent line sits on the border.
+	 */
 	.edge { display: none; position: absolute; top: 0; bottom: 0; z-index: 2; width: 8px; cursor: col-resize; touch-action: none; user-select: none; -webkit-user-select: none; outline: none; }
-	.tr-responsive-panel[data-side='left'] > .edge { inset-inline-end: -5px; }
-	.tr-responsive-panel[data-side='right'] > .edge { inset-inline-start: -5px; }
-	.edge::after { content: ''; position: absolute; top: 0; bottom: 0; left: calc(50% - 1px); width: 2px; background: var(--tr-primary); opacity: 0; transition: opacity var(--tr-dur) var(--tr-ease); pointer-events: none; }
+	.tr-responsive-panel[data-side='left'] > .edge { inset-inline-end: -8px; }
+	.tr-responsive-panel[data-side='right'] > .edge { inset-inline-start: -8px; }
+	.edge::after { content: ''; position: absolute; top: 0; bottom: 0; width: 2px; background: var(--tr-primary); opacity: 0; transition: opacity var(--tr-dur) var(--tr-ease); pointer-events: none; }
+	.tr-responsive-panel[data-side='left'] > .edge::after { inset-inline-start: 0; }
+	.tr-responsive-panel[data-side='right'] > .edge::after { inset-inline-end: 0; }
 	.edge:hover::after, .edge:focus-visible::after, .tr-responsive-panel[data-resizing] > .edge::after { opacity: 1; }
 	.edge:hover::after { transition-delay: 120ms; }
 	@media (pointer: coarse) {
 		.edge { width: 24px; }
-		.tr-responsive-panel[data-side='left'] > .edge { inset-inline-end: -13px; }
-		.tr-responsive-panel[data-side='right'] > .edge { inset-inline-start: -13px; }
+		.tr-responsive-panel[data-side='left'] > .edge { inset-inline-end: -24px; }
+		.tr-responsive-panel[data-side='right'] > .edge { inset-inline-start: -24px; }
 	}
 	.probe { position: absolute; left: 0; bottom: 0; width: 0; height: var(--avail); visibility: hidden; pointer-events: none; }
 </style>
