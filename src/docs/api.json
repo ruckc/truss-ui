@@ -11378,7 +11378,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "`pill` is a compact floating control (like a map's zoom buttons): fully rounded, hugging its content (`minWidth` defaults to `0`), `sm` padding so a 32px icon button sits in an even 4px ring, the content laid out in a centred row, and no header: `title` (or `label`) becomes the accessible name and `actions` is not shown. The content is not clipped, so a focus ring inside shows in full; nothing scrolls, so keep it to a few controls. The tuck button (`toggle`) works as for a card."
+				"doc": "`pill` is a compact floating control (like a map's zoom buttons): fully rounded, hugging its content (`minWidth` defaults to `0`), `sm` padding so a 32px icon button sits in an even 4px ring, the content in a centred row that wraps when the parent is too narrow, and no header. Name it with `label` (a `title` is used as the name too); `actions` is not shown (a dev warning says so). A pill with neither is not a named region (it renders no landmark) and warns in dev. The content is not clipped, so a focus ring inside shows in full, and the height is not capped: the pill is as tall as its content. The tuck button (`toggle`) works as for a card."
 			},
 			{
 				"name": "minWidth",

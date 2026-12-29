@@ -76,10 +76,12 @@
 <p>
 	<code>shape="pill"</code> makes a compact floating control in the visual language of a map's zoom and scale buttons: fully rounded, hugging its content, with
 	<code>sm</code> (4px) padding so a 32px icon button or Avatar sits in an even ring, and the content laid out in a centred row (a few icon buttons make a stadium).
-	A pill has no header: its <code>title</code>, or <code>label</code>, is the region's accessible name, and <code>actions</code> is not shown. <code>padding</code> and
-	<code>minWidth</code> still apply when you pass them (<code>padding="none"</code> lets a round button fill the pill). Its content is not clipped, so a focus ring
-	shows whole, and it does not scroll, so keep it to a few controls. The tuck button works as for a card; a pill holding one control usually sets
-	<code>toggle="never"</code>, as there is nothing to tuck away.
+	A pill has no header, so name it with <code>label</code>: that is the region's accessible name (a <code>title</code> is used as the name too, but is never shown).
+	A pill with neither is a plain section rather than a region called "Panel", and warns in development; <code>actions</code> is not shown and warns as well.
+	<code>padding</code> and <code>minWidth</code> still apply when you pass them (<code>padding="none"</code> lets a round button fill the pill). Its content is not
+	clipped, so a focus ring shows whole, and its height is not capped: when the parent is too narrow the controls wrap onto more rows and stay inside it, and
+	panels stacked after it move down by its real height. The tuck button works as for a card; a pill holding one control usually sets <code>toggle="never"</code>,
+	as there is nothing to tuck away.
 </p>
 <p>
 	With <code>stack</code>, each panel lines up with its anchor's edge whatever its width (the right edge for <code>top-right</code> and <code>bottom-right</code>), and the
@@ -103,7 +105,7 @@
 <h2>Hugging the content</h2>
 <p>
 	A card is at least 12rem wide. <code>minWidth</code> takes any CSS length (it sets <code>--tr-fp-min-w</code>, through the CSSOM, so a strict Content Security Policy is
-	fine); <code>minWidth="0"</code> makes a card hug its content. A pill defaults to <code>0</code>.
+	fine); <code>minWidth="0"</code> makes a card hug its content. A pill defaults to <code>0</code>, set on the pill itself, so a <code>--tr-fp-min-w</code> that a theme sets on an ancestor for the cards does not widen it.
 </p>
 <pre><code>{hugCode}</code></pre>
 
