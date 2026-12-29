@@ -39,9 +39,9 @@
 	import { useLabels } from '../labels.js';
 	import { cssvars } from '../cssvars.js';
 	import SsrStyle from './SsrStyle.svelte';
-	import { tick, type Snippet } from 'svelte';
+	import { tick, untrack, type Snippet } from 'svelte';
 	import { startPayloadDrag, registerDropZone, cutPayload, peekCut, clearCut, type DragPayload, type DropHit, type DropPosition } from '../dnd.js';
-	import { SvelteMap } from 'svelte/reactivity';
+	import { SvelteMap, MediaQuery } from 'svelte/reactivity';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import Icon from '../icons/Icon.svelte';
 	import Checkbox from './Checkbox.svelte';
@@ -49,7 +49,10 @@
 	import Badge from './Badge.svelte';
 	import Menu from './Menu.svelte';
 	import Popover from './Popover.svelte';
-	import { attachTip } from '../tip.js';
+	import TooltipTip from './TooltipTip.svelte';
+	import { touchGuard, longPress, LONG_PRESS_MS } from '../tip.js';
+	import { registerTip } from '../tipguard.js';
+	import { FOCUSABLE } from '../roving.js';
 	import type { TreeNode, MenuEntry } from '../types.js';
 
 	/** Any other attribute (`data-*`, `aria-*`, `id`, `class`, ...) is forwarded to the `<ul role="tree">` element, the one that receives focus and keyboard input. */
@@ -92,7 +95,7 @@
 		multiple?: boolean;
 		/** With `multiple`: the selected ids. */
 		selectedIds?: string[];
-		/** Tri-state checkboxes. `checked` holds leaf ids. */
+		/** Tri-state checkboxes (the row's `aria-checked`). `checked` holds leaf ids. A parent's box leaves its disabled descendants alone and does not count them. */
 		checkable?: boolean;
 		checked?: string[];
 		/** Lazy children for nodes with `hasChildren`. */
@@ -110,11 +113,12 @@
 		nodeActions?: Snippet<[node: TreeNode]>;
 		/**
 		 * When `nodeActions` show: `'hover'` (default) while the row is hovered or has focus, and always on a device without hover or with a touch screen
-		 * (`(hover: none)`, `(any-pointer: coarse)`); `'always'` on every row. Hidden actions take no clicks. Either way only the focused row's actions
-		 * (and `nodeStatus` controls) are in the Tab order, so the tree stays one tab stop.
+		 * (`(hover: none)`, `(any-pointer: coarse)`; this includes a laptop with a touch screen, even while it is used with a mouse); `'always'` on every row.
+		 * Hidden actions take no clicks. Either way only the focused row's actions (and `nodeStatus` controls) are in the Tab order, so the tree stays one tab stop.
 		 */
 		actionsVisibility?: 'hover' | 'always';
-		/** Always-visible status after the label and badge, before `nodeActions` (an "unsaved" dot, a warning icon). Not focusable unless you put a control there; a click on it does not reach the row. */
+		/** Always-visible status after the label and badge, before `nodeActions` (an "unsaved" dot, a warning icon), also on disabled rows (it is information; unlike the actions it is not removed there). Part of the row's accessible name.
+		 * Not focusable unless you put a control there; a click on it does not reach the row. */
 		nodeStatus?: Snippet<[node: TreeNode]>;
 		/**
 		 * What a click on a row (outside its toggle, checkbox, status and actions) does: `'select'` (default) selects it; `'check'` toggles its checkbox like a
@@ -149,6 +153,13 @@
 	const uid = $props.id();
 	/** Id of a node's description element, referenced by `aria-describedby` (encoded so ids with spaces stay one token). */
 	const descId = (n: TreeNode) => (n.description ? `${uid}-d-${encodeURIComponent(n.id)}` : undefined);
+	/** Ids of a node's label, badge and status, which name the row (`aria-labelledby`): the checkbox and the action names stay out of it. */
+	const lblId = (n: TreeNode) => `${uid}-l-${encodeURIComponent(n.id)}`;
+	const statId = (n: TreeNode) => `${uid}-s-${encodeURIComponent(n.id)}`;
+	const badgeId = (n: TreeNode) => `${uid}-b-${encodeURIComponent(n.id)}`;
+	/** The row's name: its label, badge and status, the text it shows (not the checkbox or the action names). */
+	const nameIds = (n: TreeNode) => [lblId(n), n.badge != null ? badgeId(n) : '', nodeStatus ? statId(n) : ''].filter(Boolean).join(' ');
+	const ARIA_CHECKED = { all: 'true', some: 'mixed', none: 'false' } as const;
 
 	const loaded = new SvelteMap<string, TreeNode[]>();
 	let loading = $state<string[]>([]);
@@ -218,9 +229,11 @@
 	const collapse = (n: TreeNode) => (expanded = expanded.filter((x) => x !== n.id));
 	const toggle = (n: TreeNode) => (openSet.has(n.id) ? collapse(n) : expand(n));
 
-	function leaves(n: TreeNode): string[] {
+	/** The leaf ids a node's box stands for. Below the node itself, disabled nodes (and what is under them) are left out: checking a parent does not check them, and they do not count towards its state. */
+	function leaves(n: TreeNode, own = true): string[] {
+		if (!own && n.disabled) return [];
 		const k = kids(n);
-		return k?.length ? k.flatMap(leaves) : [n.id];
+		return k?.length ? k.flatMap((c) => leaves(c, false)) : [n.id];
 	}
 	function checkState(n: TreeNode): 'all' | 'some' | 'none' {
 		const l = leaves(n);
@@ -281,47 +294,133 @@
 		else if (clickAction === 'check' && checkable) toggleCheck(n);
 	}
 
-	// ---------- a cut label's full text as a tooltip; one tab stop even with visible row controls
+	// ---------- a cut label's full text as a tooltip: one per tree, delegated from the list (no listener per row)
 	/**
-	 * The label's full text (and description) as a tooltip, only while the ellipsis cuts it (measured each time it would open). It repeats the row's own
-	 * accessible name, so it is hidden from assistive tech and adds no description.
+	 * Shown on hover over a label the ellipsis cuts (measured when it would open), when a row with a cut label gets keyboard focus, and on a touch long-press.
+	 * Its text repeats the row's accessible name, so it is not referenced by `aria-describedby`.
 	 */
-	const cutTip = (n: TreeNode) => (el: HTMLElement) =>
-		attachTip(el, {
-			id: `${uid}-t-${encodeURIComponent(n.id)}`,
-			text: () => (n.description ? `${n.label} \u2014 ${n.description}` : n.label),
-			duplicatesName: true,
-			keepEscape: true,
-			when: () => el.scrollWidth > el.clientWidth + 1
-		});
-	const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex]';
-	/**
-	 * Controls in `nodeStatus` and `nodeActions` are visible on other rows too (`actionsVisibility`, touch screens, a status): only the tab stop row's
-	 * stay in the Tab order, the others get `tabindex="-1"` (their own value is kept in `data-tr-tab` and restored when their row becomes the tab stop).
-	 */
-	function rove() {
-		for (const el of root.querySelectorAll<HTMLElement>(`:is(.acts, .st) :is(${FOCUSABLE})`)) {
-			const own = el.closest<HTMLElement>('li[role="treeitem"]')!.dataset.id === tabbable;
-			const kept = el.getAttribute('data-tr-tab');
-			if (own) {
-				if (kept === null) continue;
-				if (kept) el.setAttribute('tabindex', kept); else el.removeAttribute('tabindex');
-				el.removeAttribute('data-tr-tab');
-			} else if (kept === null) {
-				el.setAttribute('data-tr-tab', el.getAttribute('tabindex') ?? '');
-				el.setAttribute('tabindex', '-1');
-			}
-		}
+	let tip = $state<{ el: HTMLElement; text: string }>();
+	let tipTimer: ReturnType<typeof setTimeout> | undefined;
+	let press: ReturnType<typeof longPress> | undefined;
+	const isCut = (l: HTMLElement) => l.scrollWidth > l.clientWidth + 1;
+	const labelAt = (t: EventTarget | null) => (t instanceof Element ? t.closest<HTMLElement>('.lbl') : null);
+	function hideTip() {
+		clearTimeout(tipTimer);
+		press?.reset();
+		if (tip) tip = undefined; // a focused row removed by a re-render fires focusout inside it: no state write then unless a tip is open
+	}
+	function showTip(l: HTMLElement | null, now: boolean) {
+		if (l && tip?.el === l) return;
+		hideTip();
+		if (!l || !isCut(l)) return;
+		tipTimer = setTimeout(() => {
+			const n = rowOf(l.closest<HTMLElement>('li')!.dataset.id!)?.node;
+			if (n && l.isConnected) tip = { el: l, text: n.description ? `${n.label} \u2014 ${n.description}` : n.label };
+		}, now ? 0 : 350);
 	}
 	$effect(() => {
-		if (!nodeStatus && !nodeActions) return;
-		void tabbable;
-		void shown;
-		rove();
-		// the snippets may render controls later (a menu trigger, a tooltip)
-		const mo = new MutationObserver(rove);
-		mo.observe(root, { childList: true, subtree: true });
-		return () => mo.disconnect();
+		const touch = touchGuard(hideTip);
+		let down: EventTarget | null = null;
+		const over = (e: PointerEvent) => { if (!touch.ignores(e)) showTip(labelAt(e.target), false); };
+		const leave = (e: PointerEvent) => { if (e.pointerType !== 'touch') hideTip(); };
+		const pdown = (e: PointerEvent) => { touch.down(e); down = e.target; hideTip(); };
+		const fin = (e: FocusEvent) => {
+			const t = e.target as HTMLElement;
+			if (t.matches('li[role="treeitem"]:focus-visible') && !touch.ignoresFocus(t)) showTip(t.querySelector<HTMLElement>('.lbl'), true);
+		};
+		// focusout also fires while Svelte removes a focused row (a virtual window moving, a popover closing): hide after that update
+		// (and before the focusin of the next row, whose own tip must not be cancelled): close only an open tip whose row lost focus
+		const hideLater = () => queueMicrotask(() => { if (tip && !tip.el.closest('li')?.matches(':focus-within')) hideTip(); });
+		const key = (e: KeyboardEvent) => { touch.key(); if (e.key === 'Escape') hideTip(); };
+		root.addEventListener('pointerdown', pdown); // before the long-press listener, so `down` is set when it asks
+		press = longPress(root, (e) => showTip(labelAt(e.target), true), hideTip, LONG_PRESS_MS, () => { const l = labelAt(down); return !!l && isCut(l); });
+		root.addEventListener('pointerover', over);
+		root.addEventListener('pointerleave', leave);
+		root.addEventListener('focusin', fin);
+		root.addEventListener('focusout', hideLater);
+		addEventListener('keydown', key);
+		const unregister = registerTip(hideTip);
+		return () => {
+			hideTip();
+			unregister();
+			press?.dispose();
+			press = undefined;
+			touch.dispose();
+			root.removeEventListener('pointerdown', pdown);
+			root.removeEventListener('pointerover', over);
+			root.removeEventListener('pointerleave', leave);
+			root.removeEventListener('focusin', fin);
+			root.removeEventListener('focusout', hideLater);
+			removeEventListener('keydown', key);
+		};
+	});
+
+	// ---------- one tab stop even with row controls visible on every row
+	/**
+	 * Controls in `nodeStatus` and `nodeActions` are visible on rows other than the tab stop when the actions always show (`actionsVisibility`, a device
+	 * without hover) or there is a status: only the tab stop row's stay in the Tab order, the others get `tabindex="-1"`. Their own value is kept in
+	 * `data-tr-tab` (refreshed when the app writes another, e.g. a Toolbar's own roving) and restored when their row becomes the tab stop.
+	 * Incremental: a tab stop change touches the old and the new row only; added nodes are placed as they come.
+	 */
+	const noHover = new MediaQuery('(hover: none), (any-pointer: coarse)', false);
+	const roving = $derived(!!nodeStatus || (!!nodeActions && (actionsVisibility === 'always' || noHover.current)));
+	const CONTROL = `:is(.acts, .stat) :is(${FOCUSABLE})`;
+	/** How many of this tree's own tabindex writes on a control the observer has yet to see, to tell them from the app's. */
+	let pending = new WeakMap<Element, number>();
+	let roved: string | undefined;
+	function setTab(el: HTMLElement, v: string | null) {
+		if (v === null && !el.hasAttribute('tabindex')) return; // no change, no mutation record
+		pending.set(el, (pending.get(el) ?? 0) + 1);
+		if (v === null) el.removeAttribute('tabindex'); else el.setAttribute('tabindex', v);
+	}
+	function demote(el: HTMLElement) {
+		if (el.hasAttribute('data-tr-tab')) return;
+		el.setAttribute('data-tr-tab', el.getAttribute('tabindex') ?? '');
+		setTab(el, '-1');
+	}
+	function restore(el: HTMLElement) {
+		const kept = el.getAttribute('data-tr-tab');
+		if (kept === null) return;
+		el.removeAttribute('data-tr-tab');
+		if (el.getAttribute('tabindex') === '-1') setTab(el, kept || null); // anything else was written since: leave it
+	}
+	const controls = (scope: Element) => [...(scope.matches(CONTROL) ? [scope as HTMLElement] : []), ...scope.querySelectorAll<HTMLElement>(CONTROL)];
+	const liOf = (id: string | undefined) => (id === undefined ? null : root.querySelector(`li[data-id="${CSS.escape(id)}"]`));
+	const place = (el: HTMLElement) => (el.closest<HTMLElement>('li[role="treeitem"]')!.dataset.id === roved ? restore(el) : demote(el));
+	$effect(() => {
+		if (!roving) return;
+		pending = new WeakMap();
+		roved = untrack(() => tabbable);
+		const mo = new MutationObserver((records) => {
+			for (const r of records) {
+				if (r.type === 'childList') {
+					for (const n of r.addedNodes) if (n instanceof HTMLElement) for (const el of controls(n)) place(el);
+					continue;
+				}
+				const el = r.target as HTMLElement, mine = pending.get(el) ?? 0;
+				if (mine) { pending.set(el, mine - 1); continue; } // our own write
+				if (!el.hasAttribute('data-tr-tab')) continue; // the tab stop row's, or a row itself: the app's to keep
+				const v = el.getAttribute('tabindex');
+				el.setAttribute('data-tr-tab', v ?? ''); // the app changed it: this is what to restore
+				if (v !== '-1') setTab(el, '-1');
+			}
+		});
+		mo.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['tabindex'] });
+		for (const el of controls(root)) place(el); // after observe: the records of these writes are counted off as ours
+		return () => {
+			mo.disconnect();
+			for (const el of root.querySelectorAll<HTMLElement>('[data-tr-tab]')) restore(el);
+			roved = undefined;
+		};
+	});
+	$effect(() => {
+		const id = tabbable;
+		if (!roving || id === roved) return;
+		const old = liOf(roved);
+		roved = id;
+		if (old) for (const el of controls(old)) demote(el);
+		const now = liOf(id);
+		if (now) for (const el of controls(now)) restore(el);
 	});
 
 	// ---------- node menu
@@ -340,7 +439,7 @@
 		if (refocus) o?.focus();
 	}
 	function onContext(e: MouseEvent, n: TreeNode) {
-		if (!nodeMenu || (e.target as Element).closest('.acts, .st')) return;
+		if (!nodeMenu || (e.target as Element).closest('.acts, .stat')) return;
 		if (openMenu(n, e.clientX, e.clientY, e.currentTarget as HTMLElement)) e.preventDefault();
 	}
 
@@ -383,7 +482,7 @@
 		return dragPayload ? dragPayload(nodes) : { type: 'truss/tree-nodes', items: nodes, label: nodes.length === 1 ? nodes[0].label : L.items(nodes.length) };
 	};
 	function pointerDown(e: PointerEvent, n: TreeNode) {
-		if (!draggable || n.disabled || (e.target as Element).closest('.acts, .st, .tw, .ck')) return;
+		if (!draggable || n.disabled || (e.target as Element).closest('.acts, .stat, .tw, .ck')) return;
 		endDrag();
 		let ids: string[] = [];
 		stop = startPayloadDrag(e, {
@@ -536,16 +635,19 @@
 				{const n = $derived(r.node)}
 				{const i = $derived(start + k)}
 				{const sel = $derived(selSet.has(n.id))}
+				<!-- per row, so a tab stop move re-renders the two rows it changes, not every row -->
+				{const tab = $derived(n.id === tabbable ? 0 : -1)}
 				<!-- svelte-ignore a11y_click_events_have_key_events -->
 				<li
 					role="treeitem" data-id={n.id} aria-level={r.depth + 1} aria-setsize={r.size} aria-posinset={r.pos}
-					aria-expanded={expandable(n) ? openSet.has(n.id) : undefined} aria-selected={sel}
-					aria-disabled={n.disabled} aria-describedby={descId(n)} tabindex={n.id === tabbable ? 0 : -1} data-selected={sel}
+					aria-expanded={expandable(n) ? openSet.has(n.id) : undefined} aria-selected={selects ? sel : sel || undefined}
+					aria-checked={checkable ? ARIA_CHECKED[checkState(n)] : undefined} aria-labelledby={nameIds(n)}
+					aria-disabled={n.disabled} aria-describedby={descId(n)} tabindex={tab} data-selected={sel}
 					data-cut={cut.includes(n.id) || (drag?.ids.includes(n.id) ?? false) || undefined}
 					data-drop={over?.id === n.id ? over.pos : undefined}
 				 {@attach cssvars(() => ({ 'padding-inline-start': `${r.depth * 18 + 4}px` }))}
 					onkeydown={(e) => onKey(e, i)} onfocusin={() => (focusId = n.id)}
-					onclick={(e) => { focusId = n.id; rowClick(n, { shift: e.shiftKey, mod: e.ctrlKey || e.metaKey }); }}
+					onclick={(e) => { focusId = n.id; if (e.detail > 1 && clickAction === 'check') return; rowClick(n, { shift: e.shiftKey, mod: e.ctrlKey || e.metaKey }); }}
 					ondblclick={() => { if (expandable(n)) toggle(n); activate(n); }}
 					oncontextmenu={(e) => onContext(e, n)}
 					onpointerdown={(e) => pointerDown(e, n)}
@@ -561,11 +663,13 @@
 						</span>
 					{/if}
 					{#if n.icon}<Icon name={n.icon} />{:else if expandable(n) || kids(n)}<Icon name="folder" />{:else}<Icon name="file" />{/if}
-					<span class="lbl" {@attach cutTip(n)}>{n.label}{#if n.description}<span class="desc" id={descId(n)} aria-hidden="true">{n.description}</span>{/if}</span>
-					{#if n.badge != null}<Badge dot={false}>{n.badge}</Badge>{/if}
+					<!-- the description shows as generated content (not text), so the row's visible text is its name (`aria-labelledby`); its text is the hidden `.desc`, the row's accessible description -->
+					<span class="lbl" id={lblId(n)}>{n.label}{#if n.description}<span class="dv" data-desc={n.description} aria-hidden="true"></span>{/if}</span>
+					{#if n.description}<span class="desc" id={descId(n)} hidden>{n.description}</span>{/if}
+					{#if n.badge != null}<span class="bdg" id={badgeId(n)}><Badge dot={false}>{n.badge}</Badge></span>{/if}
 					{#if nodeStatus}
 						<!-- svelte-ignore a11y_no_static_element_interactions -->
-						<span class="st" onclick={(e) => e.stopPropagation()} ondblclick={(e) => e.stopPropagation()} onpointerdown={(e) => e.stopPropagation()}>{@render nodeStatus(n)}</span>
+						<span class="stat" id={statId(n)} onclick={(e) => e.stopPropagation()} ondblclick={(e) => e.stopPropagation()} onpointerdown={(e) => e.stopPropagation()}>{@render nodeStatus(n)}</span>
 					{/if}
 					{#if nodeActions && !n.disabled}
 						<!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -576,6 +680,7 @@
 		</ul>
 	</div>
 	<div class="sr" role="status" aria-live="polite">{live}</div>
+	{#if tip}<TooltipTip anchor={tip.el} id="{uid}-tip" text={tip.text} textHidden />{/if}
 </div>
 
 {#if ctx}
@@ -609,14 +714,15 @@
 	li > :global(svg) { color: var(--tr-on-surface-variant); }
 	.lbl { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	/* hidden actions are also unfocusable, so Tab only enters the actions of the focused / hovered row */
-	.desc { margin-inline-start: 8px; color: var(--tr-on-surface-variant); font-size: var(--tr-text-sm); }
-	li > :global(.tr-badge) { flex: none; }
-	/* hidden actions take no clicks either (pointer-events too, in case a child sets its own visibility) */
-	.acts, .st { display: inline-flex; flex: none; align-items: center; gap: 2px; }
-	.acts { visibility: hidden; pointer-events: none; }
-	li:hover .acts, li:focus-within .acts, [data-actions='always'] .acts { visibility: visible; pointer-events: auto; }
-	/* no hover to reveal them (a phone, a tablet, a touch screen): always shown */
-	@media (hover: none), (any-pointer: coarse) { .acts { visibility: visible; pointer-events: auto; } }
+	.dv { margin-inline-start: 8px; color: var(--tr-on-surface-variant); font-size: var(--tr-text-sm); }
+	.dv::after { content: attr(data-desc); }
+	.bdg { display: inline-flex; flex: none; }
+	/* hidden actions take no clicks (a visibility: hidden box is not hit); visibility alone, so an app that shows them its own way (DiffFiles did) can still use them */
+	.acts, .stat { display: inline-flex; flex: none; align-items: center; gap: 2px; }
+	.acts { visibility: hidden; }
+	li:hover .acts, li:focus-within .acts, [data-actions='always'] .acts { visibility: visible; }
+	/* no hover to reveal them (a phone, a tablet, a touch screen, a laptop with a touch screen): always shown */
+	@media (hover: none), (any-pointer: coarse) { .acts { visibility: visible; } }
 	.sr { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 	.ctxpt { position: fixed; width: 0; height: 0; pointer-events: none; }
 </style>
