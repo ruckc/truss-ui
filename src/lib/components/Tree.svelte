@@ -151,14 +151,13 @@
 	} & Omit<HTMLAttributes<HTMLUListElement>, 'children' | 'role' | 'ondrop' | 'draggable' | 'onselect'> = $props();
 
 	const uid = $props.id();
-	/** Id of a node's description element, referenced by `aria-describedby` (encoded so ids with spaces stay one token). */
-	const descId = (n: TreeNode) => (n.description ? `${uid}-d-${encodeURIComponent(n.id)}` : undefined);
-	/** Ids of a node's label, badge and status, which name the row (`aria-labelledby`): the checkbox and the action names stay out of it. */
+	/** Ids of a node's label (with its description), badge and status, which name the row (`aria-labelledby`): all the text it shows, but not the checkbox or the action names. */
 	const lblId = (n: TreeNode) => `${uid}-l-${encodeURIComponent(n.id)}`;
 	const statId = (n: TreeNode) => `${uid}-s-${encodeURIComponent(n.id)}`;
+	const descId = (n: TreeNode) => `${uid}-d-${encodeURIComponent(n.id)}`;
 	const badgeId = (n: TreeNode) => `${uid}-b-${encodeURIComponent(n.id)}`;
-	/** The row's name: its label, badge and status, the text it shows (not the checkbox or the action names). */
-	const nameIds = (n: TreeNode) => [lblId(n), n.badge != null ? badgeId(n) : '', nodeStatus ? statId(n) : ''].filter(Boolean).join(' ');
+	/** The row's name: its label and description, badge and status. */
+	const nameIds = (n: TreeNode) => [lblId(n), n.description ? descId(n) : '', n.badge != null ? badgeId(n) : '', nodeStatus ? statId(n) : ''].filter(Boolean).join(' ');
 	const ARIA_CHECKED = { all: 'true', some: 'mixed', none: 'false' } as const;
 
 	const loaded = new SvelteMap<string, TreeNode[]>();
@@ -642,7 +641,7 @@
 					role="treeitem" data-id={n.id} aria-level={r.depth + 1} aria-setsize={r.size} aria-posinset={r.pos}
 					aria-expanded={expandable(n) ? openSet.has(n.id) : undefined} aria-selected={selects ? sel : sel || undefined}
 					aria-checked={checkable ? ARIA_CHECKED[checkState(n)] : undefined} aria-labelledby={nameIds(n)}
-					aria-disabled={n.disabled} aria-describedby={descId(n)} tabindex={tab} data-selected={sel}
+					aria-disabled={n.disabled} tabindex={tab} data-selected={sel}
 					data-cut={cut.includes(n.id) || (drag?.ids.includes(n.id) ?? false) || undefined}
 					data-drop={over?.id === n.id ? over.pos : undefined}
 				 {@attach cssvars(() => ({ 'padding-inline-start': `${r.depth * 18 + 4}px` }))}
@@ -663,9 +662,8 @@
 						</span>
 					{/if}
 					{#if n.icon}<Icon name={n.icon} />{:else if expandable(n) || kids(n)}<Icon name="folder" />{:else}<Icon name="file" />{/if}
-					<!-- the description shows as generated content (not text), so the row's visible text is its name (`aria-labelledby`); its text is the hidden `.desc`, the row's accessible description -->
-					<span class="lbl" id={lblId(n)}>{n.label}{#if n.description}<span class="dv" data-desc={n.description} aria-hidden="true"></span>{/if}</span>
-					{#if n.description}<span class="desc" id={descId(n)} hidden>{n.description}</span>{/if}
+					<!-- the label and its description: the first part of the row's name (`aria-labelledby`), so the name holds all the text the row shows; a real space between them, so the text reads as two words -->
+					<span class="lbl"><span id={lblId(n)}>{n.label}</span>{#if n.description}{' '}<span class="desc" id={descId(n)}>{n.description}</span>{/if}</span>
 					{#if n.badge != null}<span class="bdg" id={badgeId(n)}><Badge dot={false}>{n.badge}</Badge></span>{/if}
 					{#if nodeStatus}
 						<!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -714,8 +712,7 @@
 	li > :global(svg) { color: var(--tr-on-surface-variant); }
 	.lbl { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	/* hidden actions are also unfocusable, so Tab only enters the actions of the focused / hovered row */
-	.dv { margin-inline-start: 8px; color: var(--tr-on-surface-variant); font-size: var(--tr-text-sm); }
-	.dv::after { content: attr(data-desc); }
+	.desc { margin-inline-start: 4px; color: var(--tr-on-surface-variant); font-size: var(--tr-text-sm); }
 	.bdg { display: inline-flex; flex: none; }
 	/* hidden actions take no clicks (a visibility: hidden box is not hit); visibility alone, so an app that shows them its own way (DiffFiles did) can still use them */
 	.acts, .stat { display: inline-flex; flex: none; align-items: center; gap: 2px; }
