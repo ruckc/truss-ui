@@ -7,7 +7,7 @@
 	 * #433: a viewer whose bar carries per-picture actions: an icon-only download button (the primary action) and a ⋯ menu (edit, then a
 	 * divider and a danger delete). `count` can be driven from outside (bind it) to grow or shrink the list while the viewer is open.
 	 */
-	let { count = 3, open = false, index = 0, actions = true, ...rest }: { count?: number; open?: boolean; index?: number; actions?: boolean; [k: string]: any } = $props();
+	let { count = 3, open = false, index = 0, actions = true, field = false, ...rest }: { count?: number; open?: boolean; index?: number; actions?: boolean; field?: boolean; [k: string]: any } = $props();
 	const make = (n: number): LightboxItem[] => Array.from({ length: n }, (_, i) => ({ id: `p${i + 1}`, src: pic(i + 1), alt: `Picture ${i + 1}`, caption: `Caption ${i + 1}` }));
 	// svelte-ignore state_referenced_locally
 	let items = $state(make(count));
@@ -22,6 +22,7 @@
 	const edited = fn('edit');
 	const removed = fn('remove');
 	const closed = fn('close');
+	const changed = fn('change');
 	function remove(i: number) {
 		removed(items[i].alt);
 		items = items.filter((_, j) => j !== i);
@@ -41,6 +42,7 @@
 			{ label: 'Delete', icon: 'trash', danger: true, onselect: () => remove(i) }
 		]}
 	/>
+	{#if field}<input aria-label="Caption" data-testid="field" />{/if}
 {/snippet}
 
-<Lightbox {items} bind:open={isOpen} bind:index={at} actions={actions ? bar : undefined} onclose={() => closed()} data-testid="lb" {...rest} />
+<Lightbox {items} bind:open={isOpen} bind:index={at} actions={actions ? bar : undefined} onclose={() => closed()} onchange={(i) => changed(i)} data-testid="lb" {...rest} />

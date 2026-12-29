@@ -1785,6 +1785,15 @@ describe('Lightbox, Gallery, Carousel, ImageCropper and MediaPlayer on the serve
 		assert.doesNotMatch(html, /Delete/);
 		assert.doesNotMatch(ssr(K.Gallery, { items: withIds, label: 'Trip' }).body, /class="ia/);
 	});
+	test('Gallery thumbnails stay li > button.th with no wrapper; equal ids and 1 versus "1" render without a duplicate-key error (#433)', () => {
+		const plain = ssr(K.Gallery, { items, label: 'Trip' }).body;
+		assert.equal((plain.match(/<li[^>]*>\s*(<!--[^>]*-->)*\s*<button type="button" class="th/g) ?? []).length, 2);
+		assert.doesNotMatch(plain, /class="tw/);
+		const dupe = ssr(K.Gallery, { items: [{ src: gif, alt: 'A', id: 'x' }, { src: gif, alt: 'B', id: 'x' }], label: 'Trip' }).body;
+		assert.equal((dupe.match(/class="th/g) ?? []).length, 2);
+		const typed = ssr(K.Gallery, { items: [{ src: gif, alt: 'A', id: 1 }, { src: gif, alt: 'B', id: '1' }, { src: gif, alt: 'C' }], label: 'Trip' }).body;
+		assert.equal((typed.match(/class="th/g) ?? []).length, 3);
+	});
 	test('Carousel renders the carousel region, numbered slides, only the first interactive, and the controls', () => {
 		const html = mk('Carousel', { count: 3, dots: true, arrows: true, loop: true, autoplay: true, linked: true, ratio: 2 });
 		assert.match(html, /aria-roledescription="carousel"/);
