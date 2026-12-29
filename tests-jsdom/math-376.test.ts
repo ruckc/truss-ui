@@ -49,7 +49,8 @@ describe('markdown parser · math: cost and the default', () => {
 			return performance.now() - t;
 		};
 		expect(Math.min(time(), time(), time())).toBeLessThan(BUDGET);
-	});
+		// three runs may each take up to BUDGET before the best one is judged, so vitest's 5 s default could cut a passing case short
+	}, 3 * BUDGET + 5000);
 
 	it('math off: the output is what the parser before #376 gives, over fuzzed text', () => {
 		const alpha = ['$', '$$', '\\', '\\$', '|', '`', '*', '_', '~', '[', ']', '(', ')', '<', '>', 'http://a.b/', '\n', '\n\n', ' ', 'a', '1', '\\(', '\\)', '\\[', '\\]', '\uE000', '\uE001', '- ', '# ', '> ', '|---|', '```\n', '!', 'www.x.y'];
