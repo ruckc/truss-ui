@@ -195,6 +195,7 @@
 		wheelZoom = 'always',
 		scaleUnits = 'metric',
 		ondrawend,
+		selectDrawn = false,
 		onmodifyend,
 		onmoveend,
 		// #316
@@ -380,6 +381,12 @@
 		scaleUnits?: ScaleLineUnits | false;
 		/** Snap the pointer to the vertices and edges of the features being edited. Default true. */
 		snap?: boolean;
+		/**
+		 * #432: a finished draw selects the new feature and reports it through `onselect`, as a click on it would, once `ondrawend` has run
+		 * (give it an id there: a feature without one is not selected). Only a draw into an `editLayer`, where the feature is kept; without
+		 * one it is only reported. Default false.
+		 */
+		selectDrawn?: boolean;
 		/** A point, line or polygon was drawn: its GeoJSON (lon/lat) and the OpenLayers feature. */
 		ondrawend?: (e: MapDrawEnd) => void;
 		/** Vertices were dragged (`drawMode: 'modify'`): the changed features with their new geometry. */
@@ -1340,10 +1347,19 @@
 				finishing = true;
 				queueMicrotask(() => { finishing = false; });
 				ondrawend?.(e);
+				// OpenLayers adds the feature to the layer's source right after `drawend`: select it then
+				if (selectDrawn) queueMicrotask(() => selectNew(e));
+			};
+			/** A vector layer of the map by its `id` property (`editLayer`). */
+			const vectorById = (id: string) => map.getAllLayers().find((l: any) => layerIdOf(l) === id && typeof l.getSource?.()?.getFeatures === 'function');
+			/** #432 `selectDrawn`: the drawn feature, if it is in its layer and has an id (the app may have dropped it, or not named it yet). */
+			const selectNew = ({ olFeature: f, layer }: MapDrawEnd) => {
+				const l: any = layer === undefined ? undefined : vectorById(layer);
+				if (l && l.getSource().hasFeature(f) && f.getId() !== undefined) choose(f, l);
 			};
 			const editor = createEditor({
 				map, own: geoLayer, style: sketch,
-				find: (id) => map.getAllLayers().find((l: any) => layerIdOf(l) === id && typeof l.getSource?.()?.getFeatures === 'function'),
+				find: vectorById,
 				toGeoJSON: (f) => gj.writeFeatureObject(f, { featureProjection: 'EPSG:3857', dataProjection: 'EPSG:4326' }) as any,
 				events: () => ({ drawend, modifyend: onmodifyend, moveend: onmoveend })
 			});

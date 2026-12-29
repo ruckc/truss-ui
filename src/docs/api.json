@@ -28750,6 +28750,16 @@
 				"doc": "Snap the pointer to the vertices and edges of the features being edited. Default true."
 			},
 			{
+				"name": "selectDrawn",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "#432: a finished draw selects the new feature and reports it through `onselect`, as a click on it would, once `ondrawend` has run (give it an id there: a feature without one is not selected). Only a draw into an `editLayer`, where the feature is kept; without one it is only reported. Default false."
+			},
+			{
 				"name": "ondrawend",
 				"type": "(e: MapDrawEnd) => void",
 				"required": false,

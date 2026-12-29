@@ -124,3 +124,55 @@ test.describe('#432 the press that finishes a draw is not a selection click', ()
 		expect(h.errors).toEqual([]);
 	});
 });
+
+/** ondrawend for selectDrawn: an id for the new feature, and drawMode back to null when `off` (the selection must survive the finishing click). */
+const NAME = (off: boolean) => `(ev) => (e) => { ev('drawend', e.layer); e.olFeature.setId('d' + ++window.__n); ${off ? "window.__h.set('drawMode', null);" : ''} }`;
+
+test.describe('#432 selectDrawn', () => {
+	test('a finished Point is selected and reported through onselect, drawMode on or off', async ({ h }) => {
+		for (const off of [true, false]) {
+			await mount(h, { drawMode: 'Point', ondrawend: NAME(off), props: { selectDrawn: true } });
+			await clickAt(h, 4, 2);
+			await h.settle(300);
+			expect((await h.events('select')).map((e) => e.args[0])).toEqual([{ id: 'd1', layer: 'gc', type: 'Point' }]);
+			expect(await selection(h)).toBe('d1');
+			await expect(h.stage.locator('.card[role="dialog"]')).toBeVisible(); // its popup, as a click would open
+		}
+		expect(h.errors).toEqual([]);
+	});
+
+	test('a finished Polygon is selected; a LineString ended by a double-click too', async ({ h }) => {
+		await mount(h, { drawMode: 'Polygon', ondrawend: NAME(true), props: { selectDrawn: true } });
+		for (const [lon, lat] of [[-4, -4], [4, -4], [4, 4], [-4, -4]]) await clickAt(h, lon, lat);
+		await h.settle(300);
+		expect((await h.events('select')).map((e) => e.args[0])).toEqual([{ id: 'd1', layer: 'gc', type: 'Polygon' }]);
+		expect(await selection(h)).toBe('d1');
+
+		await mount(h, { drawMode: 'LineString', ondrawend: NAME(true), props: { selectDrawn: true } });
+		await clickAt(h, -6, 0);
+		await dblclickAt(h, 6, 0);
+		await h.settle(300);
+		expect((await h.events('select')).map((e) => e.args[0])).toEqual([{ id: 'd1', layer: 'gc', type: 'LineString' }]);
+		expect(h.errors).toEqual([]);
+	});
+
+	test('nothing is selected for a feature without an id, one the app dropped, a layer the app removed, or a draw without editLayer', async ({ h }) => {
+		const cases = [
+			"(ev) => (e) => ev('drawend', e.layer)",
+			"(ev) => (e) => { e.olFeature.setId('x'); ev('drawend', e.layer); queueMicrotask(() => window.__api.map.getAllLayers().find((l) => l.get('id') === 'gc').getSource().removeFeature(e.olFeature)); }",
+			"(ev) => (e) => { e.olFeature.setId('x'); ev('drawend', e.layer); queueMicrotask(() => { const m = window.__api.map; m.removeLayer(m.getAllLayers().find((l) => l.get('id') === 'gc')); }); }"
+		];
+		for (const ondrawend of cases) {
+			await mount(h, { drawMode: 'Point', ondrawend, props: { selectDrawn: true } });
+			await clickAt(h, 4, 2);
+			expect(await h.events('drawend')).toHaveLength(1);
+			expect(await h.events('select')).toEqual([]);
+			expect(await selection(h)).toBe(undefined);
+		}
+		await mount(h, { drawMode: 'Point', ondrawend: "(ev) => (e) => ev('drawend', e.layer ?? 'own')", props: { selectDrawn: true, editLayer: undefined } });
+		await clickAt(h, 4, 2);
+		expect((await h.events('drawend')).map((e) => e.args[0])).toEqual(['own']);
+		expect(await h.events('select')).toEqual([]);
+		expect(h.errors).toEqual([]);
+	});
+});
