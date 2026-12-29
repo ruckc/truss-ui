@@ -53,7 +53,7 @@ if (wanted('TreeOptions') || wanted('Tree'))
 				const hidden = await hitAt(h, 'li[data-id="units"] .acts button');
 				expect(hidden.onIt).toBe(false); // a pointer over the hidden actions hits the row, not the button
 				expect(hidden.tag).toBe('units');
-				await expect(row(h, 'units').locator('.acts')).toHaveCSS('pointer-events', 'none');
+				await expect(row(h, 'units').locator('.acts')).toHaveCSS('visibility', 'hidden');
 				await row(h, 'units').hover();
 				await expect(edit(h, 'Units')).toBeVisible();
 				await edit(h, 'Units').click();
@@ -61,6 +61,16 @@ if (wanted('TreeOptions') || wanted('Tree'))
 				expect(await h.val('selected')).toBeUndefined();
 				await row(h, 'zones').focus();
 				await expect(edit(h, 'Zones')).toBeVisible();
+			});
+
+			test('actions an app reveals with its own CSS stay hoverable and clickable (the DiffFiles regression)', async ({ h }) => {
+				await h.mount('TreeOptions', { actions: true });
+				await h.page.addStyleTag({ content: '#stage .acts { visibility: visible }' });
+				await h.page.mouse.move(0, 0);
+				await edit(h, 'Zones').hover({ timeout: 3000 });
+				await edit(h, 'Zones').click({ timeout: 3000 });
+				expect((await h.events('action')).map((e) => e.args)).toEqual([['edit', 'zones']]);
+				await h.page.evaluate(() => document.querySelectorAll('style').forEach((st) => { if (st.textContent === '#stage .acts { visibility: visible }') st.remove(); }));
 			});
 
 			test("'always': every row shows its actions, but only the tab stop row's are in the Tab order", async ({ h }) => {
@@ -156,7 +166,7 @@ if (wanted('TreeOptions') || wanted('Tree'))
 					await h.page.keyboard.press('Escape');
 					expect(await h.val('selected')).toBe('units');
 					await expect(row(h, 'units')).toHaveAttribute('aria-selected', 'true');
-					await expect(row(h, 'zones')).toHaveAttribute('aria-selected', 'false');
+					await expect(row(h, 'zones')).not.toHaveAttribute('aria-selected'); // without user selection, only a selected row says so
 				}
 			});
 
@@ -203,8 +213,8 @@ if (wanted('TreeOptions') || wanted('Tree'))
 				expect((await h.events('activate')).map((e) => e.args[0])).toEqual(['units']);
 				expect(await h.val('checked')).toEqual(['streets']);
 				expect(await h.val('selected')).toBeUndefined();
-				await row(h, 'zones').dblclick(); // two clicks toggle twice, then activate
-				expect(await h.val('checked')).toEqual(['streets']);
+				await row(h, 'zones').dblclick(); // the second click of a double-click does not toggle back (a layer does not flicker); then it activates
+				expect(await h.val('checked')).toEqual(['streets', 'zones']);
 				expect((await h.events('activate')).map((e) => e.args[0])).toEqual(['units', 'zones']);
 
 				// 'none': Space still checks (the keyboard way to the box), Enter alone does nothing
@@ -262,7 +272,7 @@ if (wanted('TreeOptions') || wanted('Tree'))
 				await h.mount('TreeOptions', { clickAction: 'check', status: true, statusTip: true, actions: true, actionsVisibility: 'always' });
 				await h.stage.getByTestId('dot-units').click();
 				await edit(h, 'Units').click();
-				await row(h, 'units').locator('.st').dblclick();
+				await row(h, 'units').locator('.stat').dblclick();
 				expect((await h.events('action')).map((e) => e.args)).toEqual([['status', 'units'], ['edit', 'units'], ['status', 'units'], ['status', 'units']]);
 				expect(await h.val('checked')).toEqual(['streets']);
 			});
@@ -280,12 +290,68 @@ if (wanted('TreeOptions') || wanted('Tree'))
 			});
 		});
 
+		test.describe('checked state and row names', () => {
+			test('a row is named by its label and status only, and exposes its checked state (true, mixed, false)', async ({ h }) => {
+				await h.mount('TreeOptions', { status: true, actions: true, actionsVisibility: 'always', clickAction: 'check', selected0: 'units', disabledGroup: true });
+				await row(h, 'zones').locator('.lbl').click();
+				await expect(h.stage.getByRole('tree')).toMatchAriaSnapshot(`
+					- tree "Layers":
+					  - treeitem "Base layers" [checked] [expanded] [level=1]
+					  - treeitem "Streets" [checked] [level=2]
+					  - treeitem "Imagery" [disabled] [level=2]
+					  - treeitem "Operations" [checked=mixed] [expanded] [level=1]
+					  - treeitem "Units Unsaved changes" [level=2] [selected]
+					  - treeitem "Routes" [level=2]
+					  - treeitem "Zones" [checked] [level=2]
+					  - treeitem "Notes Unsaved changes" [level=1]
+					  - treeitem "Archive" [level=1]
+				`);
+				await expect(row(h, 'routes')).toHaveAttribute('aria-checked', 'false');
+				await expect(row(h, 'ops')).toHaveAttribute('aria-checked', 'mixed');
+				await expect(h.stage.locator('[role=tree]').getByRole('treeitem', { name: 'Zones', exact: true })).toHaveAttribute('aria-checked', 'true');
+				// without checkable there is no checked state; without a status the label alone names the row
+				await h.mount('TreeOptions', { checkable: false, actions: true });
+				await expect(h.stage.locator('li[aria-checked]')).toHaveCount(0);
+				await expect(row(h, 'units')).toHaveAccessibleName('Units');
+			});
+
+			test('with a badge and a description the name is the visible text (label, badge) and the description stays a description; axe is clean', async ({ h }) => {
+				await h.mount('TreeAdvanced', { meta: true, actions: true });
+				const r = h.stage.locator('li[data-id="f0-0"]');
+				await expect(r).toHaveAccessibleName('File 0-0 new');
+				await expect(r).toHaveAccessibleDescription('Desc 0-0');
+				await expect(r.locator('.desc')).toHaveText('Desc 0-0');
+				expect(await r.locator('.lbl').evaluate((l) => l.textContent + '|' + getComputedStyle(l.querySelector('[data-desc]')!, '::after').content)).toBe('File 0-0|"Desc 0-0"'); // shown, but not text
+				await expectNoAxeViolations(h);
+				for (const t of ['light', 'dark'] as const) {
+					await h.mount('TreeOptions', { status: true, actions: true, actionsVisibility: 'always', longLabel: true, clickAction: 'check' });
+					await h.theme(t);
+					await expectNoAxeViolations(h); // label-content-name-mismatch: the description is not counted as visible text
+				}
+			});
+
+			test("a parent's box leaves its disabled leaves alone and does not count them", async ({ h }) => {
+				await h.mount('TreeOptions', { clickAction: 'check', disabledGroup: true });
+				await expect(row(h, 'base')).toHaveAttribute('aria-checked', 'true'); // Streets is its only enabled leaf
+				await expect(box(h, 'base')).toBeChecked();
+				await row(h, 'base').locator('.lbl').click();
+				expect(await h.val('checked')).toEqual([]);
+				await row(h, 'base').locator('.lbl').click();
+				expect(await h.val('checked')).toEqual(['streets']); // not Imagery
+				await box(h, 'base').click(); // the box does the same
+				expect(await h.val('checked')).toEqual([]);
+				await row(h, 'arch').locator('.lbl').click(); // only disabled leaves: nothing to check
+				expect(await h.val('checked')).toEqual([]);
+				await expect(row(h, 'arch')).toHaveAttribute('aria-checked', 'false');
+			});
+		});
+
 		test.describe('nodeStatus', () => {
 			test('renders before the actions, stays visible on every row, and is not focusable by default', async ({ h }) => {
 				await h.mount('TreeOptions', { status: true, actions: true, draggable: true });
 				await h.page.mouse.move(0, 0);
-				const order = await row(h, 'units').evaluate((li) => [...li.children].map((c) => (c.getAttribute('class') ?? '').split(' ').find((x) => ['lbl', 'st', 'acts'].includes(x))).filter(Boolean));
-				expect(order).toEqual(['lbl', 'st', 'acts']);
+				const order = await row(h, 'units').evaluate((li) => [...li.children].map((c) => (c.getAttribute('class') ?? '').split(' ').find((x) => ['lbl', 'stat', 'acts'].includes(x))).filter(Boolean));
+				expect(order).toEqual(['lbl', 'stat', 'acts']);
 				await expect(h.stage.getByTestId('dot-units')).toBeVisible();
 				await expect(h.stage.getByTestId('dot-notes')).toBeVisible();
 				await expect(edit(h, 'Units')).toBeHidden();
@@ -337,16 +403,62 @@ if (wanted('TreeOptions') || wanted('Tree'))
 				await expect(h.page.locator('[role=tooltip]').filter({ hasText: 'Unsaved changes' })).toBeVisible();
 			});
 
-			test('a control the snippet renders later is kept out of the Tab order too', async ({ h }) => {
+			test('a control rendered later, or given a tabindex by the app, is kept out of the Tab order and gets the app value back on its row', async ({ h }) => {
 				await h.mount('TreeOptions', { status: true, statusTip: true, virtual: true });
 				await expect(h.stage.getByTestId('dot-notes')).toHaveAttribute('tabindex', '-1');
-				// an own tabindex is kept and restored
-				await h.stage.getByTestId('dot-notes').evaluate((b) => { b.removeAttribute('data-tr-tab'); b.setAttribute('tabindex', '0'); });
-				await h.stage.locator('[role=tree]').evaluate((t) => t.append(document.createElement('span'))); // any DOM change re-checks
-				await expect(h.stage.getByTestId('dot-notes')).toHaveAttribute('tabindex', '-1');
+				// a control added to a row later
+				await row(h, 'zones').locator('.stat').evaluate((st) => { const b = document.createElement('button'); b.textContent = 'late'; b.dataset.testid = 'late'; st.append(b); });
+				await expect(h.stage.getByTestId('late')).toHaveAttribute('tabindex', '-1');
+				// the app writes its own tabindex on a control of another row: it is remembered, not let into the Tab order
+				await h.stage.getByTestId('dot-notes').evaluate((b) => b.setAttribute('tabindex', '0'));
 				await expect(h.stage.getByTestId('dot-notes')).toHaveAttribute('data-tr-tab', '0');
+				await expect(h.stage.getByTestId('dot-notes')).toHaveAttribute('tabindex', '-1');
 				await row(h, 'notes').focus();
 				await expect(h.stage.getByTestId('dot-notes')).toHaveAttribute('tabindex', '0');
+				await expect(h.stage.getByTestId('dot-notes')).not.toHaveAttribute('data-tr-tab');
+				await row(h, 'zones').focus();
+				await expect(h.stage.getByTestId('late')).not.toHaveAttribute('tabindex');
+			});
+
+			test('a Toolbar in nodeActions keeps its own roving: one stop in the tab stop row, and its position is kept per row', async ({ h }) => {
+				await h.mount('TreeOptions', { toolbar: true, actionsVisibility: 'always' });
+				await h.page.mouse.move(0, 0);
+				expect(await tabbables(h)).toEqual(['base', 'Edit Base layers']);
+				await row(h, 'units').focus();
+				expect(await tabbables(h)).toEqual(['units', 'Edit Units']);
+				await h.page.keyboard.press('Tab');
+				await expect(edit(h, 'Units')).toBeFocused();
+				await h.page.keyboard.press('ArrowRight'); // the toolbar's own arrow keys
+				await expect(h.stage.getByRole('button', { name: 'Zoom to Units' })).toBeFocused();
+				await h.page.keyboard.press('Shift+Tab');
+				await expect(row(h, 'units')).toBeFocused();
+				await h.page.keyboard.press('ArrowDown');
+				expect(await tabbables(h)).toEqual(['routes', 'Edit Routes']);
+				await h.page.keyboard.press('ArrowUp');
+				expect(await tabbables(h)).toEqual(['units', 'Zoom to Units']); // the toolbar's stop is where it was left, not a stale saved one
+				await h.page.keyboard.press('Tab');
+				await expect(h.stage.getByRole('button', { name: 'Zoom to Units' })).toBeFocused();
+				await h.page.keyboard.press('Tab');
+				await expect(h.stage.getByTestId('after')).toBeFocused();
+			});
+
+			test('a reactive tabindex on an action Button is followed, in the tab stop row and in the others', async ({ h }) => {
+				await h.mount('TreeOptions', { pin: true, actionsVisibility: 'always' });
+				const pin = (l: string) => h.stage.getByRole('button', { name: `Pin ${l}` });
+				await row(h, 'units').focus();
+				await expect(pin('Units')).toHaveAttribute('tabindex', '-1'); // the app's -1, in the tab stop row
+				expect(await tabbables(h)).toEqual(['units']);
+				await h.stage.getByTestId('pinnable').click();
+				await expect(pin('Units')).toHaveAttribute('tabindex', '0');
+				await expect(pin('Notes')).toHaveAttribute('tabindex', '-1');
+				await expect(pin('Notes')).toHaveAttribute('data-tr-tab', '0');
+				await row(h, 'notes').focus();
+				expect(await tabbables(h)).toEqual(['notes', 'Pin Notes']);
+				await h.stage.getByTestId('pinnable').click(); // back to -1 everywhere, including the rows that are not the tab stop
+				await expect(pin('Units')).toHaveAttribute('data-tr-tab', '-1');
+				await row(h, 'units').focus();
+				await expect(pin('Units')).toHaveAttribute('tabindex', '-1');
+				expect(await tabbables(h)).toEqual(['units']);
 			});
 		});
 
@@ -368,6 +480,68 @@ if (wanted('TreeOptions') || wanted('Tree'))
 				await h.page.waitForTimeout(500);
 				await expect(tip).toHaveCount(0);
 				await expectNoAxeViolations(h);
+			});
+
+			test('keyboard focus on a row with a cut label shows it; a click focus does not', async ({ h }) => {
+				await h.mount('TreeOptions', { longLabel: true, width: 260 });
+				const tip = h.page.locator('[role=tooltip]');
+				await row(h, 'units').click();
+				await expect(tip).toHaveCount(0);
+				await h.page.keyboard.press('ArrowDown');
+				await expect(row(h, 'routes')).toBeFocused();
+				await expect(tip).toContainText('Hydrography and drainage basins');
+				await h.page.keyboard.press('Escape');
+				await expect(tip).toHaveCount(0);
+				await h.page.keyboard.press('ArrowDown');
+				await expect(tip).toHaveCount(0); // a whole label
+				await h.page.keyboard.press('ArrowUp');
+				await expect(tip).toHaveCount(1);
+				await h.page.keyboard.press('ArrowUp');
+				await expect(tip).toHaveCount(0);
+			});
+
+			test('one tooltip per tree: no listeners per row, on the rows or the window', async ({ h }) => {
+				// count what a mount adds: with 2 rows and with 500 the window gets the same listeners, and no row gets any
+				const count = async (folders: number) => {
+					await h.page.evaluate(() => {
+						const w = window as any;
+						w.__adds = { win: 0, li: 0 };
+						w.__orig ??= { win: window.addEventListener, el: Element.prototype.addEventListener };
+						window.addEventListener = function (this: Window, ...a: any[]) { w.__adds.win++; return w.__orig.win.apply(this, a); } as any;
+						Element.prototype.addEventListener = function (this: Element, ...a: any[]) { if (this.matches('li[role=treeitem], .lbl')) w.__adds.li++; return w.__orig.el.apply(this, a); } as any;
+					});
+					await h.mount('TreeAdvanced', { folders, per: 4, actions: true });
+					await expect(h.stage.locator('li[role=treeitem]')).toHaveCount(folders * 5);
+					return h.page.evaluate(() => { const w = window as any; window.addEventListener = w.__orig.win; Element.prototype.addEventListener = w.__orig.el; return w.__adds; });
+				};
+				const small = await count(2), big = await count(100);
+				expect(big.li).toBe(0);
+				expect(small.li).toBe(0);
+				expect(big.win).toBe(small.win);
+			});
+
+			test('a tab stop move writes only the old and the new row; hover mode without touch writes nothing', async ({ h }) => {
+				const writes = async () => {
+					await h.page.evaluate(() => {
+						const w = window as any;
+						w.__writes = 0;
+						w.__mo?.disconnect();
+						w.__mo = new MutationObserver((rs) => { for (const r of rs) if ((r.target as Element).closest('.acts, .stat')) w.__writes++; });
+						w.__mo.observe(document.querySelector('[role=tree]')!, { subtree: true, attributes: true, attributeFilter: ['tabindex', 'data-tr-tab'] });
+					});
+					await h.page.keyboard.press('ArrowDown');
+					await h.page.waitForTimeout(50);
+					return h.page.evaluate(() => { const w = window as any; w.__mo.disconnect(); return w.__writes as number; });
+				};
+				await h.mount('TreeAdvanced', { folders: 60, per: 4, actions: true });
+				await row(h, 'f0').focus();
+				expect(await writes()).toBe(0); // hidden actions are already out of the Tab order: nothing to do
+				await expect(h.stage.locator('[data-tr-tab]')).toHaveCount(0);
+				await h.mount('TreeOptions', { actions: true, actionsVisibility: 'always' });
+				await row(h, 'units').focus();
+				// demote two buttons of the old row (marker + tabindex each), restore two of the new one
+				expect(await writes()).toBeLessThanOrEqual(8);
+				await expect(h.stage.locator('.acts [tabindex="-1"][data-tr-tab]')).toHaveCount(6 * 2); // 7 rows with actions (one is disabled), less the tab stop
 			});
 
 			test('on a touch screen a long-press on a cut label shows it', async ({ h }) => {

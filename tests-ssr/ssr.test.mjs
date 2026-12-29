@@ -2109,13 +2109,18 @@ describe('Tree row options on the server (#434)', () => {
 		const html = mk('TreeOptions', { clickAction: 'check', actionsVisibility: 'always', status: true, statusTip: false, actions: true, checkable: true, selected0: 'units', longLabel: true, multiple: false, draggable: false });
 		assert.match(html, /role="tree"/);
 		assert.match(html, /<div class="wrap[^"]*" data-sv="[^"]+" data-actions="always"/);
-		assert.match(html, /<span class="st[^"]*">(?:<!--[^>]*-->)*<span class="dot[^"]*" role="img" aria-label="Unsaved changes"/);
+		assert.match(html, /<span class="stat[^"]*"[^>]*>(?:<!--[^>]*-->)*<span class="dot[^"]*" role="img" aria-label="Unsaved changes"/);
 		assert.match(html, /<span class="acts[^"]*">(?:<!--[^>]*-->)*<button[^>]*aria-label="Edit Units"/);
 		assert.match(html, /<li[^>]*data-id="units"[^>]*aria-selected="true"|<li[^>]*aria-selected="true"[^>]*data-id="units"/);
-		assert.ok(html.indexOf('class="st') < html.indexOf('class="acts'), 'the status comes before the actions');
+		assert.ok(html.indexOf('class="stat') < html.indexOf('class="acts'), 'the status comes before the actions');
+		// checked state and the row's name on the server too; with clickAction 'check' only the selected row carries aria-selected
+		assert.match(html, /<li[^>]*data-id="routes"[^>]*aria-checked="false" aria-labelledby="(s\d+)-l-routes \1-s-routes"/);
+		assert.match(html, /<li[^>]*data-id="base"[^>]*aria-checked="true"/); // its only enabled leaf is checked (the disabled one does not count)
+		assert.match(html, /<span class="lbl[^"]*" id="s\d+-l-routes"/);
+		assert.doesNotMatch(html, /aria-selected="false"/);
 		assert.match(html, /Hydrography and drainage basins/);
 		assert.doesNotMatch(html, /\sstyle="|\stitle="Hydrography/);
 		const hover = mk('TreeOptions', { actions: true, status: false });
-		assert.doesNotMatch(hover, /data-actions=|class="st/);
+		assert.doesNotMatch(hover, /data-actions=|class="stat/);
 	});
 });
