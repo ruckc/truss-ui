@@ -906,13 +906,13 @@ test.describe('FileUpload (edge paths)', () => {
 	test('drag and drop with enter/leave depth, drops on a disabled zone are ignored', async ({ h }) => {
 		await h.mount('FileUpload', { multiple: true });
 		const zone = h.stage.locator('.zone');
-		await dropFiles(h.page, [], 'dragenter');
-		await dropFiles(h.page, [], 'dragenter');
+		await dropFiles(h.page, ['x.csv'], 'dragenter'); // a drag that carries files (#435: other drags do not light the zone)
+		await dropFiles(h.page, ['x.csv'], 'dragenter'); // a drag that carries files (#435: other drags do not light the zone)
 		await expect(zone).toHaveAttribute('data-over', 'true');
-		await dropFiles(h.page, [], 'dragover');
-		await dropFiles(h.page, [], 'dragleave');
+		await dropFiles(h.page, ['x.csv'], 'dragover');
+		await dropFiles(h.page, ['x.csv'], 'dragleave');
 		await expect(zone).toHaveAttribute('data-over', 'true'); // still inside a child
-		await dropFiles(h.page, [], 'dragleave');
+		await dropFiles(h.page, ['x.csv'], 'dragleave');
 		await expect(zone).toHaveAttribute('data-over', 'false');
 		await dropFiles(h.page, ['one.csv', 'two.csv'], 'dragenter');
 		await dropFiles(h.page, ['one.csv', 'two.csv'], 'drop');

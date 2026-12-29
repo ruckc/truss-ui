@@ -2126,3 +2126,33 @@ describe('Tree row options on the server (#434)', () => {
 		assert.doesNotMatch(hover, /data-actions=|class="stat/);
 	});
 });
+
+describe('FileUpload variant="button" on the server (#435)', () => {
+	test('one labelled button, described by the hint as hidden text from the first paint, no tooltip, no zone', () => {
+		const html = ssr(K.FileUpload, { variant: 'button', size: 'sm', buttonVariant: 'tonal', hint: 'PNG or PDF, up to 5 MB', accept: 'image/png,.pdf' }).body;
+		assertSane(html, 'FileUpload button');
+		assert.doesNotMatch(html, /class="zone|role="tooltip"|\sstyle=/);
+		const button = html.match(/<button[^>]*>/g);
+		assert.equal(button.length, 1);
+		assert.match(button[0], /data-variant="tonal"/);
+		assert.match(button[0], /data-size="sm"/);
+		const id = button[0].match(/aria-describedby="([^"]+)"/)[1];
+		assert.match(html, new RegExp(`<span id="${id}" class="tr-visually-hidden[^"]*">PNG or PDF, up to 5 MB</span>`));
+		assert.match(html, />Upload files</);
+		assert.match(html, /<input[^>]*type="file"[^>]*accept="image\/png,.pdf"/);
+	});
+	test('defaults (md, outlined), the generated hint, the label as text, and no description without a hint', () => {
+		const html = ssr(K.FileUpload, { variant: 'button', accept: '.csv', maxSize: 2048, label: 'Add photos' }).body;
+		assert.match(html, /data-variant="outlined"/);
+		assert.match(html, /data-size="md"/);
+		assert.match(html, /Accepted: \.csv · Max 2\.0 KB<\/span>/);
+		assert.match(html, />Add photos</);
+		assert.doesNotMatch(ssr(K.FileUpload, { variant: 'button' }).body, /aria-describedby/);
+	});
+	test('the zone stays the default', () => {
+		const html = ssr(K.FileUpload, { hint: 'Drop CSVs' }).body;
+		assert.match(html, /class="zone/);
+		assert.match(html, /<div class="hint[^"]*">Drop CSVs<\/div>/);
+		assert.doesNotMatch(html, /<button/);
+	});
+});

@@ -15,6 +15,32 @@
 		summary = `${file.name}: ${rows.length - 1} rows, columns ${rows[0]}`;
 	}
 
+	// Compact panel: a fake uploader that reports progress, fails one file in three, and honours cancel.
+	let panelFiles = $state<UploadItem[]>([]);
+	let tries = 0;
+	async function send(file: File, onProgress: (pct: number) => void, signal: AbortSignal) {
+		const failThis = ++tries % 3 === 0;
+		for (let p = 10; p <= 100; p += 10) {
+			await new Promise((r) => setTimeout(r, 180));
+			if (signal.aborted) throw signal.reason ?? new DOMException('Upload cancelled', 'AbortError'); // a cancelled upload is not reported as failed
+			if (failThis && p === 60) throw new Error('Connection lost');
+			onProgress(p);
+		}
+	}
+	const panelCode = `<FileUpload
+  variant="button"
+  size="sm"
+  buttonVariant="tonal"
+  label="Add photos or PDFs"
+  hint="Images or PDF, up to 10 MB each"
+  accept="image/*,application/pdf"
+  maxSize={10 * 1024 * 1024}
+  maxFiles={6}
+  paste="zone"
+  bind:files
+  upload={send}
+/>`;
+
 	let picked = $state('');
 	const pasteCode = `<FileUpload
   paste="document"
@@ -78,7 +104,26 @@
 </div>
 <pre><code>{pasteCode}</code></pre>
 
+<h2>Recipe: a compact upload button in a side panel</h2>
+<p>
+	In a narrow panel (a 340px <code>FloatingPanel</code>, an inspector, a table toolbar) the drop zone's icon, prompt and hint take too much room.
+	<code>variant="button"</code> renders a single <code>Button</code> with the upload icon instead, sized by <code>size</code> and styled by
+	<code>buttonVariant</code>. It still takes dropped files (dragging over it draws a dashed ring) and, with <code>paste="zone"</code>, files pasted
+	while it has focus. The hint moves into its tooltip and accessible description. Files show as one-line rows under it: the name, a thin progress
+	bar while uploading, and icon-only cancel, retry and remove buttons. <code>accept</code>, <code>maxSize</code>, <code>maxFiles</code>,
+	<code>multiple</code>, <code>upload</code>, <code>onfiles</code> and <code>list={'{false}'}</code> work exactly as with the zone.
+</p>
+<div class="demo">
+	<div class="panel">
+		<div class="panel-title">Feature: Old mill</div>
+		<FileUpload variant="button" size="sm" buttonVariant="tonal" label="Add photos or PDFs" hint="Images or PDF, up to 10 MB each" accept="image/*,application/pdf" maxSize={10 * 1024 * 1024} maxFiles={6} paste="zone" bind:files={panelFiles} upload={send} />
+	</div>
+</div>
+<pre><code>{panelCode}</code></pre>
+
 <style>
 	.demo { margin: 12px 0 16px; padding: 16px; border: 1px dashed var(--tr-outline-variant); border-radius: var(--tr-radius-md); }
+	.panel { width: 100%; max-width: 340px; padding: 12px; border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); background: var(--tr-surface-container-low); }
+	.panel-title { margin-bottom: 8px; font-weight: 600; }
 	.out { margin: 8px 0 0; font-size: var(--tr-text-sm); }
 </style>

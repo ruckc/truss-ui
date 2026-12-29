@@ -72,6 +72,8 @@ export const specs: Record<string, Spec> = {
 	HistoricalDateInput: { options: { label: B, labels: B, value: [N, '1850~', '1921-21', '185X', '1850/1855', '../1900', '1850-03-12', 'bogus'], disabled: B, error: B, name: B, required: B, hint: B, size: sizes3 }, mode: 'pairwise' },
 	DurationInput: { options: { label: B, units: ['dhm', 'hm', 'ms', 'dhms'], min: [0, 60], max: [N, 86400], presets: B, disabled: B, error: B, placeholder: B, value: [null, 5400] }, mode: 'pairwise' },
 	FileUpload: { options: { accept: [N, '.csv'], list: B, prompt: B, multiple: B, maxSize: [N, 1000], maxFiles: [N, 2], upload: B, hint: B, disabled: B }, mode: 'pairwise' },
+	/** #435: FileUpload variant="button", its own entry so the zone keeps its full sample. */
+	FileUploadButton: { options: { accept: [N, '.csv'], list: B, prompt: B, multiple: B, maxSize: [N, 1000], maxFiles: [N, 2], upload: B, hint: B, disabled: B, size: sizes2, buttonVariant: ['filled', 'tonal', 'outlined', 'minimal'] }, mode: 'pairwise' },
 
 	// ───────────── layout
 	Card: { options: { padding: ['none', 'sm', 'md'], elevation: [0, 1, 2, 3], kind: ['static', 'link', 'button'], header: B, footer: B, children: B, media: B, actions: B }, where: (c) => (c.kind === 'static' || !!(c.header || c.footer || c.children || c.media || c.actions)) && !(c.kind === 'button' && c.actions), mode: 'pairwise' },
