@@ -17294,13 +17294,51 @@
 			},
 			{
 				"name": "width",
-				"type": "string",
+				"type": "string | number",
 				"required": false,
 				"default": "'360px'",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Width of the side panel: any CSS length (`\"360px\"`, `\"25rem\"`, `\"30%\"`) or a number of px (default `\"360px\"`); it never exceeds its parent. Bindable: with `resizable`, a drag or a key writes it back in whole px, as a number if it was a number and otherwise as a `\"NNNpx\"` string. `bind:width` is how you follow a resize; there is no separate event."
+			},
+			{
+				"name": "resizable",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "CSS width of the side panel (default `\"360px\"`); it never exceeds its parent."
+				"doc": "Side panel only: a separator on the inner edge (the side facing the content) resizes the panel. Drag it, or focus it and use ArrowLeft / ArrowRight (16px, 80px with Shift; the arrow moves the edge the way it points, right to left too), Home / End for `minWidth` / `maxWidth`, and Enter to return to the width the panel mounted with. As a bottom sheet nothing changes: no separator, and the snaps apply."
+			},
+			{
+				"name": "minWidth",
+				"type": "string | number",
+				"required": false,
+				"default": "120",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "With `resizable`: the smallest width a resize gives, a CSS length or px (default 120). Measured where the panel is laid out, so `rem` and `%` work."
+			},
+			{
+				"name": "maxWidth",
+				"type": "string | number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "With `resizable`: the largest width a resize gives, a CSS length or px. Unset, the parent's width; it never exceeds the parent either way."
+			},
+			{
+				"name": "persist",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "With `resizable`: a localStorage key. The width is restored from it after mount and written on every change (`\"320\"` for a number, otherwise the length). Unavailable storage and the server are ignored. The restore runs after hydration, so a stored width that differs from `width` moves the edge once on load."
 			},
 			{
 				"name": "sheetBelow",
@@ -17378,7 +17416,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Accessible name of the sheet's drag handle button (default “Resize panel”). Wins over `labels.resize`."
+				"doc": "Accessible name of the sheet's drag handle button and, with `resizable`, of the side panel's separator (default “Resize panel”). Wins over `labels.resize`."
 			},
 			{
 				"name": "labels",
@@ -17422,7 +17460,7 @@
 					"key": "resize",
 					"type": "string",
 					"default": "'Resize panel'",
-					"doc": "Accessible name of the drag handle button shown while the panel is a bottom sheet."
+					"doc": "Accessible name of the drag handle: the button shown while the panel is a bottom sheet, and (with `resizable`) the side panel's resize separator."
 				}
 			]
 		},
