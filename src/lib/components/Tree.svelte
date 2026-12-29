@@ -49,6 +49,7 @@
 	import Badge from './Badge.svelte';
 	import Menu from './Menu.svelte';
 	import Popover from './Popover.svelte';
+	import { attachTip } from '../tip.js';
 	import type { TreeNode, MenuEntry } from '../types.js';
 
 	/** Any other attribute (`data-*`, `aria-*`, `id`, `class`, ...) is forwarded to the `<ul role="tree">` element, the one that receives focus and keyboard input. */
@@ -66,6 +67,9 @@
 		onactivate,
 		nodeMenu,
 		nodeActions,
+		actionsVisibility = 'hover',
+		nodeStatus,
+		clickAction = 'select',
 		virtual = false,
 		height,
 		rowHeight,
@@ -102,8 +106,24 @@
 		onactivate?: (node: TreeNode) => void;
 		/** Context menu for a node: right-click, the Menu key or Shift+F10. Return an empty list to keep the browser's menu. */
 		nodeMenu?: (node: TreeNode) => MenuEntry[];
-		/** Trailing actions, revealed on hover and when the row is focused (Tab moves from the row into them). */
+		/** Trailing actions, revealed on hover and when the row is focused (Tab moves from the row into them). See `actionsVisibility`. */
 		nodeActions?: Snippet<[node: TreeNode]>;
+		/**
+		 * When `nodeActions` show: `'hover'` (default) while the row is hovered or has focus, and always on a device without hover or with a touch screen
+		 * (`(hover: none)`, `(any-pointer: coarse)`); `'always'` on every row. Hidden actions take no clicks. Either way only the focused row's actions
+		 * (and `nodeStatus` controls) are in the Tab order, so the tree stays one tab stop.
+		 */
+		actionsVisibility?: 'hover' | 'always';
+		/** Always-visible status after the label and badge, before `nodeActions` (an "unsaved" dot, a warning icon). Not focusable unless you put a control there; a click on it does not reach the row. */
+		nodeStatus?: Snippet<[node: TreeNode]>;
+		/**
+		 * What a click on a row (outside its toggle, checkbox, status and actions) does: `'select'` (default) selects it; `'check'` toggles its checkbox like a
+		 * click on the box (with `checkable`; a parent toggles all its leaves); `'none'` nothing. With `'check'` or `'none'` user input never changes the
+		 * selection (no click, Shift+Arrow, Ctrl+A or context menu selects), but a `selected` you set is still shown and exposed as `aria-selected`.
+		 * Keys: Space toggles the checkbox when `checkable` (otherwise it selects with `'select'` and does nothing else); Enter selects and calls
+		 * `onactivate` with `'select'`, and otherwise calls `onactivate` when given, or else does what a click does.
+		 */
+		clickAction?: 'select' | 'check' | 'none';
 		/** Render only the rows in view (needs `height`; scrolls inside the tree). */
 		virtual?: boolean;
 		/** Height of the scrolling area (CSS length or px number). Also enables scrolling without `virtual`. */
@@ -208,6 +228,7 @@
 		return c === 0 ? 'none' : c === l.length ? 'all' : 'some';
 	}
 	function toggleCheck(n: TreeNode) {
+		if (n.disabled) return;
 		const l = leaves(n);
 		checked = checkState(n) === 'all' ? checked.filter((id) => !l.includes(id)) : [...new Set([...checked, ...l])];
 	}
@@ -221,6 +242,8 @@
 	}
 
 	// ---------- selection
+	/** Whether user input changes the selection (`clickAction`). */
+	const selects = $derived(clickAction === 'select');
 	const selSet = $derived(new Set(multiple ? (selectedIds.length || !selected ? selectedIds : [selected]) : selected ? [selected] : []));
 	let anchor: string | undefined;
 	type Mods = { shift?: boolean; mod?: boolean };
@@ -249,9 +272,57 @@
 	function activate(n: TreeNode) {
 		if (n.disabled) return;
 		// Enter on a node inside a multi-selection acts on that selection instead of collapsing it
-		if (!(multiple && selSet.has(n.id))) pick(n);
+		if (selects && !(multiple && selSet.has(n.id))) pick(n);
 		onactivate?.(n);
 	}
+	/** A click on the row itself, by `clickAction`. */
+	function rowClick(n: TreeNode, m: Mods) {
+		if (selects) pick(n, m);
+		else if (clickAction === 'check' && checkable) toggleCheck(n);
+	}
+
+	// ---------- a cut label's full text as a tooltip; one tab stop even with visible row controls
+	/**
+	 * The label's full text (and description) as a tooltip, only while the ellipsis cuts it (measured each time it would open). It repeats the row's own
+	 * accessible name, so it is hidden from assistive tech and adds no description.
+	 */
+	const cutTip = (n: TreeNode) => (el: HTMLElement) =>
+		attachTip(el, {
+			id: `${uid}-t-${encodeURIComponent(n.id)}`,
+			text: () => (n.description ? `${n.label} \u2014 ${n.description}` : n.label),
+			duplicatesName: true,
+			keepEscape: true,
+			when: () => el.scrollWidth > el.clientWidth + 1
+		});
+	const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex]';
+	/**
+	 * Controls in `nodeStatus` and `nodeActions` are visible on other rows too (`actionsVisibility`, touch screens, a status): only the tab stop row's
+	 * stay in the Tab order, the others get `tabindex="-1"` (their own value is kept in `data-tr-tab` and restored when their row becomes the tab stop).
+	 */
+	function rove() {
+		for (const el of root.querySelectorAll<HTMLElement>(`:is(.acts, .st) :is(${FOCUSABLE})`)) {
+			const own = el.closest<HTMLElement>('li[role="treeitem"]')!.dataset.id === tabbable;
+			const kept = el.getAttribute('data-tr-tab');
+			if (own) {
+				if (kept === null) continue;
+				if (kept) el.setAttribute('tabindex', kept); else el.removeAttribute('tabindex');
+				el.removeAttribute('data-tr-tab');
+			} else if (kept === null) {
+				el.setAttribute('data-tr-tab', el.getAttribute('tabindex') ?? '');
+				el.setAttribute('tabindex', '-1');
+			}
+		}
+	}
+	$effect(() => {
+		if (!nodeStatus && !nodeActions) return;
+		void tabbable;
+		void shown;
+		rove();
+		// the snippets may render controls later (a menu trigger, a tooltip)
+		const mo = new MutationObserver(rove);
+		mo.observe(root, { childList: true, subtree: true });
+		return () => mo.disconnect();
+	});
 
 	// ---------- node menu
 	let ctx = $state<{ x: number; y: number; items: MenuEntry[]; opener: HTMLElement } | null>(null);
@@ -259,7 +330,7 @@
 	function openMenu(n: TreeNode, x: number, y: number, opener: HTMLElement) {
 		const items = nodeMenu?.(n) ?? [];
 		if (!items.length) return false; // nothing to offer: keep the browser's own menu
-		if (!selSet.has(n.id)) pick(n);
+		if (selects && !selSet.has(n.id)) pick(n);
 		ctx = { x, y, items, opener };
 		return true;
 	}
@@ -269,7 +340,7 @@
 		if (refocus) o?.focus();
 	}
 	function onContext(e: MouseEvent, n: TreeNode) {
-		if (!nodeMenu || (e.target as Element).closest('.acts')) return;
+		if (!nodeMenu || (e.target as Element).closest('.acts, .st')) return;
 		if (openMenu(n, e.clientX, e.clientY, e.currentTarget as HTMLElement)) e.preventDefault();
 	}
 
@@ -312,7 +383,7 @@
 		return dragPayload ? dragPayload(nodes) : { type: 'truss/tree-nodes', items: nodes, label: nodes.length === 1 ? nodes[0].label : L.items(nodes.length) };
 	};
 	function pointerDown(e: PointerEvent, n: TreeNode) {
-		if (!draggable || n.disabled || (e.target as Element).closest('.acts, .tw, .ck')) return;
+		if (!draggable || n.disabled || (e.target as Element).closest('.acts, .st, .tw, .ck')) return;
 		endDrag();
 		let ids: string[] = [];
 		stop = startPayloadDrag(e, {
@@ -390,7 +461,7 @@
 		const go = (j: number) => {
 			const t = rows[Math.max(0, Math.min(rows.length - 1, j))];
 			focusRow(t.node.id);
-			if (multiple && e.shiftKey && !t.node.disabled) {
+			if (multiple && selects && e.shiftKey && !t.node.disabled) {
 				anchor ??= n.id;
 				selectedIds = rangeIds(anchor, t.node.id);
 				selected = t.node.id;
@@ -415,7 +486,7 @@
 			if (cut.length) pasteOn(n, pos); else pasteExternal(n, pos);
 		}
 		else if (draggable && e.key === 'Escape' && cut.length) { clearCut(); cut = []; announce(L.cutCancelled); }
-		else if (multiple && mod && !e.shiftKey && e.key.toLowerCase() === 'a') selectAll();
+		else if (multiple && selects && mod && !e.shiftKey && e.key.toLowerCase() === 'a') selectAll();
 		else if (e.key === 'ArrowDown') go(i + 1);
 		else if (e.key === 'ArrowUp') go(i - 1);
 		else if (e.key === 'PageDown') go(i + page);
@@ -428,11 +499,12 @@
 		} else if (e.key === 'ArrowLeft') {
 			if (openSet.has(n.id)) collapse(n);
 			else if (r.parent) focusRow(r.parent.id);
-		} else if (e.key === 'Enter') activate(n);
-		else if (e.key === ' ') {
+		} else if (e.key === 'Enter') {
+			if (selects || onactivate) activate(n);
+			else rowClick(n, {});
+		} else if (e.key === ' ') {
 			if (checkable) toggleCheck(n);
-			else if (multiple) pick(n, { mod: true });
-			else pick(n);
+			else if (selects) pick(n, multiple ? { mod: true } : {});
 		}
 		else return;
 		e.preventDefault();
@@ -448,7 +520,7 @@
 		...Object.fromEntries(shown.map((r, k) => [` .tree > li:nth-child(${k + 1})`, { 'padding-inline-start': `${r.depth * 18 + 4}px` }]))
 	}}
 />
-<div class="wrap" data-sv={uid} {@attach cssvars(() => ({ '--tr-tree-row-h': rowHeight != null ? `${rowHeight}px` : undefined }))}>
+<div class="wrap" data-sv={uid} data-actions={actionsVisibility === 'always' ? 'always' : undefined} {@attach cssvars(() => ({ '--tr-tree-row-h': rowHeight != null ? `${rowHeight}px` : undefined }))}>
 	<span class="probe" bind:this={probe} aria-hidden="true"></span>
 	<div
 		class="scroll" data-scroll={heightCss ? '' : undefined} {@attach cssvars(() => ({ 'height': heightCss }))} bind:this={scroller} bind:clientHeight={viewH}
@@ -472,8 +544,8 @@
 					data-cut={cut.includes(n.id) || (drag?.ids.includes(n.id) ?? false) || undefined}
 					data-drop={over?.id === n.id ? over.pos : undefined}
 				 {@attach cssvars(() => ({ 'padding-inline-start': `${r.depth * 18 + 4}px` }))}
-					onkeydown={(e) => onKey(e, i)} onfocus={() => (focusId = n.id)}
-					onclick={(e) => { focusId = n.id; pick(n, { shift: e.shiftKey, mod: e.ctrlKey || e.metaKey }); }}
+					onkeydown={(e) => onKey(e, i)} onfocusin={() => (focusId = n.id)}
+					onclick={(e) => { focusId = n.id; rowClick(n, { shift: e.shiftKey, mod: e.ctrlKey || e.metaKey }); }}
 					ondblclick={() => { if (expandable(n)) toggle(n); activate(n); }}
 					oncontextmenu={(e) => onContext(e, n)}
 					onpointerdown={(e) => pointerDown(e, n)}
@@ -489,8 +561,12 @@
 						</span>
 					{/if}
 					{#if n.icon}<Icon name={n.icon} />{:else if expandable(n) || kids(n)}<Icon name="folder" />{:else}<Icon name="file" />{/if}
-					<span class="lbl">{n.label}{#if n.description}<span class="desc" id={descId(n)} aria-hidden="true">{n.description}</span>{/if}</span>
+					<span class="lbl" {@attach cutTip(n)}>{n.label}{#if n.description}<span class="desc" id={descId(n)} aria-hidden="true">{n.description}</span>{/if}</span>
 					{#if n.badge != null}<Badge dot={false}>{n.badge}</Badge>{/if}
+					{#if nodeStatus}
+						<!-- svelte-ignore a11y_no_static_element_interactions -->
+						<span class="st" onclick={(e) => e.stopPropagation()} ondblclick={(e) => e.stopPropagation()} onpointerdown={(e) => e.stopPropagation()}>{@render nodeStatus(n)}</span>
+					{/if}
 					{#if nodeActions && !n.disabled}
 						<!-- svelte-ignore a11y_no_static_element_interactions -->
 						<span class="acts" onclick={(e) => e.stopPropagation()} ondblclick={(e) => e.stopPropagation()} onpointerdown={(e) => e.stopPropagation()}>{@render nodeActions(n)}</span>
@@ -535,8 +611,12 @@
 	/* hidden actions are also unfocusable, so Tab only enters the actions of the focused / hovered row */
 	.desc { margin-inline-start: 8px; color: var(--tr-on-surface-variant); font-size: var(--tr-text-sm); }
 	li > :global(.tr-badge) { flex: none; }
-	.acts { display: inline-flex; flex: none; align-items: center; gap: 2px; visibility: hidden; }
-	li:hover .acts, li:focus-within .acts { visibility: visible; }
+	/* hidden actions take no clicks either (pointer-events too, in case a child sets its own visibility) */
+	.acts, .st { display: inline-flex; flex: none; align-items: center; gap: 2px; }
+	.acts { visibility: hidden; pointer-events: none; }
+	li:hover .acts, li:focus-within .acts, [data-actions='always'] .acts { visibility: visible; pointer-events: auto; }
+	/* no hover to reveal them (a phone, a tablet, a touch screen): always shown */
+	@media (hover: none), (any-pointer: coarse) { .acts { visibility: visible; pointer-events: auto; } }
 	.sr { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 	.ctxpt { position: fixed; width: 0; height: 0; pointer-events: none; }
 </style>
