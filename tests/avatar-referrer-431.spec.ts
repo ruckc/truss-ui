@@ -121,6 +121,17 @@ test.describe('Avatar referrerpolicy and crossorigin (#431)', () => {
 });
 
 test.describe('Avatar review follow-ups (#431)', () => {
+	test('mounted on the client with no-referrer from the start: the request carries no Referer and the picture loads', async ({ h }) => {
+		const seen = await pickyHost(h.page);
+		await h.mount('Avatar', { name: 'Jane Doe' }, { props: { src: picky(), referrerpolicy: 'no-referrer' } });
+		const img = h.stage.locator('img');
+		await expect(img).toHaveAttribute('referrerpolicy', 'no-referrer');
+		await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth)).toBe(1);
+		await expect(h.stage.locator('.ini')).toHaveCount(0);
+		expect(seen.length).toBeGreaterThan(0);
+		expect(seen.every((r) => r === undefined)).toBe(true);
+	});
+
 	test('a loaded picture whose src changes (a rotating pre-signed URL) keeps its img: no flash of the bare background', async ({ h }) => {
 		await pickyHost(h.page);
 		await h.mount('Avatar', { name: 'Jane Doe' }, { props: { src: picky(), referrerpolicy: 'no-referrer' }, bind: ['src'] });

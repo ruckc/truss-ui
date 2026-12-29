@@ -1,4 +1,4 @@
-import { test as base, expect, type Browser, type Locator, type Page } from '@playwright/test';
+import { test as base, expect, type Browser, type BrowserContextOptions, type Locator, type Page } from '@playwright/test';
 import axeCore, { type AxeResults, type ElementContext, type RunOptions } from 'axe-core';
 import { CoverageReport } from 'monocart-coverage-reports';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -203,8 +203,8 @@ export async function v8Coverage(page: Page): Promise<() => Promise<CoverageEntr
  * TRUSS_SCHEME, the same collected console and page errors, the same coverage recording (Profiler only, see v8Coverage) and the
  * test themes.
  */
-async function open(browser: Browser, origin = BASE): Promise<Shared> {
-	const ctx = await browser.newContext({ baseURL: origin, viewport: VIEWPORT, ...(TRUSS_SCHEME ? { colorScheme: TRUSS_SCHEME } : {}) });
+async function open(browser: Browser, origin = BASE, context: BrowserContextOptions = {}): Promise<Shared> {
+	const ctx = await browser.newContext({ baseURL: origin, viewport: VIEWPORT, ...(TRUSS_SCHEME ? { colorScheme: TRUSS_SCHEME } : {}), ...context });
 	const page = await ctx.newPage();
 	const errors: string[] = [];
 	const warnings: string[] = [];
@@ -305,11 +305,12 @@ export async function expectNoAxeViolations(h: Harness, opts: AxeOptions = {}) {
  * A brand-new page (Monaco not loaded yet, no earlier state) for tests that must see a first load: the worker's shared page has run
  * whatever tests the shard scheduled on it before, so "nothing loaded yet" holds there only by luck of the order. Its coverage is
  * kept like every other page's.
+ * `context` adds browser-context options (e.g. `{ hasTouch: true }` for `page.touchscreen.tap`).
  */
-export async function withFreshPage(browser: Browser, origin: string, run: (h: Harness) => Promise<void>) {
+export async function withFreshPage(browser: Browser, origin: string, run: (h: Harness) => Promise<void>, context: BrowserContextOptions = {}) {
 	// set up like the shared page, coverage included (Profiler only: page.coverage keeps the debugger on for the page's whole
 	// life, which made Monaco's first load on a fresh page several times slower, past the test timeout on a busy runner)
-	const fresh = await open(browser, origin);
+	const fresh = await open(browser, origin, context);
 	try {
 		await run(new Harness(fresh));
 		// the clean console every harness test asserts

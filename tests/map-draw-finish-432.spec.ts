@@ -1,4 +1,4 @@
-import { test, expect, type Harness } from './fixtures';
+import { test, expect, withFreshPage, originOf, type Harness } from './fixtures';
 import { MAP } from './map-helpers';
 
 /**
@@ -178,6 +178,25 @@ test.describe('#432 selectDrawn', () => {
 });
 
 test.describe('#432 review follow-ups', () => {
+	test("a touch tap finishing a Point draw (knoxmap's flow): the selection sticks, as with a mouse click", async ({ h, browser }) => {
+		await withFreshPage(browser, originOf(h), async (t) => {
+			await mount(t, { drawMode: 'Point', interactive: true });
+			const p = await pixelOf(t, 4, 2);
+			await t.page.touchscreen.tap(p.x, p.y);
+			await t.settle(750); // well past the singleclick
+			expect((await t.events('drawend')).map((e) => e.args[0])).toEqual(['gc']);
+			expect(await t.val('drawMode')).toBe(null);
+			expect(await selection(t)).toBe('new1');
+			expect(await t.events('select')).toEqual([]);
+			// the next tap is a selection tap again
+			const q = await pixelOf(t, -8, -4);
+			await t.page.touchscreen.tap(q.x, q.y);
+			await t.settle(450);
+			expect((await t.events('select')).map((e) => e.args[0])).toEqual([null]);
+			expect(await selection(t)).toBe(undefined);
+		}, { hasTouch: true });
+	});
+
 	test("selectDrawn with the app's own api.select in a microtask (knoxmap's flow): selected once, onselect not called a second time", async ({ h }) => {
 		await mount(h, { drawMode: 'Point', props: { selectDrawn: true } });
 		await clickAt(h, 4, 2);
