@@ -1,3 +1,15 @@
+## [1.90.0](https://github.com/ruckc/truss-ui/compare/v1.89.0...v1.90.0) (2026-12-29)
+
+### Features
+
+* **gallery:** thumbnail item actions, lightboxActions and id keys ([#433](https://github.com/ruckc/truss-ui/issues/433)) ([a7c652a](https://github.com/ruckc/truss-ui/commit/a7c652a51760e17838c923465ca30864479c215b))
+* **lightbox:** per-picture actions in the bar, and a list that shrinks while open ([#433](https://github.com/ruckc/truss-ui/issues/433)) ([b4f7d7c](https://github.com/ruckc/truss-ui/commit/b4f7d7c7c7d4e7eaaaf48d69bb7f4d08b5fee086))
+
+### Bug Fixes
+
+* **gallery:** focus after a thumbnail delete, safe id keys, old DOM and touch targets ([#433](https://github.com/ruckc/truss-ui/issues/433)) ([f916427](https://github.com/ruckc/truss-ui/commit/f916427bc656591ce07d9eef5544887f1ec03e23))
+* **lightbox:** page from plain action buttons, report and keep the clamp on close, survive unmount ([#433](https://github.com/ruckc/truss-ui/issues/433)) ([2d77194](https://github.com/ruckc/truss-ui/commit/2d77194b2358cd61c3b014661ff281a04db4ceb0))
+
 ## [1.89.0](https://github.com/ruckc/truss-ui/compare/v1.88.0...v1.89.0) (2026-12-29)
 
 ### Features
