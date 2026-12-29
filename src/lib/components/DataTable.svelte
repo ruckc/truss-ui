@@ -382,8 +382,8 @@
 		/**
 		 * `'auto'` (default): the table is exactly as wide as its columns (`Column.width`, default 160), which can leave blank space on the right of a wider container.
 		 * `'fill'`: the table is at least as wide as its container (measured with a ResizeObserver) and the leftover space is shared out. With a theme's `--tr-table-inset` that is the width inside the inset, so the table fills without scrolling sideways. Which columns take it:
-		 * the columns with `Column.flex`, in proportion to `flex`; if none has `flex`, every column in proportion to its width. A column you resized (a key in `widths`, also a restored `persist` or seeded one) is pinned
-		 * to that width and no longer takes leftover (if every column is pinned, the last one does); `minWidth` / `maxWidth` are respected. Resizing a column gives to or takes from the flexible columns. When the columns are wider
+		 * the columns with `Column.flex`, in proportion to `flex`; if none has `flex`, every column in proportion to its width. A column you resized (a key in `widths`, also a restored `persist` or seeded one) keeps
+		 * that width and no longer takes leftover (if every column was resized, the last one takes it); a `Column.pinned` column takes none unless it has `flex`; `minWidth` / `maxWidth` are respected. Resizing a column gives to or takes from the flexible columns. When the columns are wider
 		 * than the container the table scrolls horizontally as usual. Until measured (SSR) the table is `min-width: 100%`, so it already fills.
 		 */
 		width?: 'auto' | 'fill';
@@ -540,10 +540,16 @@
 	} else hiddenColumns = [];
 	const hidden = $derived(hiddenColumns ?? []);
 	let menuOpen = $state(false);
-	/** The visible columns; never empty while there are columns (the last visible one cannot be hidden). */
+	const isPinned = (c: Column<T>) => c.pinned === 'start' || c.pinned === 'end';
+	/**
+	 * The visible columns in display order; never empty while there are columns (the last visible one cannot be hidden). With `Column.pinned`
+	 * (#436): the start-pinned columns first, then the others, then the end-pinned ones, each group in declaration order.
+	 */
 	const cols = $derived.by(() => {
 		const shown = columns.filter((c) => !hidden.includes(c.key));
-		return shown.length || !columns.length ? shown : [columns[0]];
+		const vis = shown.length || !columns.length ? shown : [columns[0]];
+		if (!vis.some(isPinned)) return vis;
+		return [...vis.filter((c) => c.pinned === 'start'), ...vis.filter((c) => !isPinned(c)), ...vis.filter((c) => c.pinned === 'end')];
 	});
 	let avail = $state(0);
 	// clientWidth includes the scroller's side padding (a theme's --tr-table-inset), which the columns cannot use. Re-read it when the
@@ -564,11 +570,11 @@
 		if (width !== 'fill' || !avail || !cols.length) return out;
 		let left = avail - padX - (selectable ? 40 : 0) - cols.reduce((a, c) => a + out[c.key], 0);
 		if (left <= 0) return out;
-		const free = cols.filter((c) => widths[c.key] === undefined);
+		const free = cols.filter((c) => widths[c.key] === undefined && (!isPinned(c) || (c.flex ?? 0) > 0)); // a pinned column keeps its width unless it has flex
 		const flexy = free.filter((c) => (c.flex ?? 0) > 0);
 		let pool = flexy.length ? flexy : free;
 		const weight = (c: Column<T>) => (flexy.length ? c.flex! : out[c.key]);
-		if (!pool.length) pool = [cols[cols.length - 1]];
+		if (!pool.length) pool = [cols.findLast((c) => !isPinned(c)) ?? cols[cols.length - 1]];
 		while (left >= 1 && pool.length) {
 			const sum = pool.reduce((a, c) => a + weight(c), 0);
 			const next: Column<T>[] = [];
@@ -592,6 +598,55 @@
 	const ew = (c: Column<T>) => eff[c.key] ?? w(c);
 	const colWidths = $derived([...(selectable ? [40] : []), ...cols.map((c) => ew(c))]);
 	const tableW = $derived(cols.reduce((a, c) => a + ew(c), selectable ? 40 : 0));
+	// ---------- pinned columns (#436): position: sticky cells, offset by the widths of the pinned columns before them on their side
+	const pinStart = $derived(cols.some((c) => c.pinned === 'start'));
+	const pinned = $derived(cols.some(isPinned));
+	/** The sticky offset in px of each pinned column: the start side counts from the checkbox column (which sticks first), the end side from the end. */
+	const pinOff = $derived.by(() => {
+		const out: Record<string, number> = {};
+		let s = selectable ? 40 : 0, e = 0;
+		for (const c of cols) if (c.pinned === 'start') { out[c.key] = s; s += ew(c); }
+		for (const c of [...cols].reverse()) if (c.pinned === 'end') { out[c.key] = e; e += ew(c); }
+		return out;
+	});
+	/** The column at the inner edge of each pinned group (the last start-pinned, the first end-pinned): it casts the shadow. */
+	const pinEdge = $derived({ start: cols.findLast((c) => c.pinned === 'start')?.key, end: cols.find((c) => c.pinned === 'end')?.key });
+	const edgeOf = (c: Column<T>) => (c.key === pinEdge.start ? 'start' : c.key === pinEdge.end ? 'end' : undefined);
+	/** Sets a pinned cell's offset (`--pin`) through the CSSOM (CSP-safe); nothing for the other cells. */
+	const pinAt = (c: Column<T>) => (isPinned(c) ? cssvars(() => ({ '--pin': `${pinOff[c.key]}px` })) : undefined);
+	/** Rows are scrolled under the start (end) group, so its edge shadow shows. Read from the scroll position; nothing is written to the layout. */
+	let underStart = $state(false), underEnd = $state(false);
+	function readX(el: HTMLElement) {
+		if (!pinned) { underStart = underEnd = false; return; }
+		const x = Math.abs(el.scrollLeft); // negative in a right-to-left scroller
+		underStart = x >= 1;
+		underEnd = el.scrollWidth - el.clientWidth - x >= 1;
+	}
+	// the columns or the scroller changed width, or columns were pinned or unpinned: the end group may now cover rows, or no longer
+	$effect(() => {
+		void tableW; void avail; void pinned;
+		untrack(() => tick().then(() => wrap && readX(wrap)));
+	});
+	/**
+	 * A focused cell under a pinned column (keyboard navigation, an editor opening): scroll the rows so it shows between the pinned groups
+	 * of its row. Pinned cells, and every cell of a table without pinned columns, are left alone.
+	 */
+	function unpin(td: HTMLElement | null | undefined) {
+		if (!pinned || !wrap || !td || td.dataset.pin) return;
+		const rtl = getComputedStyle(wrap).direction === 'rtl';
+		const r = td.getBoundingClientRect();
+		let lo = wrap.getBoundingClientRect().left + wrap.clientLeft, hi = lo + wrap.clientWidth, before = true;
+		for (const p of td.parentElement!.children) {
+			if (p === td) { before = false; continue; }
+			if (!(p as HTMLElement).dataset.pin) continue;
+			const pr = p.getBoundingClientRect();
+			// the start group is on the left of a left-to-right table, on the right of a right-to-left one
+			if (before !== rtl) lo = Math.max(lo, pr.right);
+			else hi = Math.min(hi, pr.left);
+		}
+		const dx = r.left < lo ? r.left - lo : r.right > hi ? Math.min(r.right - hi, r.left - lo) : 0;
+		if (dx) wrap.scrollLeft += dx;
+	}
 	function toggleCol(key: string) {
 		const was = hidden.includes(key);
 		choice.set(key, !was);
@@ -895,6 +950,7 @@
 	function onScroll(e: Event) {
 		const el = e.currentTarget as HTMLElement;
 		scrollTop = el.scrollTop;
+		if (pinned) readX(el);
 		maybeLoad(el);
 	}
 	// Fill the viewport when the first batch is shorter than the container
@@ -1020,7 +1076,9 @@
 		if (i < 0 || i >= list.length || !wrap) return;
 		await reveal(i);
 		const tr = wrap.querySelector<HTMLElement>(`tr[data-index="${i}"]`);
-		(ci < 0 ? tr : tr?.querySelector<HTMLElement>(`td[data-ci="${ci}"]`))?.focus();
+		const el = ci < 0 ? tr : tr?.querySelector<HTMLElement>(`td[data-ci="${ci}"]`);
+		el?.focus();
+		if (ci >= 0) unpin(el);
 	}
 
 	// ---------- scroll a row into view (an app-set `selected`, or `scrollToRow`)
@@ -1109,6 +1167,7 @@
 		await tick();
 		const ed = wrap?.querySelector<HTMLElement>('td[data-editing] input, td[data-editing] [role="combobox"], td[data-editing] select, td[data-editing] textarea, td[data-editing] button');
 		ed?.focus();
+		unpin(ed?.closest<HTMLElement>('td'));
 		if (ed instanceof HTMLInputElement) ed.select();
 	}
 	/** Close the editor; `save` reports `oncommit` when the value changed. Returns the cell that was being edited. */
@@ -1459,7 +1518,7 @@
 
 <svelte:window onpointerdown={(e) => edit && !(e.target as Element).closest('td[data-editing]') && finishEdit(true)} />
 
-<SsrStyle uid={editId} rules={{ '': { '--rh': rowHeight != null ? `${rowHeight}px` : undefined, 'max-height': cap.root }, ' .tr-table-wrap': { 'max-height': cap.wrap, '--hh': `${headRowH}px` }, ' table': { width: `${tableW}px`, 'min-width': width === 'fill' ? '100%' : undefined }, ...Object.fromEntries(colWidths.map((w, i) => [` col:nth-child(${i + 1})`, { width: `${w}px` }])) }} />
+<SsrStyle uid={editId} rules={{ '': { '--rh': rowHeight != null ? `${rowHeight}px` : undefined, 'max-height': cap.root }, ' .tr-table-wrap': { 'max-height': cap.wrap, '--hh': `${headRowH}px` }, ' table': { width: `${tableW}px`, 'min-width': width === 'fill' ? '100%' : undefined }, ...Object.fromEntries(colWidths.map((w, i) => [` col:nth-child(${i + 1})`, { width: `${w}px` }])), ...Object.fromEntries(cols.flatMap((c, i) => (isPinned(c) ? [[` > .tr-table-wrap > table > * > tr > [data-pin]:nth-child(${i + (selectable ? 2 : 1)})`, { '--pin': `${pinOff[c.key]}px` }]] : []))) }} />
 <div class={['tr-table', cls]} {...rest} data-sv={editId} data-fill={height === 'fill' || undefined} data-viewport={toViewport || undefined} {@attach toViewport && fitViewport} {@attach cssvars(() => ({ '--rh': rowHeight != null ? `${rowHeight}px` : undefined, 'max-height': cap.root, '--vt': viewTop == null ? undefined : `${viewTop}px` }))}>
 <span class="probe" bind:this={probe} aria-hidden="true"></span>
 {#if showBar}
@@ -1504,7 +1563,7 @@
 	</div>
 {/if}
 
-<div class="tr-table-wrap" {@attach scrollFocus(() => ({ label: caption }))} {@attach cssvars(() => ({ 'max-height': cap.wrap, '--hh': `${headRowH}px` }))} bind:this={wrap} bind:clientHeight={viewH} bind:clientWidth={avail} bind:contentRect={box} onscroll={onScroll} data-virtual={virtual} data-resizing={resizing || undefined} data-paged={pagination || undefined}>
+<div class="tr-table-wrap" {@attach scrollFocus(() => ({ label: caption }))} {@attach cssvars(() => ({ 'max-height': cap.wrap, '--hh': `${headRowH}px` }))} bind:this={wrap} bind:clientHeight={viewH} bind:clientWidth={avail} bind:contentRect={box} onscroll={onScroll} data-virtual={virtual} data-resizing={resizing || undefined} data-paged={pagination || undefined} data-pinned={pinned || undefined} data-under-start={underStart || undefined} data-under-end={underEnd || undefined}>
 	<table {@attach cssvars(() => ({ width: `${tableW}px`, 'min-width': width === 'fill' ? '100%' : undefined }))} data-fill={width === 'fill' || undefined} role={treegrid ? 'treegrid' : 'grid'} aria-rowcount={virtual ? list.length + 1 : undefined} aria-busy={loading || stale || undefined} aria-describedby={editing ? `${editId}-hint` : undefined} data-stale={stale || undefined}>
 		<caption class="tr-visually-hidden">{caption}</caption>
 		<colgroup>
@@ -1514,13 +1573,16 @@
 		<thead bind:clientHeight={headH}>
 			<tr bind:clientHeight={headRowH}>
 				{#if selectable}
-					<th scope="col" class="chk"><Checkbox checked={allOn} indeterminate={!allOn && someOn} aria-label={pagination ? L.selectAllPage : L.selectAll} onchange={(e) => toggleAll((e.currentTarget as HTMLInputElement).checked)} /></th>
+					<th scope="col" class="chk" data-pin={pinStart ? 'start' : undefined}><Checkbox checked={allOn} indeterminate={!allOn && someOn} aria-label={pagination ? L.selectAllPage : L.selectAll} onchange={(e) => toggleAll((e.currentTarget as HTMLInputElement).checked)} /></th>
 				{/if}
 				{#each cols as c, i (c.key)}
 					<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 					<th
 						scope="col"
 						data-align={alignOf(c)}
+						data-pin={c.pinned}
+						data-pin-edge={edgeOf(c)}
+						{@attach pinAt(c)}
 						data-sortable={c.sortable}
 						data-menu={hasHeadMenu(c)}
 						oncontextmenu={(e) => onHeadContext(e, c)}
@@ -1566,9 +1628,9 @@
 			</tr>
 			{#if rowFilters}
 				<tr class="filters">
-					{#if selectable}<th class="chk"></th>{/if}
+					{#if selectable}<th class="chk" data-pin={pinStart ? 'start' : undefined}></th>{/if}
 					{#each cols as c (c.key)}
-						<th>
+						<th data-pin={c.pinned} data-pin-edge={edgeOf(c)} {@attach pinAt(c)}>
 							{#if c.filter === 'text'}
 								{@render textCtl(c)}
 							{:else if c.filter === 'number'}
@@ -1634,13 +1696,13 @@
 					onpointerdown={(e) => rowPointerDown(e, f)}
 				>
 					{#if selectable}
-						<td class="chk" onclick={(e) => e.stopPropagation()}><Checkbox checked={checked.includes(id)} aria-label={L.selectRow} onchange={() => toggleRow(id)} /></td>
+						<td class="chk" data-pin={pinStart ? 'start' : undefined} onclick={(e) => e.stopPropagation()}><Checkbox checked={checked.includes(id)} aria-label={L.selectRow} onchange={() => toggleRow(id)} /></td>
 					{/if}
 					{#each cols as c, ci (c.key)}
 						{const editingHere = $derived(edit?.id === id && edit.ci === ci)}
 						{const spanned = $derived(c.key === spanKey)}
 						{const spanFirst = $derived(spanned && (index === 0 || list[index - 1].gk !== f.gk || k === 0))}
-						<td data-align={alignOf(c)} data-type={c.type} data-ci={ci} data-editing={editingHere || undefined} tabindex={editing ? -1 : undefined} data-gspan={spanned ? (spanFirst ? 'first' : 'rest') : undefined} data-gend={(spanned && list[index + 1]?.gk !== f.gk) || undefined}>
+						<td data-align={alignOf(c)} data-type={c.type} data-ci={ci} data-pin={c.pinned} data-pin-edge={edgeOf(c)} {@attach pinAt(c)} data-editing={editingHere || undefined} tabindex={editing ? -1 : undefined} data-gspan={spanned ? (spanFirst ? 'first' : 'rest') : undefined} data-gend={(spanned && list[index + 1]?.gk !== f.gk) || undefined}>
 							<div class="cell" title={cell || c.cell || editingHere ? undefined : titleValue(f.row, c)} {@attach cssvars(() => ({ 'padding-inline-start': ci === 0 && getChildren ? `${f.depth * 20}px` : undefined }))}>
 								{#if ci === 0 && f.detailable}
 									<button type="button" class="twisty" aria-label={openDetail.has(id) ? L.hideDetails : L.showDetails} onclick={(e) => { e.stopPropagation(); toggleDetail(id); }}>
@@ -1898,6 +1960,34 @@
 	tbody tr:not(.group, .detail, .more, .spacer):is(:hover, [data-highlighted], [data-active='true'], [data-checked], [data-drop='inside']) > td:first-child { border-start-start-radius: var(--tr-row-radius, 0); border-end-start-radius: var(--tr-row-radius, 0); }
 	tbody tr:not(.group, .detail, .more, .spacer):is(:hover, [data-highlighted], [data-active='true'], [data-checked], [data-drop='inside']) > td:last-child { border-start-end-radius: var(--tr-row-radius, 0); border-end-end-radius: var(--tr-row-radius, 0); }
 	tbody tr[data-active='true'] td:first-child { box-shadow: var(--tr-row-selected-edge, inset 3px 0 0 var(--tr-primary)); }
+
+	/*
+	 * Pinned columns (#436): sticky cells at --pin from their edge (set per cell through the CSSOM, or by the server's first-paint rule). Body
+	 * cells sit above the scrolling cells, header cells above both (the header row itself is z-index 2). A body cell paints its row state over
+	 * the surface, so it stays opaque in every state. The shadow on a group's inner edge shows only while rows are scrolled under the group.
+	 * A sticky cell paints over its row's outline (the keyboard ring, the drop target), so a pinned cell paints its part of the ring itself, as
+	 * background layers above its row state. Its box-shadow joins the cell's own focus ring and the edge shadow; the first cell of the selected
+	 * row keeps the selected edge (--tr-row-selected-edge, which a theme may set to none, so it is never put in a list).
+	 */
+	.tr-table-wrap [data-pin] { position: sticky; z-index: 1; }
+	.tr-table-wrap thead th[data-pin] { z-index: 3; box-shadow: var(--pin-edge, 0 0 #0000); }
+	/* sticky offsets count from the scroller's padding edge: a theme's --tr-table-inset is taken off, so no scrolled cell shows in the gutter beside a group */
+	[data-pin='start'] { inset-inline-start: calc(var(--pin, 0px) - var(--tr-table-inset, 0px)); }
+	[data-pin='end'] { inset-inline-end: calc(var(--pin, 0px) - var(--tr-table-inset, 0px)); }
+	.tr-table-wrap tbody tr > td[data-pin] { background: var(--pin-ring, linear-gradient(#0000, #0000)), linear-gradient(var(--rbg), var(--rbg)), var(--tr-surface); }
+	.tr-table-wrap tbody tr:not([data-active='true']) > td[data-pin], .tr-table-wrap tbody tr > td[data-pin]:not(:first-child) { box-shadow: var(--pin-cell, 0 0 #0000), var(--pin-edge, 0 0 #0000); }
+	.tr-table-wrap[data-pinned] { --pin-x: 5px; --pin-s: left; --pin-e: right; --pin-shade: rgb(var(--tr-shadow-color) / 0.28); }
+	.tr-table-wrap[data-pinned]:dir(rtl) { --pin-x: -5px; --pin-s: right; --pin-e: left; }
+	.tr-table-wrap[data-under-start] [data-pin-edge='start'] { --pin-edge: var(--pin-x) 0 6px -5px var(--pin-shade); }
+	.tr-table-wrap[data-under-end] [data-pin-edge='end'] { --pin-edge: calc(-1 * var(--pin-x)) 0 6px -5px var(--pin-shade); }
+	tbody td[data-pin]:focus-visible { --pin-cell: inset 0 0 0 2px var(--tr-primary); }
+	tbody tr:is(:focus-visible, [data-drop='inside']) > td[data-pin] { --pin-ring: linear-gradient(var(--tr-primary), var(--tr-primary)) top / 100% 2px no-repeat, linear-gradient(var(--tr-primary), var(--tr-primary)) bottom / 100% 2px no-repeat; }
+	tbody tr:is(:focus-visible, [data-drop='inside']) > td[data-pin]:first-child { --pin-ring: linear-gradient(var(--tr-primary), var(--tr-primary)) top / 100% 2px no-repeat, linear-gradient(var(--tr-primary), var(--tr-primary)) bottom / 100% 2px no-repeat, linear-gradient(var(--tr-primary), var(--tr-primary)) var(--pin-s) / 2px 100% no-repeat; }
+	tbody tr:is(:focus-visible, [data-drop='inside']) > td[data-pin]:last-child { --pin-ring: linear-gradient(var(--tr-primary), var(--tr-primary)) top / 100% 2px no-repeat, linear-gradient(var(--tr-primary), var(--tr-primary)) bottom / 100% 2px no-repeat, linear-gradient(var(--tr-primary), var(--tr-primary)) var(--pin-e) / 2px 100% no-repeat; }
+	/* a group header spans every column: its label stays in view at the start edge as the rows scroll sideways */
+	.tr-table-wrap[data-pinned] tbody tr.group > td { overflow: visible; }
+	.tr-table-wrap[data-pinned] tbody tr.group .cell { position: sticky; inset-inline-start: 8px; width: max-content; }
+	@media print { .tr-table-wrap [data-pin], .tr-table-wrap[data-pinned] tbody tr.group .cell { position: static; } .tr-table-wrap[data-pinned] { --pin-shade: transparent; } }
 
 	/*
 	 * The pager is the table's footer (#421: it used to float over the scroller and cover the last visible rows): joined to the scroller's
