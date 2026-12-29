@@ -15217,7 +15217,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Tri-state checkboxes. `checked` holds leaf ids."
+				"doc": "Tri-state checkboxes (the row's `aria-checked`). `checked` holds leaf ids. A parent's box leaves its disabled descendants alone and does not count them."
 			},
 			{
 				"name": "checked",
@@ -15300,7 +15300,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "When `nodeActions` show: `'hover'` (default) while the row is hovered or has focus, and always on a device without hover or with a touch screen (`(hover: none)`, `(any-pointer: coarse)`); `'always'` on every row. Hidden actions take no clicks. Either way only the focused row's actions (and `nodeStatus` controls) are in the Tab order, so the tree stays one tab stop."
+				"doc": "When `nodeActions` show: `'hover'` (default) while the row is hovered or has focus, and always on a device without hover or with a touch screen (`(hover: none)`, `(any-pointer: coarse)`; this includes a laptop with a touch screen, even while it is used with a mouse); `'always'` on every row. Hidden actions take no clicks. Either way only the focused row's actions (and `nodeStatus` controls) are in the Tab order, so the tree stays one tab stop."
 			},
 			{
 				"name": "nodeStatus",
@@ -15309,7 +15309,7 @@
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
-				"doc": "Always-visible status after the label and badge, before `nodeActions` (an \"unsaved\" dot, a warning icon). Not focusable unless you put a control there; a click on it does not reach the row."
+				"doc": "Always-visible status after the label and badge, before `nodeActions` (an \"unsaved\" dot, a warning icon), also on disabled rows (it is information; unlike the actions it is not removed there). Part of the row's accessible name. Not focusable unless you put a control there; a click on it does not reach the row."
 			},
 			{
 				"name": "clickAction",

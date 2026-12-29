@@ -33,6 +33,17 @@
 		}
 		layers = next;
 	}
+	/** Every id in a subtree (a removed group takes its layers with it). */
+	const ids = (n: TreeNode): string[] => [n.id, ...(n.children ?? []).flatMap(ids)];
+	// like move: work on a copy, then hand the tree the new list; a removed layer is no longer visible either
+	function remove(layer: TreeNode) {
+		const next = $state.snapshot(layers) as TreeNode[];
+		detach(next, layer.id);
+		layers = next;
+		const gone = new Set(ids(layer));
+		visible = visible.filter((id) => !gone.has(id));
+		last = `Removed ${layer.label}`;
+	}
 	const isGroup = (n: TreeNode) => !!n.children;
 	// a group takes layers inside it; a layer only goes before or after another one, and groups stay at the top level
 	const canDrop = (sources: TreeNode[], target: TreeNode, position: 'before' | 'after' | 'inside') =>
@@ -43,6 +54,10 @@
   let layers = $state<TreeNode[]>(groupsWithTheirLayers);
   let visible = $state<string[]>(['streets', 'units']); // leaf ids: a group's box is checked, mixed or empty from them
   let editing = $state<string>(); // highlighted by you, never by a click
+  function remove(layer: TreeNode) {
+    layers = withoutNode(layers, layer.id); // a new list, as for a move
+    visible = visible.filter((id) => !idsIn(layer).includes(id)); // a removed layer (or group) is not visible any more
+  }
 <\/script>
 
 {#snippet status(layer: TreeNode)}
@@ -93,7 +108,7 @@
 					{ label: 'Zoom to', icon: 'search', onselect: () => (last = `Zoom to ${layer.label}`) },
 					{ label: 'Duplicate', icon: 'copy', onselect: () => (last = `Duplicate ${layer.label}`) },
 					{ divider: true },
-					{ label: 'Remove', icon: 'trash', danger: true, onselect: () => { detach(layers, layer.id); last = `Removed ${layer.label}`; } }
+					{ label: 'Remove', icon: 'trash', danger: true, onselect: () => remove(layer) }
 				]}
 			/>
 		{/snippet}
