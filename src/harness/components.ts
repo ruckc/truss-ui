@@ -37,6 +37,8 @@ import LargeChoiceHarness from './LargeChoiceHarness.svelte';
 import ListItemsHarness from './ListItemsHarness.svelte';
 import ScrollerHarness from './ScrollerHarness.svelte';
 import LightboxHarness from './LightboxHarness.svelte';
+import LightboxActionsHarness from './LightboxActionsHarness.svelte';
+import GalleryActionsHarness from './GalleryActionsHarness.svelte';
 import CarouselHarness from './CarouselHarness.svelte';
 import MediaPlayerHarness from './MediaPlayerHarness.svelte';
 import { pic, quadrants } from './media-fixtures';
@@ -529,6 +531,8 @@ export const builders: Record<string, Builder> = {
 	},
 	Lightbox: { component: LightboxHarness, props: (c) => clean({ labels: c.labels ? FR.Lightbox : undefined, count: c.count, captions: c.captions, open: c.open, index: c.start, loop: c.loop, zoomable: c.zoomable, ...c.rest }), settle: 40 },
 	Gallery: { component: K.Gallery, props: (c) => bind(clean({ items: Array.from({ length: c.count as number }, (_, i) => ({ src: pic(i + 1), alt: `Picture ${i + 1}`, caption: c.captions ? `Caption ${i + 1}` : undefined })), label: 'Trip photos', labels: c.labels ? FR.Gallery : undefined, lightboxLabels: c.labels ? FR.Lightbox : undefined, captions: c.captions, ratio: c.ratio, loop: c.loop, zoomable: c.zoomable, columns: opt(c.columns), ...c.rest }), 'open', false), settle: 40 },
+	LightboxActions: { component: LightboxActionsHarness, props: (c) => clean({ count: c.count as number | undefined, actions: c.actions as boolean | undefined, ...c.rest }), settle: 40 },
+	GalleryActions: { component: GalleryActionsHarness, props: (c) => clean({ count: c.count as number | undefined, ids: c.ids as boolean | undefined, ...c.rest }), settle: 40 },
 	Carousel: { component: CarouselHarness, props: (c) => clean({ labels: c.labels ? FR.Carousel : undefined, count: c.count, dots: c.dots, arrows: c.arrows, loop: c.loop, autoplay: c.autoplay, linked: c.linked, ratio: opt(c.ratio), interval: c.interval, ...c.rest }), settle: 40 },
 	ImageCropper: {
 		component: K.ImageCropper,

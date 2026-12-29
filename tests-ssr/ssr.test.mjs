@@ -1761,6 +1761,30 @@ describe('Lightbox, Gallery, Carousel, ImageCropper and MediaPlayer on the serve
 		assert.match(html, /First/);
 		assert.match(ssr(K.Gallery, { items: [{ src: gif }], label: 'Trip' }).body, /aria-label="Image 1"/);
 	});
+	const act = async (word) => (await vite.ssrLoadModule('svelte')).createRawSnippet((item, i) => ({ render: () => `<button type="button" class="act">${word} ${item().alt} at ${i()}</button>` }));
+	test('Lightbox actions render in the bar, before zoom and close, for the shown picture; none while closed (#433)', async () => {
+		const actions = await act('Delete');
+		const html = ssr(K.Lightbox, { items, open: true, index: 1, actions }).body;
+		assertSane(html, 'Lightbox actions');
+		assert.match(html, /<div class="acts[^"]*"><button type="button" class="act">Delete Two at 1<\/button>/);
+		assert.ok(html.indexOf('Delete Two') < html.indexOf('Zoom out') && html.indexOf('Zoom out') < html.indexOf('Close viewer'));
+		// an index past the end shows (and acts on) the last picture
+		assert.match(ssr(K.Lightbox, { items, open: true, index: 9, actions }).body, /Delete Two at 1/);
+		assert.doesNotMatch(ssr(K.Lightbox, { items, open: false, actions }).body, /Delete/);
+		assert.doesNotMatch(ssr(K.Lightbox, { items, open: true }).body, /class="acts/);
+	});
+	test('Gallery item actions sit beside each thumbnail button, not inside it; lightboxActions stay unrendered while closed (#433)', async () => {
+		const withIds = items.map((it, i) => ({ ...it, id: i + 1 }));
+		const html = ssr(K.Gallery, { items: withIds, label: 'Trip', itemActions: await act('Remove'), lightboxActions: await act('Delete') }).body;
+		assertSane(html, 'Gallery actions');
+		assert.equal((html.match(/<div class="ia[^"]*">/g) ?? []).length, 2);
+		assert.match(html, /<\/button>\s*(<!--[^>]*-->)*\s*<div class="ia[^"]*"><button type="button" class="act">Remove One at 0<\/button>/);
+		assert.match(html, /Remove Two at 1/);
+		// no interactive content nested in a thumbnail button
+		for (const b of html.match(/<button[^>]*class="th[\s\S]*?<\/button>/g) ?? []) assert.doesNotMatch(b.slice(1), /<button|<a /);
+		assert.doesNotMatch(html, /Delete/);
+		assert.doesNotMatch(ssr(K.Gallery, { items: withIds, label: 'Trip' }).body, /class="ia/);
+	});
 	test('Carousel renders the carousel region, numbered slides, only the first interactive, and the controls', () => {
 		const html = mk('Carousel', { count: 3, dots: true, arrows: true, loop: true, autoplay: true, linked: true, ratio: 2 });
 		assert.match(html, /aria-roledescription="carousel"/);
