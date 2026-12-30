@@ -87,8 +87,7 @@
 	// Ours, not the editor's: given a plain { original, modified }, Monaco makes a view model it never disposes, so a diff it is
 	// computing is never cancelled. Each diff waits for a round trip to the worker before sending it the models; unmounted during that
 	// wait (a slow machine) while another editor keeps the worker alive, the models were gone, the worker found none, and Monaco threw
-	// "no diff result available". Disposing our own view
-	// model cancels that diff.
+	// "no diff result available". Disposing our own view model cancels that diff.
 	let view: Monaco.editor.IDiffEditorViewModel | undefined;
 	let external = false;
 	const ready = $derived(!!editor);
