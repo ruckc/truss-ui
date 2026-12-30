@@ -4,7 +4,8 @@ import { measureBell, iconPlacement, inline, coverShare, endOver } from './butto
 // #442: on an icon-only Button the count badge sits on the icon's top inline-end corner and grows toward the inline end, so a wide
 // count ("12", "99+") no longer hides a 16px bell; it still never overhangs the button by more than 6px and stays in a 48px bar
 // (#440). The full kind × size × density × count × direction sweep, with these checks, is in button-count-440.spec.ts.
-const counts = [3, 12, 250] as const;
+// 88: a wide two-digit count, so the text-fit check also meets wide digits in a font without tabular figures
+const counts = [3, 12, 88, 250] as const;
 const dirs = ['ltr', 'rtl'] as const;
 // the reported case: a 390px phone, coarse pointer (hasTouch alone keeps the 390px layout viewport)
 const enzarb = { viewport: { width: 390, height: 800 }, hasTouch: true };

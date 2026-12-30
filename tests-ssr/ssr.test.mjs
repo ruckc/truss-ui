@@ -227,6 +227,8 @@ describe('server output shape', () => {
 		assert.match(out(250), /data-digits="3"[^>]*>99\+</);
 		assert.match(out(3), /aria-label="Notifications, 3"/);
 		assert.doesNotMatch(out(0), /data-digits|class="count/);
+		assert.doesNotMatch(out(0.5), /data-digits|class="count|, 0/); // a fraction below 1 is hidden like 0
+		assert.match(out(1.7), /data-digits="1"[^>]*>1</);
 		// the collapsed-label rule places it like an icon-only badge
 		const collapsed = ssr(builders.Button.component, builders.Button.props(first('Button', { loading: false, label: true, icon: true, collapse: 640 })));
 		assert.match(collapsed.head, /\.count \{ top: var\(--_icon-top\); inset-inline-start: var\(--_icon-start\); inset-inline-end: auto; \}/);

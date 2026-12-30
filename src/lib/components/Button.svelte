@@ -155,7 +155,8 @@
 		`@media (max-width: ${collapse - 1}px) { .tr-btn[data-collapse=${uid}][data-collapse=${uid}] { padding: 0 !important; gap: 0; } .tr-btn[data-collapse=${uid}][data-collapse=${uid}] .label { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .tr-btn[data-collapse=${uid}][data-collapse=${uid}] .count { top: var(--_icon-top); inset-inline-start: var(--_icon-start); inset-inline-end: auto; } }`
 	);
 	const nameAttrs = $derived(collapse ? { 'aria-label': labelText, title: shortcut || typeof tooltip === 'string' ? undefined : labelText } : {});
-	const countText = $derived(count !== undefined && count > 0 ? (count > 99 ? '99+' : String(Math.floor(count))) : undefined);
+	// floored first, so a fraction below 1 (0.5) is hidden like 0, as the count doc promises, instead of showing a "0" badge
+	const countText = $derived(count !== undefined && Math.floor(count) >= 1 ? (count > 99 ? '99+' : String(Math.floor(count))) : undefined);
 	/** The name the count is appended to: an explicit `aria-label`, or the collapsed label. Without one, the count is hidden text in the content. */
 	const nameBase = $derived((rest as { 'aria-label'?: string })['aria-label'] ?? (collapse ? labelText : undefined));
 	const countAttrs = $derived(countText && nameBase ? { 'aria-label': `${nameBase}, ${countText}` } : {});
