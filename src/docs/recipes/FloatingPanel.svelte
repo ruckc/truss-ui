@@ -22,7 +22,18 @@
   <FloatingPanel anchor="top-right" stack title="Layers">…</FloatingPanel>
 </div>`;
 
-	const hugCode = `<FloatingPanel anchor="top-left" minWidth="0" label="Scale">1 km</FloatingPanel>`;
+	const bareCode = `<div class="map" style="position: relative; height: 100vh">
+  <!-- just the avatar and its shadow: no background, blur or border -->
+  <FloatingPanel anchor="top-right" stack shape="pill" surface="bare" padding="none" toggle="never" label="Account and pages">
+    <MenuButton label="AL, Account: Ada Lovelace" align="end" items={account}>
+      {#snippet trigger()}<Avatar name="Ada Lovelace" />{/snippet}
+    </MenuButton>
+  </FloatingPanel>
+  <!-- offset by the bare pill's real height -->
+  <FloatingPanel anchor="top-right" stack title="Layers">…</FloatingPanel>
+</div>`;
+
+	const hugCode =`<FloatingPanel anchor="top-left" minWidth="0" label="Scale">1 km</FloatingPanel>`;
 
 	const code = `<div class="canvas" style="position: relative; height: 100vh">
   <FloatingPanel anchor="top-left" stack autohide title="Layers">…</FloatingPanel>
@@ -101,6 +112,34 @@
 	</div>
 </div>
 <pre><code>{pillCode}</code></pre>
+
+<h2>Recipe: an avatar floating with only a shadow</h2>
+<p>
+	<code>surface="bare"</code> paints no background, blur or border: only the elevation shadow is left, and it follows the surface's radius. With
+	<code>shape="pill"</code> and <code>padding="none"</code> the pill hugs a round control exactly, so an account Avatar floats over the map with a circular shadow
+	and no ring around it (the pill is the size of the MenuButton trigger, the 32px Avatar plus the trigger's 2px padding; a plain 32px Avatar gives a 32 by 32 pill).
+	The control keeps its own hover and focus ring, which are not clipped; <code>stack</code> still offsets the panels below by the pill's real height, and the tuck
+	button works as usual (here <code>toggle="never"</code>, as there is nothing to tuck away). This is not the <code>padding="none"</code> toolbar above, which keeps the surface.
+</p>
+<p>
+	It is meant for a pill around a control that draws its own surface. A card may be bare too, but its header would sit straight on the canvas, so a
+	<code>title</code> or <code>actions</code> on a bare card warns in development: name it with <code>label</code>. In forced colors (Windows High Contrast), where shadows
+	are not drawn, the bare surface gets a transparent 1px outline that the browser paints in a system colour, so the control keeps a visible boundary without moving.
+	The surface is styled from a data attribute, so a strict Content Security Policy is fine.
+</p>
+<div class="demo">
+	<div class="cell">
+		<div class="canvas">
+			<FloatingPanel anchor="top-right" stack shape="pill" surface="bare" padding="none" toggle="never" label="Account and pages">
+				<MenuButton label="AL, Account: Ada Lovelace" align="end" items={account}>
+					{#snippet trigger()}<Avatar name="Ada Lovelace" />{/snippet}
+				</MenuButton>
+			</FloatingPanel>
+			<FloatingPanel anchor="top-right" stack toggle="never" title="Layers"><Switch>Satellite</Switch><Switch>Labels</Switch></FloatingPanel>
+		</div>
+	</div>
+</div>
+<pre><code>{bareCode}</code></pre>
 
 <h2>Hugging the content</h2>
 <p>
