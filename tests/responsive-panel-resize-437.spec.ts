@@ -26,6 +26,57 @@ async function drag(h: Harness, dx: number) {
 }
 
 test.describe('ResponsivePanel resizable (#437)', () => {
+	// PW_CPU_THROTTLE=8 runs the spec on a slowed CPU (CDP), like a loaded CI runner: frames and observer callbacks fall between the key presses
+	const throttle = Number(process.env.PW_CPU_THROTTLE ?? 0);
+	test.slow(throttle > 1, "a throttled CPU runs axe and the long tests several times slower");
+	if (throttle > 1) {
+		test.beforeEach(async ({ h }) => { (await h.page.context().newCDPSession(h.page)).send('Emulation.setCPUThrottlingRate', { rate: throttle }); });
+		test.afterEach(async ({ h }) => { (await h.page.context().newCDPSession(h.page)).send('Emulation.setCPUThrottlingRate', { rate: 1 }); });
+	}
+
+	test('a late ResizeObserver report never rolls the width back past a newer key step', async ({ h }) => {
+		await wide(h);
+		// hold the panel's own resize reports (the observer that also watches the row) until the test lets them through: a loaded browser delivers them late
+		await h.page.evaluate(() => {
+			const w = window as any, Real = ResizeObserver, held: (() => void)[] = [];
+			w.__ro = { Real, held };
+			w.ResizeObserver = class {
+				r: ResizeObserver; hold = false;
+				constructor(cb: ResizeObserverCallback) {
+					this.r = new Real((entries) => {
+						const snap = entries.map((e) => ({ target: e.target, borderBoxSize: e.borderBoxSize, contentRect: e.contentRect })) as unknown as ResizeObserverEntry[];
+						if (this.hold) held.push(() => cb(snap, this as unknown as ResizeObserver));
+						else cb(snap, this as unknown as ResizeObserver);
+					});
+				}
+				observe(t: Element, o?: ResizeObserverOptions) { if ((t as HTMLElement).dataset?.testid === 'app') this.hold = true; this.r.observe(t, o); }
+				unobserve(t: Element) { this.r.unobserve(t); }
+				disconnect() { this.r.disconnect(); }
+			};
+		});
+		const frames = () => h.page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r)))));
+		const release = (all: boolean) => h.page.evaluate((a) => { const q = (window as any).__ro.held; do q.shift()?.(); while (a && q.length); }, all);
+		try {
+			await mount(h);
+			await expect(sep(h.page)).toHaveAttribute('aria-valuenow', '360');
+			await frames();
+			await release(true);
+			await sep(h.page).focus();
+			await h.page.keyboard.press('ArrowRight'); // 376: its report is held
+			await frames();
+			await h.page.keyboard.press('Shift+ArrowRight'); // 456
+			await frames();
+			await release(false); // the 376 report arrives only now
+			await frames();
+			await h.page.keyboard.press('ArrowLeft');
+			expect(await h.val('width')).toBe('440px'); // from 456, not from the stale 376
+			await release(true);
+			await frames();
+			await expect(sep(h.page)).toHaveAttribute('aria-valuenow', '440');
+		} finally {
+			await h.page.evaluate(() => { const w = window as any; w.__ro.held.length = 0; w.ResizeObserver = w.__ro.Real; delete w.__ro; });
+		}
+	});
 	test('off by default: no separator, no resizing attribute, the panel still clips', async ({ h }) => {
 		await wide(h);
 		await h.mount('ResponsivePanel', {});
@@ -55,7 +106,7 @@ test.describe('ResponsivePanel resizable (#437)', () => {
 		await h.page.keyboard.press('ArrowRight');
 		expect(await h.val('width')).toBe('376px');
 		await expect(s).toHaveAttribute('aria-valuenow', '376');
-		expect(await pw(h.page)).toBe(376);
+		await expect.poll(() => pw(h.page)).toBe(376);
 		await h.page.keyboard.press('Shift+ArrowRight');
 		expect(await h.val('width')).toBe('456px');
 		await h.page.keyboard.press('ArrowLeft');
@@ -70,12 +121,12 @@ test.describe('ResponsivePanel resizable (#437)', () => {
 		expect(await h.val('width')).toBe('200px');
 		await h.page.keyboard.press('ArrowLeft'); // clamps at the min
 		expect(await h.val('width')).toBe('200px');
-		expect(await pw(h.page)).toBe(200);
+		await expect.poll(() => pw(h.page)).toBe(200);
 		await h.page.keyboard.press('Tab'); // other keys are left alone
 		await s.focus();
 		await h.page.keyboard.press('Enter'); // back to the mount width, as given
 		expect(await h.val('width')).toBe('360px');
-		expect(await pw(h.page)).toBe(360);
+		await expect.poll(() => pw(h.page)).toBe(360);
 		expect(h.errors).toEqual([]);
 	});
 
@@ -129,7 +180,7 @@ test.describe('ResponsivePanel resizable (#437)', () => {
 		await mount(h, { minWidth: 240, maxWidth: 500 });
 		await drag(h, 100);
 		expect(await h.val('width')).toBe('460px');
-		expect(await pw(h.page)).toBe(460);
+		await expect.poll(() => pw(h.page)).toBe(460);
 		await drag(h, 300);
 		expect(await h.val('width')).toBe('500px');
 		await drag(h, -600);
@@ -154,7 +205,7 @@ test.describe('ResponsivePanel resizable (#437)', () => {
 		await sep(h.page).focus();
 		await h.page.keyboard.press('End');
 		expect(await h.val('width')).toBe('380px');
-		expect(await pw(h.page)).toBe(380);
+		await expect.poll(() => pw(h.page)).toBe(380);
 		expect(Math.round((await h.page.getByTestId('map').boundingBox())!.width)).toBe(120);
 		await h.page.keyboard.press('Enter');
 		await drag(h, 400);
@@ -164,7 +215,7 @@ test.describe('ResponsivePanel resizable (#437)', () => {
 		await expect(sep(h.page)).toHaveAttribute('aria-valuemax', '500');
 		await sep(h.page).focus();
 		await h.page.keyboard.press('End');
-		expect(await pw(h.page)).toBe(500);
+		await expect.poll(() => pw(h.page)).toBe(500);
 	});
 
 	test('the parent shrinking below the width clamps the bound and the stored width', async ({ h }) => {
@@ -200,7 +251,7 @@ test.describe('ResponsivePanel resizable (#437)', () => {
 		await mount(h, { width: undefined }, {}, ['width']);
 		expect(await h.val('width')).toBeUndefined();
 		await expect(sep(h.page)).toHaveAttribute('aria-valuenow', '360');
-		expect(await pw(h.page)).toBe(360);
+		await expect.poll(() => pw(h.page)).toBe(360);
 		await sep(h.page).focus();
 		await h.page.keyboard.press('ArrowRight');
 		expect(await h.val('width')).toBe('376px');
@@ -282,12 +333,12 @@ test.describe('ResponsivePanel resizable (#437)', () => {
 	test('bind:width both ways: a number stays a number, and a write from the app moves the edge', async ({ h }) => {
 		await wide(h);
 		await mount(h, { width: 300 });
-		expect(await pw(h.page)).toBe(300);
+		await expect.poll(() => pw(h.page)).toBe(300);
 		await sep(h.page).focus();
 		await h.page.keyboard.press('ArrowRight');
 		expect(await h.val('width')).toBe(316);
 		await h.set('width', 250);
-		expect(await pw(h.page)).toBe(250);
+		await expect.poll(() => pw(h.page)).toBe(250);
 		await expect(sep(h.page)).toHaveAttribute('aria-valuenow', '250');
 		await h.set('width', '20rem');
 		await expect(sep(h.page)).toHaveAttribute('aria-valuenow', '320');
@@ -306,7 +357,7 @@ test.describe('ResponsivePanel resizable (#437)', () => {
 		expect(await h.val('width')).toBe('160px');
 		await h.page.keyboard.press('Enter');
 		expect(await h.val('width')).toBe('50%');
-		expect(await pw(h.page)).toBe(400);
+		await expect.poll(() => pw(h.page)).toBe(400);
 	});
 
 	test('persist: written only after a resize, restored on a remount in the prop type, bad values ignored, in-range clamped, forgotten by Enter', async ({ h }) => {

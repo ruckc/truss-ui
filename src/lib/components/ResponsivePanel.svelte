@@ -191,9 +191,8 @@
 	let geo = $state<{ now: number; lo: number; hi: number; right: boolean }>();
 	/** In-flow siblings that keep their size: their widths count against the largest width, so a change to one of them re-measures the range. */
 	let fixed: Element[] = [];
-	/** The range needs measuring again (a prop, the parent or a fixed sibling changed); otherwise a re-fit only takes the panel's new width from the ResizeObserver. */
+	/** The range needs measuring again (a prop, the parent or a fixed sibling changed); otherwise a re-fit only measures the current `width`. */
 	let dirty = true;
-	let selfW: number | undefined;
 	let sheetMq: MediaQueryList | undefined;
 	/** The observers are running (resizable, mounted, in a parent element): only then is there anything to fit. */
 	let active = false;
@@ -238,7 +237,10 @@
 				put(geo.hi);
 				if (stored) save(true);
 			}
-		} else if (selfW !== undefined) geo = { ...geo, now: selfW };
+		} else {
+			// from the width as it is now, never from the observer's report: that describes an earlier layout, and a key step may have come in since (#437 flake)
+			geo = { ...geo, now: measure(w) };
+		}
 	}
 	/** The panel became a sheet: end a drag, drop the separator, and give its focus to the sheet's handle. */
 	function leaveSide() {
@@ -258,10 +260,7 @@
 		if (!resizable || !node || !parent) return;
 		active = true;
 		const ro = new ResizeObserver((entries) => {
-			for (const e of entries) {
-				if (e.target === node) selfW = e.borderBoxSize[0].inlineSize;
-				else if (e.target === parent || fixed.includes(e.target)) dirty = true;
-			}
+			for (const e of entries) if (e.target === parent || fixed.includes(e.target)) dirty = true;
 			if (!resizing) schedule();
 		});
 		const watch = () => { for (const t of [node, parent, ...parent.children]) ro.observe(t); };
