@@ -153,11 +153,19 @@ jobs:
           path: blob-report/
           retention-days: 7
           if-no-files-found: ignore
+      # The raw V8 coverage (sources and their inline maps, once per worker) zips to 50-85 MB a shard, and a long upload is what
+      # stalls on enzarb (see the env block). zstd with a long window finds the repeats across workers: about a third of the zip.
+      - name: Pack the raw coverage
+        if: always()
+        run: |
+          [ -d coverage/raw ] || exit 0
+          tar -C coverage -cf - raw | zstd -12 --long=27 -T0 -q -o coverage-raw-${{ matrix.shard }}.tar.zst
+          ls -l coverage-raw-${{ matrix.shard }}.tar.zst
       - uses: ./.github/actions/upload
         if: always()
         with:
           name: coverage-raw-${{ matrix.shard }}
-          path: coverage/raw/
+          path: coverage-raw-${{ matrix.shard }}.tar.zst
           retention-days: 7
           if-no-files-found: ignore
 
@@ -358,8 +366,17 @@ jobs:
         if: needs.test.result != 'skipped'
         with:
           pattern: coverage-raw-*
-          path: coverage/raw
+          path: coverage-packed
           merge-multiple: true
+      - name: Unpack the raw coverage
+        if: needs.test.result != 'skipped'
+        run: |
+          mkdir -p coverage
+          for f in coverage-packed/*.tar.zst; do
+            [ -e "$f" ] || continue
+            zstd -d --long=27 -q -c "$f" | tar -C coverage -xf -
+          done
+          ls coverage/raw | wc -l
       # Server-render tests: the branches only a server can take (no window/navigator/location). Their V8 coverage lands in
       # coverage/raw/ssr and is merged with the browser shards' below.
       - name: Server-render tests (with coverage)
