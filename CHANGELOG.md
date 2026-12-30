@@ -1,3 +1,10 @@
+## [1.91.1](https://github.com/ruckc/truss-ui/compare/v1.91.0...v1.91.1) (2026-12-30)
+
+### Bug Fixes
+
+* **button:** anchor the count badge to the icon so touch targets keep it on screen ([#440](https://github.com/ruckc/truss-ui/issues/440)) ([4797cb7](https://github.com/ruckc/truss-ui/commit/4797cb70f3e2ba78f2590d6edb8878a392ebc902))
+* **button:** keep the count badge within its old 6px overhang ([#440](https://github.com/ruckc/truss-ui/issues/440)) ([c87a14c](https://github.com/ruckc/truss-ui/commit/c87a14c383d2f7eb6e0e259086678ff1acced56e))
+
 ## [1.91.0](https://github.com/ruckc/truss-ui/compare/v1.90.0...v1.91.0) (2026-12-30)
 
 ### Features
