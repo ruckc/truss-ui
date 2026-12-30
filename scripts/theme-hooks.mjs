@@ -78,6 +78,7 @@ export const HOOKS = [
 	{ name: '--tr-chrome-inset', group: 'Surfaces', default: '0px', about: 'Floating chrome: the margin around the Navbar (top and sides) and the Sidebar (every side), so they float as panels over --tr-canvas. A sticky Navbar sticks this far from the top.' },
 	{ name: '--tr-chrome-radius', group: 'Surfaces', default: '0', about: 'Corners of the Navbar and the Sidebar (pair it with --tr-chrome-inset for floating panels).' },
 	{ name: '--tr-chrome-shadow', group: 'Surfaces', default: 'var(--tr-elevation-1) (Navbar), none (Sidebar)', about: 'Shadow of the Navbar (an elevated one; `elevated={false}` still removes it) and of the Sidebar, e.g. var(--tr-elevation-2) for a floating panel.' },
+	{ name: '--tr-fp-bare-shadow', group: 'Surfaces', default: 'drop-shadow(0 1px 2px rgb(var(--tr-shadow-color) / 0.3)) drop-shadow(0 2px 6px rgb(var(--tr-shadow-color) / 0.15))', about: 'The `filter` of a FloatingPanel with `surface="bare"`: a drop shadow that follows the shape its content paints (an Avatar floating over a map). Keep it to soft, offset drop-shadow() layers: no zero-blur ring, as there is no surface for it to outline. Dropped in forced colors.' },
 
 	// ── Type
 	{ name: '--tr-display-weight', group: 'Type', default: '700 (600 for the Dialog title)', about: 'Weight of display text: Heading, PageHeader and Hero titles, Stat and StatTile values, the Dialog title.' },
