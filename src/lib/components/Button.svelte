@@ -37,7 +37,7 @@
 		 * rendering has no layout shift. Needs `icon` and a label; without them it is ignored.
 		 */
 		collapseLabelBelow?: number | true;
-		/** A count overlaid on the button's corner (a notification bell: `count={3}`), capped at `99+`, hidden at 0 or less. It is added to the accessible name (`Notifications, 3`): with `aria-label` or `collapseLabelBelow` the name gets it appended, otherwise it is visually hidden text inside the button. */
+		/** A count overlaid on the button (a notification bell: `count={3}`), capped at `99+`, hidden at 0 or less. On an icon-only button (and a `fab`) it sits on the icon's top inline-end corner; with a label, at the button's top inline-end corner. It is placed from the centre, so a touch target or density never moves it off the icon or out of a 48px bar, and it mirrors in RTL. It is added to the accessible name (`Notifications, 3`): with `aria-label` or `collapseLabelBelow` the name gets it appended, otherwise it is visually hidden text inside the button. */
 		count?: number;
 		/**
 		 * Why the button is disabled. With `disabled` it makes the button *soft disabled*: it gets `aria-disabled="true"` instead of the `disabled` attribute, so it stays focusable and hoverable and the
@@ -152,7 +152,7 @@
 		return () => mo.disconnect();
 	});
 	const collapseCss = $derived(
-		`@media (max-width: ${collapse - 1}px) { .tr-btn[data-collapse=${uid}][data-collapse=${uid}] { padding: 0 !important; gap: 0; } .tr-btn[data-collapse=${uid}][data-collapse=${uid}] .label { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }`
+		`@media (max-width: ${collapse - 1}px) { .tr-btn[data-collapse=${uid}][data-collapse=${uid}] { padding: 0 !important; gap: 0; } .tr-btn[data-collapse=${uid}][data-collapse=${uid}] .label { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .tr-btn[data-collapse=${uid}][data-collapse=${uid}] .count { top: calc(50% - var(--_icon) / 2 - 8px); inset-inline: calc(50% + var(--_icon) / 2 - 8px) auto; } }`
 	);
 	const nameAttrs = $derived(collapse ? { 'aria-label': labelText, title: shortcut || typeof tooltip === 'string' ? undefined : labelText } : {});
 	const countText = $derived(count !== undefined && count > 0 ? (count > 99 ? '99+' : String(Math.floor(count))) : undefined);
@@ -311,12 +311,23 @@
 	/* soft disabled stays focusable, so it keeps its focus ring (the rule above clears every other shadow, including a variant's own) */
 	.tr-btn[aria-disabled='true']:focus-visible { box-shadow: var(--tr-focus-ring); }
 
+	/* #440: the badge is placed from the button's centre, never from its edges, so a taller box (a 44px touch target, a comfortable
+	   density) does not push it off a 48px app bar.
+	   - With a label it stays at the inline-end corner, at the height it has at the default density: 6px over the padding edge of a
+	     24/32px button, as before, and never more than 22px above the centre (3px over a 40px one), so it stays inside a 48px bar.
+	   - On an icon-only button (a fab, a collapsed label) it is anchored to the centred icon: its inline-start edge 8px inside the
+	     icon's inline end, its bottom half over the icon's top. A wide count (99+) grows away from the icon.
+	   Logical insets mirror it in RTL. */
 	.count {
-		position: absolute; top: -6px; right: -6px; min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box;
+		--_h: 32px; --_icon: 16px;
+		position: absolute; top: max(calc(50% - var(--_h) / 2 - 5px), calc(50% - 22px)); inset-inline-end: -6px; min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box;
 		display: grid; place-items: center; border-radius: var(--tr-radius-pill);
 		background: var(--tr-danger); color: var(--tr-on-danger); box-shadow: 0 0 0 2px var(--tr-surface);
 		font: 700 var(--tr-text-xs) / 1 var(--tr-font-sans); font-variant-numeric: tabular-nums; pointer-events: none;
 	}
+	.tr-btn[data-size='sm'] .count { --_h: 24px; }
+	.tr-btn[data-size='lg'] .count { --_h: 40px; --_icon: 20px; }
+	.tr-btn[data-icon-only='true'] .count { top: calc(50% - var(--_icon) / 2 - 8px); inset-inline: calc(50% + var(--_icon) / 2 - 8px) auto; }
 	.spinner {
 		width: 14px; height: 14px; border-radius: 50%;
 		border: 2px solid currentColor; border-right-color: transparent;
