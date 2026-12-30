@@ -32,8 +32,16 @@ async function holdRequest(page: Page, urlPattern: string): Promise<() => Promis
 	const paused = new Promise<string>((ok) => cdp.once('Fetch.requestPaused', (e) => ok(e.requestId)));
 	await cdp.send('Fetch.enable', { patterns: [{ urlPattern, requestStage: 'Request' }] });
 	return async () => {
-		await cdp.send('Fetch.continueRequest', { requestId: await paused });
-		await cdp.send('Fetch.disable');
+		// a pattern that no longer matches (a query string, a production build path) fails here with a reason, not as the test's timeout
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		const missed = new Promise<never>((_, no) => { timer = setTimeout(() => no(new Error(`holdRequest: no request matched ${urlPattern}`)), 15_000); });
+		try {
+			await cdp.send('Fetch.continueRequest', { requestId: await Promise.race([paused, missed]) });
+			await cdp.send('Fetch.disable');
+		} finally {
+			clearTimeout(timer);
+			await cdp.detach().catch(() => {});
+		}
 	};
 }
 
