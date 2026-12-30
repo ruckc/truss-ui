@@ -84,6 +84,12 @@
 	let metrics = $state.raw<Metrics>(fontMetrics());
 	let failed = $state<string>();
 	let models: { original: Monaco.editor.ITextModel; modified: Monaco.editor.ITextModel } | undefined;
+	// Ours, not the editor's: given a plain { original, modified }, Monaco makes a view model it never disposes, so a diff it is
+	// computing is never cancelled. Each diff waits for a round trip to the worker before sending it the models; unmounted during that
+	// wait (a slow machine) while another editor keeps the worker alive, the models were gone, the worker found none, and Monaco threw
+	// "no diff result available". Disposing our own view
+	// model cancels that diff.
+	let view: Monaco.editor.IDiffEditorViewModel | undefined;
 	let external = false;
 	const ready = $derived(!!editor);
 	const lang = $derived(resolveLanguage(language, path));
@@ -105,7 +111,8 @@
 				const uri = (side: string) => m.Uri.from({ scheme: 'inmemory', authority: `truss-diff-${id}`, path: `/${side}/${(path ?? 'file').replace(/^\/+/, '')}` });
 				models = { original: m.editor.createModel(original, lang, uri('original')), modified: m.editor.createModel(modified, lang, uri('modified')) };
 				const ed = m.editor.createDiffEditor(host, { automaticLayout: true, fixedOverflowWidgets: true, scrollBeyondLastLine: false });
-				ed.setModel(models);
+				view = ed.createViewModel(models);
+				ed.setModel(view);
 				subs.push(models.modified.onDidChangeContent(() => {
 					if (external) return;
 					modified = models!.modified.getValue();
@@ -121,6 +128,8 @@
 			dead = true;
 			stop();
 			subs.forEach((s) => s.dispose());
+			editor?.setModel(null);
+			view?.dispose(); // cancels a diff still being computed, before its models go
 			editor?.dispose();
 			models?.original.dispose();
 			models?.modified.dispose();
