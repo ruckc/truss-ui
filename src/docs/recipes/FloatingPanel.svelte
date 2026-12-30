@@ -33,7 +33,7 @@
   <FloatingPanel anchor="top-right" stack title="Layers">…</FloatingPanel>
 </div>`;
 
-	const hugCode =`<FloatingPanel anchor="top-left" minWidth="0" label="Scale">1 km</FloatingPanel>`;
+	const hugCode = `<FloatingPanel anchor="top-left" minWidth="0" label="Scale">1 km</FloatingPanel>`;
 
 	const code = `<div class="canvas" style="position: relative; height: 100vh">
   <FloatingPanel anchor="top-left" stack autohide title="Layers">…</FloatingPanel>
@@ -115,16 +115,22 @@
 
 <h2>Recipe: an avatar floating with only a shadow</h2>
 <p>
-	<code>surface="bare"</code> paints no background, blur or border: only the elevation shadow is left, and it follows the surface's radius. With
-	<code>shape="pill"</code> and <code>padding="none"</code> the pill hugs a round control exactly, so an account Avatar floats over the map with a circular shadow
-	and no ring around it (the pill is the size of the MenuButton trigger, the 32px Avatar plus the trigger's 2px padding; a plain 32px Avatar gives a 32 by 32 pill).
-	The control keeps its own hover and focus ring, which are not clipped; <code>stack</code> still offsets the panels below by the pill's real height, and the tuck
-	button works as usual (here <code>toggle="never"</code>, as there is nothing to tuck away). This is not the <code>padding="none"</code> toolbar above, which keeps the surface.
+	<code>surface="bare"</code> paints no background, blur, border or box-shadow. What is left is a soft drop shadow (a CSS <code>filter</code>) that follows the shape the
+	content paints, not the panel's box. With <code>shape="pill"</code> and <code>padding="none"</code> the pill is the size of its control, so an account Avatar floats over
+	the map with a shadow that starts at its own round edge and no ring around it (the pill is the size of the MenuButton trigger, the 32px Avatar plus the trigger's
+	2px padding, and that transparent padding gets no shadow; a plain 32px Avatar gives a 32 by 32 pill). The control keeps its own hover and focus ring, which are
+	not clipped, and its menu opens in the top layer as usual; <code>stack</code> still offsets the panels below by the pill's real height, and the tuck button works
+	as usual (here <code>toggle="never"</code>, as there is nothing to tuck away). This is not the <code>padding="none"</code> toolbar above, which keeps the surface.
 </p>
 <p>
-	It is meant for a pill around a control that draws its own surface. A card may be bare too, but its header would sit straight on the canvas, so a
+	The shadow comes from the <code>--tr-fp-bare-shadow</code> theme hook, not an elevation token, because themes' elevations carry rings and inset highlights that
+	would draw on the canvas around the control. A theme may set it to other <code>drop-shadow()</code> layers; keep them soft and offset, with no zero-blur ring.
+</p>
+<p>
+	It is meant for a pill around a control that draws its own surface. A card may be bare too, but the shadow follows everything it paints, every glyph of text
+	included, and its header would sit straight on the canvas, so a
 	<code>title</code> or <code>actions</code> on a bare card warns in development: name it with <code>label</code>. In forced colors (Windows High Contrast), where shadows
-	are not drawn, the bare surface gets a transparent 1px outline that the browser paints in a system colour, so the control keeps a visible boundary without moving.
+	are not drawn, the bare surface drops its filter and gets a transparent 1px outline that the browser paints in a system colour, so the control keeps a visible boundary without moving.
 	The surface is styled from a data attribute, so a strict Content Security Policy is fine.
 </p>
 <div class="demo">
