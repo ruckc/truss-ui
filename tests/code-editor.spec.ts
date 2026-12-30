@@ -694,6 +694,31 @@ test.describe('DiffEditor', () => {
 		expect(await h.stage.locator('.de').evaluate((el) => el.getBoundingClientRect().height)).toBe(150);
 	});
 
+	test('replaced while a diff is being computed, it throws nothing (a slow worker)', async ({ h }) => {
+		// Every diff first pings the editor worker and only then sends it the models. Replaced during that round trip (the CI flake on
+		// the test above, on slow runners), the editor's models were gone when the request went out, while the next editor kept the
+		// worker alive. The worker found no models, and since Monaco never cancels the diff of a view model it made itself, it threw
+		// "no diff result available". Holding every message to the worker back makes that window wide enough to hit every time.
+		await mountEditor(h, 'DiffEditor', { sideBySide: true, readonly: false, language: 'sql' }, { bind: ['original'] });
+		await expect.poll(() => ev(h, 'return !!m.editor.getDiffEditors()[0].getLineChanges()'), { timeout: 30_000 }).toBe(true);
+		await h.page.evaluate(() => {
+			const post = Worker.prototype.postMessage;
+			(window as any).__unslow = () => (Worker.prototype.postMessage = post);
+			Worker.prototype.postMessage = function (this: Worker, ...args: unknown[]) { setTimeout(() => post.apply(this, args as never), 600); };
+		});
+		try {
+			await h.set('original', 'changed\n'); // the diff is computed again 200 ms later
+			await h.settle(350);
+			// replace it (not h.mount, which forgets the errors seen so far)
+			await h.page.evaluate(() => (window as any).__h.mount('DiffEditor', { sideBySide: true, readonly: false, language: 'sql' }, { props: { height: 150 } }));
+			await h.settle(1800); // the ping answers, and the old diff goes on without its models
+		} finally {
+			await h.page.evaluate(() => (window as any).__unslow());
+		}
+		expect(h.errors).toEqual([]);
+		await expect.poll(() => ev(h, 'return m.editor.getDiffEditors().length')).toBe(1);
+	});
+
 	test('follows the theme and unmounts cleanly', async ({ h }) => {
 		await mountEditor(h, 'DiffEditor', { sideBySide: true, readonly: false, language: 'sql' });
 		await h.theme('dark');
