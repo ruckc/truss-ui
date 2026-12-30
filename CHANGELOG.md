@@ -1,3 +1,25 @@
+## [1.91.0](https://github.com/ruckc/truss-ui/compare/v1.90.0...v1.91.0) (2026-12-30)
+
+### Features
+
+* **datatable:** pin columns to the start or end while the rows scroll sideways ([#436](https://github.com/ruckc/truss-ui/issues/436)) ([6fec0fb](https://github.com/ruckc/truss-ui/commit/6fec0fb30774b86a8813ab3225985a9b3a247737))
+* **file-upload:** compact button variant ([#435](https://github.com/ruckc/truss-ui/issues/435)) ([b006833](https://github.com/ruckc/truss-ui/commit/b0068337cb91977e6773cc99aa22a22961bb0814))
+* **floatingpanel:** minWidth and a compact pill shape; stacked panels keep their anchor edge in RTL ([#438](https://github.com/ruckc/truss-ui/issues/438)) ([0ab9475](https://github.com/ruckc/truss-ui/commit/0ab9475aeaa880f2b5397607b1e1f5544efc6e2e))
+* **responsive-panel:** resizable side panel with a bindable width ([#437](https://github.com/ruckc/truss-ui/issues/437)) ([022ec51](https://github.com/ruckc/truss-ui/commit/022ec517ba8360f0d0528074f8524c04b33a8e2a))
+* **tree:** actionsVisibility, clickAction, nodeStatus and a tooltip for cut labels ([#434](https://github.com/ruckc/truss-ui/issues/434)) ([7114d5f](https://github.com/ruckc/truss-ui/commit/7114d5f7ef93c383cd112eb865d77a50b1d08677))
+
+### Bug Fixes
+
+* **code:** DiffFiles shows its status letter in the tree's nodeStatus ([#434](https://github.com/ruckc/truss-ui/issues/434)) ([d842981](https://github.com/ruckc/truss-ui/commit/d84298134cfc7be5276196178574a538ce44eeff))
+* **datatable:** pinned columns on narrow tables, rounded bands, the selected edge and declaration-order anchors ([#436](https://github.com/ruckc/truss-ui/issues/436)) ([cb4d549](https://github.com/ruckc/truss-ui/commit/cb4d549cfeab521066ae6c4ff417dee4b37a178d))
+* **file-upload:** review fixes for the button variant ([#435](https://github.com/ruckc/truss-ui/issues/435)) ([f3cfd44](https://github.com/ruckc/truss-ui/commit/f3cfd4417988d9d47b50dd1d41dc1a449ee9b795))
+* **floatingpanel:** pill review fixes: computed-direction edges, own min-width, wrapping, naming ([#438](https://github.com/ruckc/truss-ui/issues/438)) ([e1980fb](https://github.com/ruckc/truss-ui/commit/e1980fb39701ac998fd1882471c507e8ef01f6f5))
+* **responsive-panel:** a late resize report no longer rolls the width back ([#437](https://github.com/ruckc/truss-ui/issues/437)) ([d8c66d5](https://github.com/ruckc/truss-ui/commit/d8c66d5ce4f23318de7bdf37c846710083fe33a8))
+* **responsive-panel:** review fixes for the resizable side panel ([#437](https://github.com/ruckc/truss-ui/issues/437)) ([d883f1d](https://github.com/ruckc/truss-ui/commit/d883f1d30de4168d74cf89a76046e526e0224f7e))
+* **tree:** keep main's row name and description semantics ([#434](https://github.com/ruckc/truss-ui/issues/434)) ([d776980](https://github.com/ruckc/truss-ui/commit/d77698016233838c122b562dc341c67073c80ba0)), references [#79](https://github.com/ruckc/truss-ui/issues/79)
+* **tree:** keep the description as real text, in the row's name ([#434](https://github.com/ruckc/truss-ui/issues/434)) ([324dea8](https://github.com/ruckc/truss-ui/commit/324dea8828e9bdf342288b43d7c3dd09c5227d65))
+* **tree:** review fixes for the row options ([#434](https://github.com/ruckc/truss-ui/issues/434)) ([e3d3666](https://github.com/ruckc/truss-ui/commit/e3d36664a1472848c7bc20b547feaee93fa50157))
+
 ## [1.90.0](https://github.com/ruckc/truss-ui/compare/v1.89.0...v1.90.0) (2026-12-29)
 
 ### Features
