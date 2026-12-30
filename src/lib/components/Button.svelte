@@ -37,7 +37,7 @@
 		 * rendering has no layout shift. Needs `icon` and a label; without them it is ignored.
 		 */
 		collapseLabelBelow?: number | true;
-		/** A count overlaid on the button (a notification bell: `count={3}`), capped at `99+`, hidden at 0 or less. On an icon-only button (and a `fab`) it sits on the icon's top inline-end corner; with a label, at the button's top inline-end corner. It is placed from the centre, so a touch target or density never moves it off the icon or out of a 48px bar, and it mirrors in RTL. It is added to the accessible name (`Notifications, 3`): with `aria-label` or `collapseLabelBelow` the name gets it appended, otherwise it is visually hidden text inside the button. */
+		/** A count overlaid on the button (a notification bell: `count={3}`), capped at `99+`, hidden at 0 or less. On an icon-only button (and a `fab`) it sits on the icon's top inline-end corner, and a wide count grows back over the icon; with a label, at the button's top inline-end corner. It is placed from the centre, so a touch target or density never moves it off the icon or out of a 48px bar; it never sticks out more than 6px over the top or past the inline end, and it mirrors in RTL. (Visual change in #440: an icon-only badge used to sit 6px out from the button's corner; it now sits a few px further in, over the icon.) It is added to the accessible name (`Notifications, 3`): with `aria-label` or `collapseLabelBelow` the name gets it appended, otherwise it is visually hidden text inside the button. */
 		count?: number;
 		/**
 		 * Why the button is disabled. With `disabled` it makes the button *soft disabled*: it gets `aria-disabled="true"` instead of the `disabled` attribute, so it stays focusable and hoverable and the
@@ -152,7 +152,7 @@
 		return () => mo.disconnect();
 	});
 	const collapseCss = $derived(
-		`@media (max-width: ${collapse - 1}px) { .tr-btn[data-collapse=${uid}][data-collapse=${uid}] { padding: 0 !important; gap: 0; } .tr-btn[data-collapse=${uid}][data-collapse=${uid}] .label { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .tr-btn[data-collapse=${uid}][data-collapse=${uid}] .count { top: calc(50% - var(--_icon) / 2 - 8px); inset-inline: calc(50% + var(--_icon) / 2 - 8px) auto; } }`
+		`@media (max-width: ${collapse - 1}px) { .tr-btn[data-collapse=${uid}][data-collapse=${uid}] { padding: 0 !important; gap: 0; } .tr-btn[data-collapse=${uid}][data-collapse=${uid}] .label { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .tr-btn[data-collapse=${uid}][data-collapse=${uid}] .count { top: var(--_icon-inset); inset-inline-end: var(--_icon-inset); } }`
 	);
 	const nameAttrs = $derived(collapse ? { 'aria-label': labelText, title: shortcut || typeof tooltip === 'string' ? undefined : labelText } : {});
 	const countText = $derived(count !== undefined && count > 0 ? (count > 99 ? '99+' : String(Math.floor(count))) : undefined);
@@ -312,22 +312,25 @@
 	.tr-btn[aria-disabled='true']:focus-visible { box-shadow: var(--tr-focus-ring); }
 
 	/* #440: the badge is placed from the button's centre, never from its edges, so a taller box (a 44px touch target, a comfortable
-	   density) does not push it off a 48px app bar.
-	   - With a label it stays at the inline-end corner, at the height it has at the default density: 6px over the padding edge of a
-	     24/32px button, as before, and never more than 22px above the centre (3px over a 40px one), so it stays inside a 48px bar.
-	   - On an icon-only button (a fab, a collapsed label) it is anchored to the centred icon: its inline-start edge 8px inside the
-	     icon's inline end, its bottom half over the icon's top. A wide count (99+) grows away from the icon.
+	   density) does not push it off a 48px app bar. It never sticks out of the padding box by more than it used to: 6px over the
+	   top and 6px past the inline end (every offset is clamped with max(-6px, …)).
+	   - With a label it stays at the inline-end corner: 6px over the top of a button up to 32px tall, as before, and never more
+	     than 22px above the centre, so a 44px touch target keeps it inside a 48px bar.
+	   - On an icon-only button (a fab, a link, a collapsed label) it is anchored to the centred glyph: its top 8px above the
+	     glyph's top and its inline end 8px past the glyph's inline end. The inline end is the fixed edge, so a wide count (99+)
+	     grows back over the icon. The glyph box is the one Button renders, --_icon (16px, 20px at lg: the size it passes to Icon,
+	     a custom snippet icon included); a right icon alone and the 14px spinner are centred the same way.
 	   Logical insets mirror it in RTL. */
 	.count {
-		--_h: 32px; --_icon: 16px;
-		position: absolute; top: max(calc(50% - var(--_h) / 2 - 5px), calc(50% - 22px)); inset-inline-end: -6px; min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box;
+		--_icon: 16px;
+		--_icon-inset: max(-6px, calc(50% - var(--_icon) / 2 - 8px));
+		position: absolute; top: max(-6px, calc(50% - 22px)); inset-inline-end: -6px; min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box;
 		display: grid; place-items: center; border-radius: var(--tr-radius-pill);
 		background: var(--tr-danger); color: var(--tr-on-danger); box-shadow: 0 0 0 2px var(--tr-surface);
 		font: 700 var(--tr-text-xs) / 1 var(--tr-font-sans); font-variant-numeric: tabular-nums; pointer-events: none;
 	}
-	.tr-btn[data-size='sm'] .count { --_h: 24px; }
-	.tr-btn[data-size='lg'] .count { --_h: 40px; --_icon: 20px; }
-	.tr-btn[data-icon-only='true'] .count { top: calc(50% - var(--_icon) / 2 - 8px); inset-inline: calc(50% + var(--_icon) / 2 - 8px) auto; }
+	.tr-btn[data-size='lg'] .count { --_icon: 20px; }
+	.tr-btn[data-icon-only='true'] .count { top: var(--_icon-inset); inset-inline-end: var(--_icon-inset); }
 	.spinner {
 		width: 14px; height: 14px; border-radius: 50%;
 		border: 2px solid currentColor; border-right-color: transparent;

@@ -1034,7 +1034,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "A count overlaid on the button (a notification bell: `count={3}`), capped at `99+`, hidden at 0 or less. On an icon-only button (and a `fab`) it sits on the icon's top inline-end corner; with a label, at the button's top inline-end corner. It is placed from the centre, so a touch target or density never moves it off the icon or out of a 48px bar, and it mirrors in RTL. It is added to the accessible name (`Notifications, 3`): with `aria-label` or `collapseLabelBelow` the name gets it appended, otherwise it is visually hidden text inside the button."
+				"doc": "A count overlaid on the button (a notification bell: `count={3}`), capped at `99+`, hidden at 0 or less. On an icon-only button (and a `fab`) it sits on the icon's top inline-end corner, and a wide count grows back over the icon; with a label, at the button's top inline-end corner. It is placed from the centre, so a touch target or density never moves it off the icon or out of a 48px bar; it never sticks out more than 6px over the top or past the inline end, and it mirrors in RTL. (Visual change in #440: an icon-only badge used to sit 6px out from the button's corner; it now sits a few px further in, over the icon.) It is added to the accessible name (`Notifications, 3`): with `aria-label` or `collapseLabelBelow` the name gets it appended, otherwise it is visually hidden text inside the button."
 			},
 			{
 				"name": "disabledReason",
