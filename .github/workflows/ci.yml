@@ -149,6 +149,7 @@ jobs:
         if: always()
         with:
           name: blob-report-${{ matrix.shard }}
+          required: false
           path: blob-report/
           retention-days: 7
           if-no-files-found: ignore
@@ -297,6 +298,7 @@ jobs:
         if: failure()
         with:
           name: theme-gate-results-${{ matrix.theme }}
+          required: false
           path: test-results/
           retention-days: 7
           if-no-files-found: ignore
@@ -348,6 +350,7 @@ jobs:
         if: always()
         with:
           name: playwright-report
+          required: false
           path: playwright-report/
           retention-days: 7
           if-no-files-found: ignore
@@ -379,6 +382,7 @@ jobs:
       - uses: ./.github/actions/upload
         with:
           name: coverage-report
+          required: false
           path: |
             coverage/report/
           retention-days: 14
@@ -441,6 +445,7 @@ jobs:
         if: failure()
         with:
           name: cross-browser-report-${{ matrix.browser }}-${{ matrix.shard }}
+          required: false
           path: blob-report/
           retention-days: 7
           if-no-files-found: ignore

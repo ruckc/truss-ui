@@ -20,6 +20,12 @@ inputs:
     description: warn, error or ignore
     required: false
     default: warn
+  required:
+    description: >-
+      true: three failed attempts fail the step. false: they only warn, for an artifact nothing downstream depends on (reports and
+      traces for people to look at), so a stalled upload cannot fail a job whose tests passed or hold up the release.
+    required: false
+    default: "true"
 runs:
   using: composite
   steps:
@@ -64,5 +70,9 @@ runs:
     - if: steps.first.outcome == 'failure' && steps.second.outcome == 'failure' && steps.third.outcome == 'failure'
       shell: bash
       run: |
-        echo "::error::uploading ${{ inputs.name }} failed three times"
-        exit 1
+        if [ "${{ inputs.required }}" = false ]; then
+          echo "::warning::uploading ${{ inputs.name }} failed three times (not required: the job goes on)"
+        else
+          echo "::error::uploading ${{ inputs.name }} failed three times"
+          exit 1
+        fi
