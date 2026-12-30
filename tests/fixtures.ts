@@ -183,14 +183,12 @@ export async function v8Coverage(page: Page): Promise<() => Promise<CoverageEntr
 		try {
 			await cdp.send('Debugger.enable');
 			const { result } = await cdp.send('Profiler.takePreciseCoverage');
-			const entries: CoverageEntry[] = [];
-			for (const r of result) {
+			// all the sources asked for at once: one at a time, a page's ~550 library modules cost a round trip each (12 s idle, far more on a busy runner)
+			return await Promise.all(result.flatMap((r) => {
 				const url = urls.get(r.scriptId);
-				if (!url) continue;
-				const { scriptSource } = await cdp.send('Debugger.getScriptSource', { scriptId: r.scriptId });
-				entries.push({ url, scriptId: r.scriptId, source: scriptSource, functions: r.functions });
-			}
-			return entries;
+				if (!url) return [];
+				return [cdp.send('Debugger.getScriptSource', { scriptId: r.scriptId }).then(({ scriptSource }): CoverageEntry => ({ url, scriptId: r.scriptId, source: scriptSource, functions: r.functions }))];
+			}));
 		} finally {
 			cdp.off('Debugger.scriptParsed', parsed);
 			await cdp.send('Debugger.disable');

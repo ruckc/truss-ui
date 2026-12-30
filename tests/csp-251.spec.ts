@@ -16,13 +16,26 @@ async function open(browser: Browser, width: number, javaScriptEnabled = true) {
 		(window as unknown as { __v: Violation[] }).__v = [];
 		document.addEventListener('securitypolicyviolation', (e) => (window as unknown as { __v: Violation[] }).__v.push({ directive: e.effectiveDirective, file: e.sourceFile, line: e.lineNumber, sample: e.sample }));
 	});
-	const res = await page.goto(`${base}/__csp/`, { waitUntil: 'commit' });
+	// the whole server document parsed (not only its first elements: the parser yields part-way on a busy machine), without waiting for
+	// the images and the client code; the tests wait for hydration themselves
+	const res = await page.goto(`${base}/__csp/`, { waitUntil: 'domcontentloaded' });
 	const csp = (await res!.allHeaders())['content-security-policy'];
 	await page.locator('[data-testid=cpt]').waitFor();
 	return { ctx, page, csp, consoleCsp };
 }
 
 const violations = (page: Page) => page.evaluate(() => (window as unknown as { __v: Violation[] }).__v);
+
+/** Pauses the page's first request matching `urlPattern` (CDP wildcards); the returned function lets it go, once it was made. Chromium only. */
+async function holdRequest(page: Page, urlPattern: string): Promise<() => Promise<void>> {
+	const cdp = await page.context().newCDPSession(page);
+	const paused = new Promise<string>((ok) => cdp.once('Fetch.requestPaused', (e) => ok(e.requestId)));
+	await cdp.send('Fetch.enable', { patterns: [{ urlPattern, requestStage: 'Request' }] });
+	return async () => {
+		await cdp.send('Fetch.continueRequest', { requestId: await paused });
+		await cdp.send('Fetch.disable');
+	};
+}
 
 /**
  * SvelteKit's own `#svelte-announcer` (live region) is created with a `style` attribute through `innerHTML` after hydration: one `style-src-attr`
@@ -265,20 +278,44 @@ test('images: no inline onload / onerror in the server markup (#373)', async ({ 
 	await plain.ctx.close();
 });
 
-// one test per case, so each page load and hydration gets its own time budget
-for (const late of [false, true]) {
-	test(`images: loaded and failed pictures are noticed ${late ? 'when they settled before hydration' : 'as they settle'} (#373)`, async ({ browser }) => {
+/**
+ * A page of its own (not the harness), so with COVERAGE=1 it records its own library coverage: the hydration paths are only taken here. That is
+ * written at teardown, outside the test's time budget, as the harness's worker fixture does: reading back and writing a whole page's ~550 library
+ * modules takes tens of seconds on a busy runner, which on top of a fresh page's hydration timed the test out after every check had passed (#444).
+ */
+const ownPage = test.extend<{ ownPage: Page }>({
+	ownPage: [async ({ browser }, use) => {
 		const ctx = await browser.newContext({ viewport: { width: 1100, height: 900 } });
 		const page = await ctx.newPage();
+		const cover = COVERAGE ? await v8Coverage(page) : undefined;
+		try {
+			await use(page);
+			if (cover) {
+				const mcr = coverageReport(`csp373-${process.env.COVERAGE_SHARD ?? 'local'}-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+				await mcr.add(await cover());
+				await mcr.generate();
+			}
+		} finally {
+			await ctx.close();
+		}
+	}, { timeout: 120_000 }]
+});
+
+// one test per case, so each page load and hydration gets its own time budget
+for (const late of [false, true]) {
+	ownPage(`images: loaded and failed pictures are noticed ${late ? 'when they settled before hydration' : 'as they settle'} (#373)`, async ({ ownPage: page }) => {
 		await page.addInitScript(() => {
 			(window as unknown as { __v: Violation[] }).__v = [];
 			document.addEventListener('securitypolicyviolation', (e) => (window as unknown as { __v: Violation[] }).__v.push({ directive: e.effectiveDirective, file: e.sourceFile, line: e.lineNumber, sample: e.sample }));
 		});
-		// not the harness, so it records its own coverage (the hydration paths are only taken here)
-		const cover = COVERAGE ? await v8Coverage(page) : undefined;
-		if (late) await page.route('**/kit/src/runtime/client/entry.js', async (r) => { await new Promise((ok) => setTimeout(ok, 1000)); await r.continue(); });
+		// late: SvelteKit's client entry is held until the page has loaded (so every image settled) and that was checked, then let go. Only that
+		// one request is paused (Fetch with a URL pattern): page.route would intercept all ~700 dev modules of the page and slow its hydration.
+		const hold = late ? await holdRequest(page, '*/kit/src/runtime/client/entry.js') : undefined;
 		await page.goto(`${base}/__csp/`);
-		if (late) expect(await page.evaluate(() => [...document.images].every((i) => i.complete) && !document.documentElement.dataset.hydrated)).toBe(true);
+		if (hold) {
+			expect(await page.evaluate(() => [...document.images].every((i) => i.complete) && !document.documentElement.dataset.hydrated)).toBe(true);
+			await hold();
+		}
 		await page.locator('html[data-hydrated="true"]').waitFor({ state: 'attached' });
 		// the cropper sized its box from the loaded picture; the missing one says so
 		await expect(page.getByTestId('crop').locator('.stage')).toHaveAttribute('data-ready', 'true');
@@ -295,11 +332,5 @@ for (const late of [false, true]) {
 		await page.waitForTimeout(200);
 		await expect(page.getByTestId('pic-loads')).toHaveText('1');
 		expect((await violations(page)).filter((v) => !ownByKit(v))).toEqual([]);
-		if (cover) {
-			const mcr = coverageReport(`csp373-${process.env.COVERAGE_SHARD ?? 'local'}-${process.pid}-${late}-${Date.now()}`);
-			await mcr.add(await cover());
-			await mcr.generate();
-		}
-		await ctx.close();
 	});
 }
