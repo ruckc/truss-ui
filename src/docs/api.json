@@ -11411,6 +11411,16 @@
 				"doc": "`pill` is a compact floating control (like a map's zoom buttons): fully rounded, hugging its content (`minWidth` defaults to `0`), `sm` padding so a 32px icon button sits in an even 4px ring, the content in a centred row that wraps when the parent is too narrow, and no header. Name it with `label` (a `title` is used as the name too); `actions` is not shown (a dev warning says so). A pill with neither is not a named region (it renders no landmark) and warns in dev. The content is not clipped, so a focus ring inside shows in full, and the height is not capped: the pill is as tall as its content. The tuck button (`toggle`) works as for a card."
 			},
 			{
+				"name": "surface",
+				"type": "'default' | 'bare'",
+				"required": false,
+				"default": "'default'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "How the surface is painted. `default` is the translucent, blurred (or opaque) background with a 1px outline border. `bare` paints no background, blur or border and keeps only the elevation shadow, which follows the surface's radius: with `shape=\"pill\"` and `padding=\"none\"` a round child (a 32px Avatar MenuButton) floats over the canvas with a circular shadow, the pill hugging it exactly. The child gives the focus ring and hover, and nothing is clipped; `stack` measures the real height and the tuck button works as usual. Meant for a pill around a control that draws its own surface; a card may use it, but its header would sit on whatever is beneath, so a `title` or `actions` warns in dev. In forced colors, where shadows are not drawn, a transparent 1px outline is painted in a system colour, so the control keeps a boundary."
+			},
+			{
 				"name": "minWidth",
 				"type": "string",
 				"required": false,

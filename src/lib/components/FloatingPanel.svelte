@@ -44,6 +44,7 @@
 		position = 'absolute',
 		padding,
 		shape = 'card',
+		surface = 'default',
 		minWidth,
 		maxHeight,
 		closeOnOutside = false,
@@ -78,6 +79,15 @@
 		 * The content is not clipped, so a focus ring inside shows in full, and the height is not capped: the pill is as tall as its content. The tuck button (`toggle`) works as for a card.
 		 */
 		shape?: 'card' | 'pill';
+		/**
+		 * How the surface is painted. `default` is the translucent, blurred (or opaque) background with a 1px outline border. `bare` paints no background, blur or
+		 * border and keeps only the elevation shadow, which follows the surface's radius: with `shape="pill"` and `padding="none"` a round child (a 32px Avatar
+		 * MenuButton) floats over the canvas with a circular shadow, the pill hugging it exactly. The child gives the focus ring and hover, and nothing is clipped;
+		 * `stack` measures the real height and the tuck button works as usual. Meant for a pill around a control that draws its own surface; a card may use it,
+		 * but its header would sit on whatever is beneath, so a `title` or `actions` warns in dev. In forced colors, where shadows are not drawn, a transparent
+		 * 1px outline is painted in a system colour, so the control keeps a boundary.
+		 */
+		surface?: 'default' | 'bare';
 		/** Any CSS length for the panel's minimum width (sets `--tr-fp-min-w`). Default `12rem`, or `0` for `shape="pill"`; `"0"` makes a card hug its content too. */
 		minWidth?: string;
 		/**
@@ -112,6 +122,7 @@
 	const name = $derived(title ?? label ?? L.panel);
 	const cls = $derived(`fp ${klass}`);
 	const pill = $derived(shape === 'pill');
+	const bare = $derived(surface === 'bare');
 	const pad = $derived(padding ?? (pill ? 'sm' : 'md'));
 	// a pill's 0 is set on the element, so a --tr-fp-min-w inherited from an ancestor (a theme for the cards) does not widen it
 	const minW = $derived(minWidth ?? (pill ? '0' : undefined));
@@ -122,6 +133,10 @@
 		if (!DEV || !pill) return;
 		if (actions) console.warn('[truss] <FloatingPanel shape="pill"> has no header, so `actions` is not shown: put the controls in its content.');
 		if (title == null && label == null) console.warn('[truss] <FloatingPanel shape="pill"> needs a `label`: without one it is not a named region.');
+	});
+	$effect(() => {
+		if (!DEV || !bare || pill) return;
+		if (title != null || actions) console.warn('[truss] <FloatingPanel surface="bare"> has no background, so its header (`title`, `actions`) sits on whatever is beneath: name it with `label`, or keep the default surface.');
 	});
 	const togLabel = $derived((open ? L.hide : L.show)(name));
 
@@ -185,7 +200,7 @@
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
-	bind:this={root} class={cls} data-anchor={anchor} data-position={position} data-hidden={hidden} data-open={open} data-toggle={toggle} data-shape={pill ? 'pill' : undefined}
+	bind:this={root} class={cls} data-anchor={anchor} data-position={position} data-hidden={hidden} data-open={open} data-toggle={toggle} data-shape={pill ? 'pill' : undefined} data-surface={bare ? 'bare' : undefined}
  {@attach cssvars(() => ({ '--fp-offset': `${offset}px` }))} {@attach cssvars(() => ({ '--tr-fp-max-h': maxHeight, '--tr-fp-min-w': minW }))} onpointerdown={(e) => (dragging = e.button === 0)} onfocusin={() => (focused = true)}
 	onfocusout={(e) => (focused = e.currentTarget.contains(e.relatedTarget as Node | null))} {...rest}
 >
@@ -231,6 +246,11 @@
 	.fp[data-shape='pill'] { max-height: none; }
 	.fp[data-shape='pill'] .surface { min-width: var(--tr-fp-min-w, 0); border-radius: 9999px; overflow: visible; }
 	.fp[data-shape='pill'] .body { display: flex; flex-wrap: wrap; align-items: center; justify-content: safe center; gap: 4px; overflow: visible; }
+	/* bare: only the shadow, which follows the radius (a circle around a round child in a padding="none" pill). No background, blur or border, so the
+	   surface is exactly its content's size; nothing is clipped, so the child's own focus ring and hover show whole */
+	.fp[data-surface='bare'] .surface { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; border: 0; overflow: visible; }
+	/* forced colors drop box-shadow: a transparent outline is painted in a system colour there, so the control keeps a boundary (no layout change) */
+	@media (forced-colors: active) { .fp[data-surface='bare'] .surface { outline: 1px solid transparent; } }
 	/* a flex column aligns its cross axis by the computed direction: physical auto margins keep the tuck button and the surface on the anchor's edge in RTL too */
 	.fp[data-anchor$='left'] > * { margin-right: auto; }
 	.fp[data-anchor$='right'] > * { margin-left: auto; }
