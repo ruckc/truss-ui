@@ -508,13 +508,14 @@ if (wanted('TreeOptions') || wanted('Tree'))
 					await h.page.evaluate(() => {
 						const w = window as any;
 						w.__adds = { win: 0, li: 0 };
-						w.__orig ??= { win: window.addEventListener, el: Element.prototype.addEventListener };
-						window.addEventListener = function (this: Window, ...a: any[]) { w.__adds.win++; return w.__orig.win.apply(this, a); } as any;
-						Element.prototype.addEventListener = function (this: Element, ...a: any[]) { if (this.matches('li[role=treeitem], .lbl')) w.__adds.li++; return w.__orig.el.apply(this, a); } as any;
+						// a name of its own, captured fresh: other specs leave their own __orig on the shared page
+						w.__tree434orig = { win: window.addEventListener, el: Element.prototype.addEventListener };
+						window.addEventListener = function (this: Window, ...a: any[]) { w.__adds.win++; return w.__tree434orig.win.apply(this, a); } as any;
+						Element.prototype.addEventListener = function (this: Element, ...a: any[]) { if (this.matches('li[role=treeitem], .lbl')) w.__adds.li++; return w.__tree434orig.el.apply(this, a); } as any;
 					});
 					await h.mount('TreeAdvanced', { folders, per: 4, actions: true });
 					await expect(h.stage.locator('li[role=treeitem]')).toHaveCount(folders * 5);
-					return h.page.evaluate(() => { const w = window as any; window.addEventListener = w.__orig.win; Element.prototype.addEventListener = w.__orig.el; return w.__adds; });
+					return h.page.evaluate(() => { const w = window as any; window.addEventListener = w.__tree434orig.win; Element.prototype.addEventListener = w.__tree434orig.el; return w.__adds; });
 				};
 				// the first tooltip on a page installs tip.ts's one-off document guards; mount once first so both counts start from the same page
 				await count(2);
