@@ -276,6 +276,23 @@ describe('server output shape', () => {
 		assert.match(card.own, /aria-labelledby=/);
 		assert.match(card.own, /data-padding="md"/);
 	});
+	test('FloatingPanel surface="bare" renders a data attribute and no inline style; the default surface renders exactly as without the prop (#441)', () => {
+		const props = (over) => ({ ...builders.FloatingPanel.props(first('FloatingPanel', { anchor: 'top-right', title: false, toggle: 'never', open: true, count: 1, padding: undefined })), ...over });
+		const html = (over) => ssr(builders.FloatingPanel.component, props(over)).body;
+		const own = (h) => [/<div[^>]*class="fp[^"]*"[^>]*>/, /<section[^>]*>/, /<div[^>]*class="body[^"]*"[^>]*>/].map((re) => h.match(re)[0]).join('');
+		for (const shape of ['pill', 'card']) {
+			const bare = html({ shape, surface: 'bare', padding: 'none' });
+			assertSane(bare, `bare ${shape}`);
+			assert.match(own(bare), /data-surface="bare"/);
+			assert.doesNotMatch(own(bare), /style=/);
+			assert.match(own(bare), /<section[^>]*aria-label="Floating 1"/);
+			// the default surface (given or not) adds nothing: byte-identical to the panel without the prop
+			assert.equal(html({ shape, surface: 'default' }), html({ shape }));
+			assert.doesNotMatch(html({ shape }), /data-surface/);
+			// only the attribute differs from the default render
+			assert.equal(bare.replace(' data-surface="bare"', ''), html({ shape, padding: 'none' }));
+		}
+	});
 	test('DataTable maxHeight="viewport" paints short before it measures its top: the unmeasured fallback is 17rem, not 0 (#427)', async () => {
 		const { compile } = await import('svelte/compiler');
 		const { readFileSync } = await import('node:fs');
