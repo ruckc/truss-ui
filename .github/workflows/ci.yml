@@ -381,7 +381,10 @@ jobs:
       # coverage/raw/ssr and is merged with the browser shards' below.
       - name: Server-render tests (with coverage)
         # svelte-kit sync writes .svelte-kit/tsconfig.json, which tsconfig.json extends and the bundle tests' TS transform reads
-        run: npx svelte-kit sync && npm run test:ssr
+        # node --test starts one file per reported CPU (nproc says 8), each with its own Vite server, but enzarb CI pods share 16 CPUs
+        # between up to four jobs: with V8 coverage on, Vite's module transport then timed out (60 s) and whole files were cancelled.
+        # Three at a time keeps the step within its earlier ~7 minutes without starving.
+        run: npx svelte-kit sync && node --test --test-concurrency=3 'tests-ssr/*.test.mjs'
         env:
           COVERAGE: '1'
       # The per-file coverage gate (--min-file 95) runs only on full runs (main, or a branch whose change is global): it needs every
