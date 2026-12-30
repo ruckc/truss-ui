@@ -15405,7 +15405,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "({ node: TreeNode; depth: number; parent?: TreeNode; pos: number; size: number }) height in px (default: the `--tr-tree-row-h` density token)."
+				"doc": "({ node: TreeNode; depth: number; parent?: TreeNode; pos: number; size: number }) height in px (default: the `--tr-tree-row-h` density token). With `nodeActions` a row is at least 24px tall, and small buttons in the actions at least 24px (the WCAG 2.5.8 target size), also in compact density."
 			},
 			{
 				"name": "overscan",

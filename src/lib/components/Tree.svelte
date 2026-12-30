@@ -132,7 +132,7 @@
 		virtual?: boolean;
 		/** Height of the scrolling area (CSS length or px number). Also enables scrolling without `virtual`. */
 		height?: string | number;
-		/** Row height in px (default: the `--tr-tree-row-h` density token). */
+		/** Row height in px (default: the `--tr-tree-row-h` density token). With `nodeActions` a row is at least 24px tall, and small buttons in the actions at least 24px (the WCAG 2.5.8 target size), also in compact density. */
 		rowHeight?: number;
 		/** Extra rows rendered above and below the visible window. */
 		overscan?: number;
@@ -189,7 +189,8 @@
 		ro.observe(probe);
 		return () => ro.disconnect();
 	});
-	const rowH = $derived(rowHeight ?? probeH);
+	// rows with actions are at least 24px tall (WCAG 2.5.8): the CSS min-height below, mirrored here for the virtual list
+	const rowH = $derived(Math.max(rowHeight ?? probeH, nodeActions ? 24 : 0));
 	let viewH = $state(0);
 	let scrollTop = $state(0);
 	const start = $derived(virtual ? Math.max(0, Math.min(rows.length, Math.floor(scrollTop / rowH) - overscan)) : 0);
@@ -613,7 +614,7 @@
 		...Object.fromEntries(shown.map((r, k) => [` .tree > li:nth-child(${k + 1})`, { 'padding-inline-start': `${r.depth * 18 + 4}px` }]))
 	}}
 />
-<div class="wrap" data-sv={uid} data-actions={actionsVisibility === 'always' ? 'always' : undefined} {@attach cssvars(() => ({ '--tr-tree-row-h': rowHeight != null ? `${rowHeight}px` : undefined }))}>
+<div class="wrap" data-sv={uid} data-actions={actionsVisibility === 'always' ? 'always' : undefined} data-acts={nodeActions ? '' : undefined} {@attach cssvars(() => ({ '--tr-tree-row-h': rowHeight != null ? `${rowHeight}px` : undefined }))}>
 	<span class="probe" bind:this={probe} aria-hidden="true"></span>
 	<div
 		class="scroll" data-scroll={heightCss ? '' : undefined} {@attach cssvars(() => ({ 'height': heightCss }))} bind:this={scroller} bind:clientHeight={viewH}
@@ -686,8 +687,10 @@
 {/if}
 
 <style>
-	.wrap { position: relative; }
+	.wrap { position: relative; --_sm: var(--tr-control-h-sm, 24px); }
 	.probe { position: absolute; width: 0; height: var(--tr-tree-row-h); visibility: hidden; pointer-events: none; }
+	/* rows with actions are at least 24px tall, to hold the 24px action buttons (below) */
+	.wrap[data-acts] :is(.probe, li) { min-height: 24px; }
 	.scroll[data-scroll] { overflow: auto; }
 	.tree { margin: 0; padding: 4px; list-style: none; }
 	.tree[data-virtual] { padding-block: 0; }
@@ -710,6 +713,9 @@
 	.desc { margin-inline-start: 8px; color: var(--tr-on-surface-variant); font-size: var(--tr-text-sm); }
 	/* hidden actions take no clicks (a visibility: hidden box is not hit); visibility alone, so an app that shows them its own way (DiffFiles did) can still use them */
 	.acts, .stat { display: inline-flex; flex: none; align-items: center; gap: 2px; }
+	/* WCAG 2.5.8: a small button is 20px in compact density, and the focused row (itself a target) wraps it, so spacing cannot save it: keep small
+	   buttons in the actions at least 24px (--_sm, set on .wrap, holds the token as resolved there, so this is not a self-reference) */
+	.acts { --tr-control-h-sm: max(24px, var(--_sm)); }
 	.acts { visibility: hidden; }
 	li:hover .acts, li:focus-within .acts, [data-actions='always'] .acts { visibility: visible; }
 	/* no hover to reveal them (a phone, a tablet, a touch screen, a laptop with a touch screen): always shown */
