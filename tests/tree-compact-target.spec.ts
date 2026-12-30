@@ -33,11 +33,19 @@ test('compact without actions keeps the 22px density row, and default density ke
 	for (const b of await sizes(h, '.acts button')) expect(b.h).toBe(24);
 });
 
-test('compact virtual list with actions: rows are laid out on the 24px pitch they are drawn at, with no overlap or gap', async ({ h }) => {
+test('compact virtual list with actions and rowHeight 20: the list is measured on the 24px pitch its rows are drawn at', async ({ h }) => {
 	await density(h, 'compact');
-	await h.mount('TreeOptions', { actions: true, actionsVisibility: 'always', virtual: true });
-	await expect.poll(async () => (await sizes(h, 'li[role="treeitem"]')).length).toBeGreaterThan(4);
-	const rows = await sizes(h, 'li[role="treeitem"]');
-	for (const r of rows) expect(r.h).toBe(24);
-	for (let i = 1; i < rows.length; i++) expect(rows[i].top - rows[i - 1].top).toBe(24);
+	// 12 folders of 4 files, all expanded: 60 rows; a rowHeight under 24 must not leave the window, padding and paging on the smaller pitch
+	await h.mount('TreeAdvanced', { virtual: true, actions: true, rowHeight: 20, folders: 12, per: 4, height: 200 });
+	const scroller = h.stage.locator('.scroll[data-scroll]');
+	await expect.poll(() => scroller.evaluate((e) => e.scrollHeight)).toBe(60 * 24);
+	for (const r of await sizes(h, 'li[role="treeitem"]')) expect(r.h).toBe(24);
+	// End: the last row gets focus and is fully inside the scroller
+	await h.stage.locator('li[role="treeitem"][tabindex="0"]').focus();
+	await h.page.keyboard.press('End');
+	const last = h.stage.locator('li[role="treeitem"]:focus');
+	await expect(last).toHaveAttribute('data-id', 'f11-3');
+	const [sb, lb] = await Promise.all([scroller.boundingBox(), last.boundingBox()]);
+	expect(lb!.y).toBeGreaterThanOrEqual(sb!.y - 0.5);
+	expect(lb!.y + lb!.height).toBeLessThanOrEqual(sb!.y + sb!.height + 0.5);
 });
