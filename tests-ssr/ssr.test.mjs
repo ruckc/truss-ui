@@ -220,6 +220,17 @@ describe('server output shape', () => {
 		assert.match(out({ provider: 'unregistered-id' }), /Sign in with unregistered-id/);
 		assert.doesNotMatch(out({ provider: 'unregistered-id' }), /<svg/);
 	});
+	test('Button count renders data-digits for its CSS width, 3 for the 99+ cap (#442)', () => {
+		const out = (count) => ssr(K.Button, { icon: 'bell', count, 'aria-label': 'Notifications' }).body;
+		assert.match(out(3), /<span class="count[^"]*" data-digits="1" aria-hidden="true">3<\/span>/);
+		assert.match(out(12), /data-digits="2"[^>]*>12</);
+		assert.match(out(250), /data-digits="3"[^>]*>99\+</);
+		assert.match(out(3), /aria-label="Notifications, 3"/);
+		assert.doesNotMatch(out(0), /data-digits|class="count/);
+		// the collapsed-label rule places it like an icon-only badge
+		const collapsed = ssr(builders.Button.component, builders.Button.props(first('Button', { loading: false, label: true, icon: true, collapse: 640 })));
+		assert.match(collapsed.head, /\.count \{ top: var\(--_icon-top\); inset-inline-start: var\(--_icon-start\); inset-inline-end: auto; \}/);
+	});
 	test('Button collapseLabelBelow emits a scoped media rule only with an icon and a label', () => {
 		const out = (over) => { const r = ssr(builders.Button.component, builders.Button.props(first('Button', { loading: false, ...over }))); return r.head + r.body; };
 		const on = out({ label: true, icon: true, collapse: 640 });

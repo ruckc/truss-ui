@@ -1,10 +1,13 @@
 import { test, expect, withFreshPage, originOf, expectNoAxeViolations } from './fixtures';
 import type { Harness } from './fixtures';
+import { measureBell as measure, meets, endOver, iconPlacement } from './button-count-geometry';
+import type { M } from './button-count-geometry';
 
 // #440: Button's count badge is anchored to the icon (icon-only buttons) or placed from the centre (labelled ones), so a 44px touch
 // target or a density does not push it off a 48px app bar at the top of the viewport, nor away from the bell; and it never sticks
 // out of the button more than it used to (6px over the top, 6px past the inline end of the padding box).
-type Box = { x: number; y: number; w: number; h: number };
+// #442: on an icon-only button it sits on the icon's top inline-end corner and grows toward the inline end (the shared placement
+// helpers are in button-count-geometry.ts; the quadrant checks for 44px targets run in this sweep too).
 const phone = { viewport: { width: 375, height: 700 } };
 // hasTouch alone emulates a coarse primary pointer and keeps the 375px layout viewport (isMobile would widen it to the content)
 const coarse = { ...phone, hasTouch: true };
@@ -13,23 +16,8 @@ const labelKinds = ['label', 'expanded'] as const;
 type Kind = (typeof iconKinds)[number] | (typeof labelKinds)[number];
 const sizes = ['sm', 'md', 'lg'] as const;
 const densities = ['compact', undefined, 'comfortable'] as const;
-const counts = [3, 42, 250] as const;
+const counts = [3, 12, 250] as const;
 const dirs = ['ltr', 'rtl'] as const;
-
-const measure = (h: Harness) => h.page.evaluate(() => {
-	const b = document.querySelector('[data-testid="bell"]') as HTMLElement;
-	const r = (e: Element): Box => { const x = e.getBoundingClientRect(); return { x: x.left, y: x.top, w: x.width, h: x.height }; };
-	const badge = b.querySelector('.count')!;
-	// the padding box (the badge's containing block), unrounded
-	const s = getComputedStyle(b), bw = (k: string) => parseFloat(s.getPropertyValue(`border-${k}-width`)), o = r(b);
-	const pad = { x: o.x + bw('left'), y: o.y + bw('top'), w: o.w - bw('left') - bw('right'), h: o.h - bw('top') - bw('bottom') };
-	return { btn: o, pad, icon: r(b.querySelector('svg.tr-icon')!), badge: r(badge), bar: r(document.querySelector('[data-testid="bar"]')!), text: badge.textContent, ring: getComputedStyle(badge).boxShadow };
-});
-type M = Awaited<ReturnType<typeof measure>>;
-/** Overlapping or touching (a half pixel of rounding allowed). */
-const meets = (a: Box, b: Box) => a.x <= b.x + b.w + 0.5 && b.x <= a.x + a.w + 0.5 && a.y <= b.y + b.h + 0.5 && b.y <= a.y + a.h + 0.5;
-/** How far the badge's inline end sits past the padding box's inline end (negative: inside). */
-const endOver = (m: M, dir: 'ltr' | 'rtl') => (dir === 'ltr' ? m.badge.x + m.badge.w - (m.pad.x + m.pad.w) : m.pad.x - m.badge.x);
 
 function check(m: M, kind: Kind, dir: 'ltr' | 'rtl', what: string) {
 	// on screen, inside the 48px bar
@@ -44,11 +32,7 @@ function check(m: M, kind: Kind, dir: 'ltr' | 'rtl', what: string) {
 	expect(end, `${what}: overhang past the inline end`).toBeLessThanOrEqual(6.5);
 	if ((iconKinds as readonly string[]).includes(kind)) {
 		expect(meets(m.badge, m.icon), `${what}: badge meets the icon`).toBe(true);
-		// top 8px above the glyph, inline end 8px past the glyph's, each clamped to the 6px overhang; the inline end is fixed, so a
-		// wide count grows back over the icon
-		const iconEnd = dir === 'ltr' ? m.pad.x + m.pad.w - (m.icon.x + m.icon.w) : m.icon.x - m.pad.x;
-		expect(top, `${what}: top from the icon`).toBeCloseTo(Math.max(-6, m.icon.y - m.pad.y - 8), 0);
-		expect(end, `${what}: inline end from the icon`).toBeCloseTo(-Math.max(-6, iconEnd - 8), 0);
+		iconPlacement(m, dir, what);
 	} else {
 		// the inline-end corner, 6px out, and 6px over the top of a button up to 32px tall, never more than 22px above the centre
 		expect(end, `${what}: the corner`).toBeCloseTo(6, 0);
