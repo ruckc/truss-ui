@@ -95,6 +95,15 @@
 	import * as pdfAssets from '../../../packages/pdf/src/lib/assets';
 	import * as pdfBidi from '../../../packages/pdf/src/lib/bidi';
 	import * as pdfFixtures from '../../harness/pdf-fixtures';
+	import * as networkOps from '../../../packages/network/src/lib/ops';
+	import * as networkGeometry from '../../../packages/network/src/lib/geometry';
+	import * as networkSpatial from '../../../packages/network/src/lib/spatial';
+	import * as networkIcons from '../../../packages/network/src/lib/icons';
+	import * as networkNav from '../../../packages/network/src/lib/nav';
+	import * as networkTheme from '../../../packages/network/src/lib/theme';
+	import * as networkRender from '../../../packages/network/src/lib/render';
+	import * as networkScene from '../../../packages/network/src/lib/scene';
+	import * as networkFixtures from '../../harness/network-fixtures';
 	import * as themes from '#lib/themes.js';
 	import * as resolveColor from '#lib/resolve-color.js';
 	// #288: every shipped theme stylesheet (each is scoped to its own data-truss-theme value, so loading them all changes nothing until one is selected)
@@ -188,7 +197,7 @@
 			defaultTrussTheme: (name: string | null) => { baseTheme = name; themes.setTrussTheme(name); },
 			/** the shared stores, for tests that drive them directly */
 			api: { isTyping, hotkeys, commands, dialogs, toasts, fuzzyScore },
-			lib: { relativeTimeMod, diffWordsMod, deviceMod, breakpointsMod, datatypes, status, date, time, duration, rrule, edtf, edtfCases, color, tableExport, keys, routing, graphLayout, graphCard, chartHistogram, gridLayout, popover, env, prefs, clipboard, urlStateMod, iconRegistry, drag, testing, form, schema, pagination, password, tourGeometry, chartUtil, axisTicks, mapUtil, mapEdit, codeLang, codeTheme, codeEditorUtil, codeHighlight, codeMonaco, scrollFocusCore, scrollFocusCode, scrollFocusMarkdown, scrollFocusCharts, scrollFocusChat, codeMonacoCsp, codeMonacoDefault, codeEditorDefaults, codeFallback, codeSyntax, codePatchText, codeDiff, codeMerge, codePatch, codeFiles, codeMoves, codeRows, codeVirtual, markdown, highlight, mathml, tex, chat, pdfQuote, pdfPaging, pdfPages, pdfJs, pdfAssets, pdfBidi, pdfFixtures, themes, resolveColor, dashboard, kanban, calendarEvents, rating, pin, toc, wizard, labelsMod, media, virtualMod, masonryMod, maskMod, formatted, gantt, pwaMod, logMod }
+			lib: { relativeTimeMod, diffWordsMod, deviceMod, breakpointsMod, datatypes, status, date, time, duration, rrule, edtf, edtfCases, color, tableExport, keys, routing, graphLayout, graphCard, chartHistogram, gridLayout, popover, env, prefs, clipboard, urlStateMod, iconRegistry, drag, testing, form, schema, pagination, password, tourGeometry, chartUtil, axisTicks, mapUtil, mapEdit, codeLang, codeTheme, codeEditorUtil, codeHighlight, codeMonaco, scrollFocusCore, scrollFocusCode, scrollFocusMarkdown, scrollFocusCharts, scrollFocusChat, codeMonacoCsp, codeMonacoDefault, codeEditorDefaults, codeFallback, codeSyntax, codePatchText, codeDiff, codeMerge, codePatch, codeFiles, codeMoves, codeRows, codeVirtual, markdown, highlight, mathml, tex, chat, pdfQuote, pdfPaging, pdfPages, pdfJs, pdfAssets, pdfBidi, pdfFixtures, networkOps, networkGeometry, networkSpatial, networkIcons, networkNav, networkTheme, networkRender, networkScene, networkFixtures, themes, resolveColor, dashboard, kanban, calendarEvents, rating, pin, toc, wizard, labelsMod, media, virtualMod, masonryMod, maskMod, formatted, gantt, pwaMod, logMod }
 		};
 		// #302: truss-ol's OpenLayers style entry imports `ol`, so it stays out of the server render: loaded here, tests wait for it
 		import('../../../packages/map/src/lib/ol-style').then((m) => { if ((window as any).__h) (window as any).__h.lib.mapOlStyle = m; });

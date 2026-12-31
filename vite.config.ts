@@ -26,7 +26,8 @@ export default defineConfig({
 			{ find: /^@ruckc\/truss-markdown\/math$/, replacement: abs('./packages/markdown/src/lib/math.ts') },
 			{ find: /^@ruckc\/truss-markdown\/editor$/, replacement: abs('./packages/markdown/src/lib/editor.ts') },
 			{ find: /^@ruckc\/truss-chat$/, replacement: abs('./packages/chat/src/lib/index.ts') },
-			{ find: /^@ruckc\/truss-pdf$/, replacement: abs('./packages/pdf/src/lib/index.ts') }
+			{ find: /^@ruckc\/truss-pdf$/, replacement: abs('./packages/pdf/src/lib/index.ts') },
+			{ find: /^@ruckc\/truss-network$/, replacement: abs('./packages/network/src/lib/index.ts') }
 		]
 	},
 	plugins: [

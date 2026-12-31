@@ -549,7 +549,7 @@ jobs:
             exit 0
           fi
           VERSION=$(node -p "require('./package.json').version")
-          packages=(truss-ui truss-chart truss-graph truss-ol truss-markdown truss-chat truss-code truss-pdf)
+          packages=(truss-ui truss-chart truss-graph truss-ol truss-markdown truss-chat truss-code truss-pdf truss-network)
           start=$(date +%s)
           deadline=$((start + 900))
           pending=("${packages[@]}")

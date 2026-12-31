@@ -9,6 +9,8 @@ import * as C from '@ruckc/truss-chat';
 import { Map as OLMap, esriBasemaps } from '@ruckc/truss-ol';
 import { CodeEditor, CodeBlock, PatchText, DiffView, DiffFiles, DiffEditor } from '@ruckc/truss-code';
 import { PdfViewer, PdfDialog, ReviewPanel } from '@ruckc/truss-pdf';
+import { Network } from '@ruckc/truss-network';
+import * as netFx from './network-fixtures';
 import { samplePdf, badPdf, pdfAnnotations, reviewItems, reviewFilters, reviewActions, reviewStatuses } from './pdf-fixtures';
 import PdfReviewHarness from './PdfReviewHarness.svelte';
 import MergeViewHarness from './MergeViewHarness.svelte';
@@ -911,6 +913,31 @@ export const builders: Record<string, Builder> = {
 			return p;
 		},
 		settle: 60
+	},
+	Network: {
+		component: Network,
+		props: (c) => {
+			const doc = c.sample === 'small' ? netFx.small() : netFx.kinds();
+			const ids = doc.entities.map((e) => e.id);
+			const p: Record<string, any> = clean({
+				label: 'Investigation chart', labels: c.labels ? FR.Network : undefined, readonly: c.readonly || undefined, grid: c.grid ? { size: 20, snap: true, visible: true } : undefined,
+				emphasis: c.emphasis ? { hidden: [ids[1]], dimmed: [ids[2], doc.links[0].id], highlighted: [ids[3], doc.links[1].id] } : undefined,
+				peers: c.peers ? netFx.peers : undefined, onchange: fn('change'), onselect: fn('select'), onactivate: fn('activate'), oncursor: c.peers ? fn('cursor') : undefined
+			});
+			bind(p, 'entities', doc.entities); bind(p, 'links', doc.links); bind(p, 'mode', c.mode ?? 'select');
+			bind(p, 'selection', c.selection === 'one' ? [ids[0]] : c.selection === 'many' ? [ids[0], ids[3], doc.links[0].id] : []);
+			return p;
+		},
+		settle: 60
+	},
+	/** The performance fixture: 5,000 entities and 10,000 links (`n` / `m` override the counts). */
+	NetworkPerf: {
+		component: Network,
+		props: (c) => {
+			const doc = netFx.large((c.n as number) ?? 5000, (c.m as number) ?? 10000);
+			return { label: 'Large chart', entities: doc.entities, links: doc.links, viewport: { x: 0, y: 0, zoom: 1 } };
+		},
+		settle: 100
 	},
 	GraphOverlay: { component: GraphOverlayHarness, props: (c) => clean({ closeDelay: c.closeDelay }), settle: 60 },
 	GraphExplorer: {

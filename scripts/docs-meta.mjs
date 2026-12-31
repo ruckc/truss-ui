@@ -12,6 +12,7 @@ export const MATH = '@ruckc/truss-markdown/math';
 export const MARKDOWN_EDITOR = '@ruckc/truss-markdown/editor';
 export const CHAT = '@ruckc/truss-chat';
 export const PDF = '@ruckc/truss-pdf';
+export const NETWORK = '@ruckc/truss-network';
 
 /** [category, summary, package?, file?] */
 export const meta = {
@@ -293,7 +294,8 @@ export const files = {
 	PdfViewer: 'packages/pdf/src/lib/PdfViewer.svelte',
 	PdfDialog: 'packages/pdf/src/lib/PdfDialog.svelte',
 	ReviewPanel: 'packages/pdf/src/lib/ReviewPanel.svelte',
-	PdfReview: 'packages/pdf/src/lib/PdfReview.svelte'
+	PdfReview: 'packages/pdf/src/lib/PdfReview.svelte',
+	Network: 'packages/network/src/lib/Network.svelte'
 };
 
-export const categoryOrder = ['Foundations', 'Actions', 'Text & numbers', 'Choice', 'Date & time', 'Files', 'Layout', 'Navigation', 'Overlays', 'Data display', 'Feedback', 'Chat', 'Charts', 'Graph', 'Maps', 'Code', 'PDF'];
+export const categoryOrder = ['Foundations', 'Actions', 'Text & numbers', 'Choice', 'Date & time', 'Files', 'Layout', 'Navigation', 'Overlays', 'Data display', 'Feedback', 'Chat', 'Charts', 'Graph', 'Maps', 'Code', 'PDF', 'Network'];

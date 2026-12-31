@@ -21,6 +21,7 @@ A **Svelte 5 / SvelteKit design system** that blends Material 3's tonal surfaces
 | [`@ruckc/truss-chart`](https://truss.ruck.io/docs/packages/) | Line, bar, donut, histogram, sparkline (SVG) | peer: `svelte` |
 | [`@ruckc/truss-graph`](https://truss.ruck.io/docs/packages/) | Node/edge editor, custom nodes, 5 edge routers, minimap | peers: `svelte`, `@ruckc/truss-ui` |
 | [`@ruckc/truss-ol`](https://truss.ruck.io/docs/packages/) | OpenLayers map styled by the tokens | peers: `svelte`, `@ruckc/truss-ui`, `ol` |
+| [`@ruckc/truss-network`](https://truss.ruck.io/docs/network/) | Link-analysis network chart: canvas renderer, controlled op stream for CRDTs, presence | peers: `svelte`, `@ruckc/truss-ui` |
 
 ## Quick start
 
@@ -92,6 +93,7 @@ src/lib/              @ruckc/truss-ui (core)
 packages/charts/      @ruckc/truss-chart
 packages/graph/       @ruckc/truss-graph
 packages/map/         @ruckc/truss-ol
+packages/network/     @ruckc/truss-network
 src/routes/           the docs and demo site
 src/harness/, tests/  the component matrix and behavioural specs
 scripts/              API-reference and token extraction for the docs

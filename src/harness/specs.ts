@@ -217,6 +217,7 @@ export const specs: Record<string, Spec> = {
 		options: { layout: ['layered', 'force', 'radial'], shapes: B, legend: B, editable: B, minimap: B, labels: B },
 		mode: 'pairwise'
 	},
+	Network: { options: { sample: ['kinds', 'small'], mode: ['select', 'pan', 'link'], readonly: B, grid: B, emphasis: B, peers: B, selection: [N, 'one', 'many'], labels: B }, mode: 'pairwise' },
 	Map: { options: { basemap: ['none'], markers: B, geojson: B, popup: B, toolbar: B, selected: [N, 'a'], fitOnLoad: B, labels: B }, mode: 'pairwise' },
 	// #302: data layers, a basemap list and its switcher
 	MapLayers: { options: { switcher: B, layers: B, hybrid: B, labels: B }, mode: 'pairwise' },

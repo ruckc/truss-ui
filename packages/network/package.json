@@ -1,0 +1,48 @@
+{
+	"name": "@ruckc/truss-network",
+	"version": "1.92.0",
+	"description": "Link-analysis network charts for Truss UI: a controlled, canvas-rendered entity and link editor built for live co-editing",
+	"type": "module",
+	"license": "MIT",
+	"scripts": {
+		"package": "svelte-package -i src/lib -o dist"
+	},
+	"files": [
+		"dist",
+		"README.md"
+	],
+	"svelte": "./dist/src/index.js",
+	"types": "./dist/types/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/types/index.d.ts",
+			"svelte": "./dist/src/index.js"
+		}
+	},
+	"peerDependencies": {
+		"svelte": "^5.63.0",
+		"@ruckc/truss-ui": "^1.92.0"
+	},
+	"author": "Curtis Ruck",
+	"homepage": "https://truss.ruck.io",
+	"bugs": {
+		"url": "https://github.com/ruckc/truss-ui/issues"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/ruckc/truss-ui.git",
+		"directory": "packages/network"
+	},
+	"keywords": [
+		"svelte",
+		"sveltekit",
+		"truss",
+		"network",
+		"link-analysis",
+		"canvas",
+		"crdt"
+	]
+}

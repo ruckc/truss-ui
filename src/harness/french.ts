@@ -13,6 +13,7 @@ import type { MapLabels, ZoomControlLabels, CompassLabels, ScaleBarLabels, Attri
 import type { MarkdownLabels, MathLabels } from '@ruckc/truss-markdown';
 import type { MarkdownEditorLabels } from '@ruckc/truss-markdown/editor';
 import type { PdfViewerLabels, ReviewPanelLabels, PdfReviewLabels } from '@ruckc/truss-pdf';
+import type { NetworkLabels } from '@ruckc/truss-network';
 
 const plural = (n: number, one: string, many: string) => (n > 1 ? many : one);
 const FRAME = { chart: 'Graphique', table: 'Tableau', legend: 'Légende' };
@@ -1263,5 +1264,20 @@ export const FR = {
 		cut: (what) => `${what} coupé. Allez sur un nœud et appuyez sur Ctrl V pour le déplacer à l’intérieur.`,
 		cutCancelled: 'Coupe annulée'
 	} satisfies TreeLabels,
-	Clipboard: { copied: 'Copié dans le presse-papiers', failed: 'Impossible de copier. Copiez à la main :' } satisfies ClipboardLabels
+	Clipboard: { copied: 'Copié dans le presse-papiers', failed: 'Impossible de copier. Copiez à la main :' } satisfies ClipboardLabels,
+	Network: {
+		chart: 'réseau',
+		itemList: 'Éléments du réseau',
+		linkFromTo: 'de {from} à {to}',
+		selectedCount: '{count} sélectionnés',
+		peerSelected: 'sélectionné par {name}',
+		editLabel: 'Libellé',
+		timeAxis: 'Axe du temps',
+		minimap: 'Mini-carte',
+		instructions: 'Les flèches passent d’un élément à l’autre, Maj étend la sélection, Espace sélectionne, Entrée ouvre, F2 modifie le libellé, Suppr retire, L commence un lien, Ctrl et les flèches déplacent, plus et moins zooment, 0 ajuste, Échap annule.',
+		selected: 'sélectionné',
+		unnamed: 'Élément sans nom',
+		remoteChanges: '{added} ajoutés, {changed} modifiés, {removed} retirés',
+		linking: 'Lien depuis {from} : les flèches choisissent l’autre bout, Entrée relie, Échap annule'
+	} satisfies NetworkLabels
 };
