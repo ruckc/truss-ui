@@ -14,9 +14,14 @@ const center = async (p: Page) => { const b = (await handle(p).boundingBox())!; 
 /**
  * The sheet reads velocity from the events' own timeStamps, so a gesture is replayed with explicit CDP timestamps (#446):
  * the wall-clock gaps between Playwright's input calls (long on a loaded runner) never show up as a slower pointer.
- * `at(ms)` is the CDP timestamp `ms` of event time after the gesture starts.
+ * `at(ms)` is the CDP timestamp `ms` of event time after the gesture starts. A gesture starts no earlier than 50 ms after the last event stamped
+ * so far (a release is stamped ahead of the wall clock), so event time never runs backwards from one gesture to the next.
  */
-const eventClock = () => { const t0 = Date.now() / 1000; return (ms: number) => t0 + ms / 1000; };
+let lastStamp = 0;
+const eventClock = () => {
+	const t0 = Math.max(Date.now() / 1000, lastStamp + 0.05);
+	return (ms: number) => (lastStamp = Math.max(lastStamp, t0 + ms / 1000), t0 + ms / 1000);
+};
 /** A mouse drag by dy px in `steps` moves 16 ms apart; `pause` ms of event time pass before the release, so the pointer carries no velocity. */
 async function drag(p: Page, dy: number, pause = 0, steps = 6) {
 	const { x, y } = await center(p);
@@ -24,10 +29,17 @@ async function drag(p: Page, dy: number, pause = 0, steps = 6) {
 	const at = eventClock();
 	const mouse = (type: 'mousePressed' | 'mouseMoved' | 'mouseReleased', my: number, ms: number) =>
 		cdp.send('Input.dispatchMouseEvent', { type, x, y: my, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1, timestamp: at(ms) });
-	await mouse('mousePressed', y, 0);
-	for (let i = 1; i <= steps; i++) await mouse('mouseMoved', y + (dy * i) / steps, 16 * i);
-	await mouse('mouseReleased', y + dy, 16 * steps + pause);
-	await cdp.detach();
+	// the button is always let go and the session detached, so a gesture that fails part-way leaves no button down on the shared page
+	let done = false;
+	try {
+		await mouse('mousePressed', y, 0);
+		for (let i = 1; i <= steps; i++) await mouse('mouseMoved', y + (dy * i) / steps, 16 * i);
+		await mouse('mouseReleased', y + dy, 16 * steps + pause);
+		done = true;
+	} finally {
+		if (!done) await mouse('mouseReleased', y + dy, 16 * steps + pause).catch(() => {});
+		await cdp.detach().catch(() => {});
+	}
 	await settled(p);
 }
 const vars = (p: Page) => p.evaluate(() => { const s = document.documentElement.style; return [s.getPropertyValue('--tr-vvh'), s.getPropertyValue('--tr-vv-top'), s.getPropertyValue('--tr-keyboard-inset')]; });
@@ -160,22 +172,33 @@ test.describe('BottomSheet', () => {
 
 	test('without getCoalescedEvents (Safari, an insecure origin) every pointermove is still a velocity sample', async ({ h }) => {
 		await mount(h, { snap: 0 });
-		await h.page.evaluate(() => {
-			delete (PointerEvent.prototype as Partial<PointerEvent>).getCoalescedEvents;
-			const el = document.querySelector('.tr-bottom-sheet .handle')!;
-			const r = el.getBoundingClientRect();
-			const t0 = performance.now();
-			const pe = (t: string, y: number, ms: number) => {
-				const e = new PointerEvent(t, { pointerId: 12, clientX: r.x + 50, clientY: y, button: 0, bubbles: true, isPrimary: true });
-				Object.defineProperty(e, 'timeStamp', { value: t0 + ms });
-				return e;
-			};
-			el.dispatchEvent(pe('pointerdown', r.y + 10, 0));
-			for (const i of [1, 2, 3, 4]) window.dispatchEvent(pe('pointermove', r.y + 10 - 15 * i, 16 * i));
-			window.dispatchEvent(pe('pointerup', r.y - 50, 64));
-		});
-		await settled(h.page);
-		expect(await h.val('snap')).toBe(1);
+		// the page is shared by the worker: the method is put back whatever happens
+		try {
+			await h.page.evaluate(() => {
+				const w = window as unknown as { __gce?: PropertyDescriptor };
+				w.__gce = Object.getOwnPropertyDescriptor(PointerEvent.prototype, 'getCoalescedEvents');
+				delete (PointerEvent.prototype as Partial<PointerEvent>).getCoalescedEvents;
+				const el = document.querySelector('.tr-bottom-sheet .handle')!;
+				const r = el.getBoundingClientRect();
+				const t0 = performance.now();
+				const pe = (t: string, y: number, ms: number) => {
+					const e = new PointerEvent(t, { pointerId: 12, clientX: r.x + 50, clientY: y, button: 0, bubbles: true, isPrimary: true });
+					Object.defineProperty(e, 'timeStamp', { value: t0 + ms });
+					return e;
+				};
+				el.dispatchEvent(pe('pointerdown', r.y + 10, 0));
+				for (const i of [1, 2, 3, 4]) window.dispatchEvent(pe('pointermove', r.y + 10 - 15 * i, 16 * i));
+				window.dispatchEvent(pe('pointerup', r.y - 50, 64));
+			});
+			await settled(h.page);
+			expect(await h.val('snap')).toBe(1);
+		} finally {
+			await h.page.evaluate(() => {
+				const w = window as unknown as { __gce?: PropertyDescriptor };
+				if (w.__gce) Object.defineProperty(PointerEvent.prototype, 'getCoalescedEvents', w.__gce);
+				delete w.__gce;
+			});
+		}
 	});
 
 	test('a press that barely moves is a tap, and a cancelled drag settles on the nearest snap', async ({ h }) => {
