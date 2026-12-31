@@ -11,14 +11,23 @@ const hOf = async (p: Page) => Math.round((await sheet(p).boundingBox())!.height
 const settled = (p: Page) => p.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))));
 const mount = (h: Harness, c: Record<string, any> = {}) => h.mount('BottomSheet', c);
 const center = async (p: Page) => { const b = (await handle(p).boundingBox())!; return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
-/** A mouse drag by dy px; `pause` waits before releasing so the pointer carries no velocity. */
+/**
+ * The sheet reads velocity from the events' own timeStamps, so a gesture is replayed with explicit CDP timestamps (#446):
+ * the wall-clock gaps between Playwright's input calls (long on a loaded runner) never show up as a slower pointer.
+ * `at(ms)` is the CDP timestamp `ms` of event time after the gesture starts.
+ */
+const eventClock = () => { const t0 = Date.now() / 1000; return (ms: number) => t0 + ms / 1000; };
+/** A mouse drag by dy px in `steps` moves 16 ms apart; `pause` ms of event time pass before the release, so the pointer carries no velocity. */
 async function drag(p: Page, dy: number, pause = 0, steps = 6) {
 	const { x, y } = await center(p);
-	await p.mouse.move(x, y);
-	await p.mouse.down();
-	await p.mouse.move(x, y + dy, { steps });
-	if (pause) await p.waitForTimeout(pause);
-	await p.mouse.up();
+	const cdp = await p.context().newCDPSession(p);
+	const at = eventClock();
+	const mouse = (type: 'mousePressed' | 'mouseMoved' | 'mouseReleased', my: number, ms: number) =>
+		cdp.send('Input.dispatchMouseEvent', { type, x, y: my, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1, timestamp: at(ms) });
+	await mouse('mousePressed', y, 0);
+	for (let i = 1; i <= steps; i++) await mouse('mouseMoved', y + (dy * i) / steps, 16 * i);
+	await mouse('mouseReleased', y + dy, 16 * steps + pause);
+	await cdp.detach();
 	await settled(p);
 }
 const vars = (p: Page) => p.evaluate(() => { const s = document.documentElement.style; return [s.getPropertyValue('--tr-vvh'), s.getPropertyValue('--tr-vv-top'), s.getPropertyValue('--tr-keyboard-inset')]; });
@@ -108,15 +117,62 @@ test.describe('BottomSheet', () => {
 
 	test('however fast the flick, it goes one snap further, not past several (the velocity nudge is bounded)', async ({ h }) => {
 		await mount(h, { snap: 0 });
-		// back-to-back events: microseconds apart, so the measured velocity is enormous
+		// back-to-back events: microseconds apart, so the measured velocity is enormous (stamped explicitly: a synthetic event's own
+		// timeStamp is coarsened, so two dispatched within one tick could read as simultaneous and carry no velocity at all)
 		await h.page.evaluate(() => {
 			const el = document.querySelector('.tr-bottom-sheet .handle')!;
 			const r = el.getBoundingClientRect();
-			const ev = (t: string, y: number, target: EventTarget) => target.dispatchEvent(new PointerEvent(t, { pointerId: 9, clientX: r.x + 50, clientY: y, button: 0, bubbles: true, isPrimary: true }));
-			ev('pointerdown', r.y + 10, el);
-			ev('pointermove', r.y - 20, window);
-			ev('pointermove', r.y - 50, window);
-			ev('pointerup', r.y - 50, window);
+			const t0 = performance.now();
+			const ev = (t: string, y: number, target: EventTarget, us: number) => {
+				const e = new PointerEvent(t, { pointerId: 9, clientX: r.x + 50, clientY: y, button: 0, bubbles: true, isPrimary: true });
+				Object.defineProperty(e, 'timeStamp', { value: t0 + us / 1000 });
+				target.dispatchEvent(e);
+			};
+			ev('pointerdown', r.y + 10, el, 0);
+			ev('pointermove', r.y - 20, window, 5);
+			ev('pointermove', r.y - 50, window, 10);
+			ev('pointerup', r.y - 50, window, 15);
+		});
+		await settled(h.page);
+		expect(await h.val('snap')).toBe(1);
+	});
+
+	test('a flick a busy main thread coalesced into one pointermove still carries its velocity (#446)', async ({ h }) => {
+		await mount(h, { snap: 0 });
+		// the whole 60 px flick arrives as a single pointermove whose coalesced events hold the points the pointer passed through
+		await h.page.evaluate(() => {
+			const el = document.querySelector('.tr-bottom-sheet .handle')!;
+			const r = el.getBoundingClientRect();
+			const t0 = performance.now();
+			const pe = (t: string, y: number, ms: number, init: PointerEventInit = {}) => {
+				const e = new PointerEvent(t, { pointerId: 11, clientX: r.x + 50, clientY: y, button: 0, bubbles: true, isPrimary: true, ...init });
+				Object.defineProperty(e, 'timeStamp', { value: t0 + ms });
+				return e;
+			};
+			el.dispatchEvent(pe('pointerdown', r.y + 10, 0));
+			const pts = [1, 2, 3, 4].map((i) => pe('pointermove', r.y + 10 - 15 * i, 16 * i));
+			window.dispatchEvent(pe('pointermove', r.y - 50, 64, { coalescedEvents: pts }));
+			window.dispatchEvent(pe('pointerup', r.y - 50, 64));
+		});
+		await settled(h.page);
+		expect(await h.val('snap')).toBe(1);
+	});
+
+	test('without getCoalescedEvents (Safari, an insecure origin) every pointermove is still a velocity sample', async ({ h }) => {
+		await mount(h, { snap: 0 });
+		await h.page.evaluate(() => {
+			delete (PointerEvent.prototype as Partial<PointerEvent>).getCoalescedEvents;
+			const el = document.querySelector('.tr-bottom-sheet .handle')!;
+			const r = el.getBoundingClientRect();
+			const t0 = performance.now();
+			const pe = (t: string, y: number, ms: number) => {
+				const e = new PointerEvent(t, { pointerId: 12, clientX: r.x + 50, clientY: y, button: 0, bubbles: true, isPrimary: true });
+				Object.defineProperty(e, 'timeStamp', { value: t0 + ms });
+				return e;
+			};
+			el.dispatchEvent(pe('pointerdown', r.y + 10, 0));
+			for (const i of [1, 2, 3, 4]) window.dispatchEvent(pe('pointermove', r.y + 10 - 15 * i, 16 * i));
+			window.dispatchEvent(pe('pointerup', r.y - 50, 64));
 		});
 		await settled(h.page);
 		expect(await h.val('snap')).toBe(1);
@@ -297,7 +353,12 @@ async function phone(browser: Browser) {
 	await page.locator('#stage[data-ready="true"]').waitFor();
 	await page.evaluate(() => (window as any).__h.mount('BottomSheet', { snap: 0 }, {}));
 	const cdp = await ctx.newCDPSession(page);
-	const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x: number, y: number) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
+	// `ms`: event time since the gesture's touchStart (see eventClock), which restarts the clock
+	let at = eventClock();
+	const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x: number, y: number, ms = 0) => {
+		if (type === 'touchStart') at = eventClock();
+		return cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }], timestamp: at(ms) });
+	};
 	const val = (k: string) => page.evaluate((key) => (window as any).__h.state().vals[key], k);
 	return { ctx, page, touch, val };
 }
@@ -308,21 +369,19 @@ test.describe('BottomSheet on touch', () => {
 		const { x, y } = await center(page);
 		await touch('touchStart', x, y);
 		for (let i = 1; i <= 6; i++) {
-			await touch('touchMove', x, y - i * 30);
-			await page.waitForTimeout(20);
+			await touch('touchMove', x, y - i * 30, 20 * i);
 		}
 		// every step is still being followed: the implicit touch capture did not end the drag
 		expect(await hOf(page)).toBe(120 + 180);
-		await page.waitForTimeout(200);
-		await touch('touchEnd', x, y - 180);
+		await touch('touchEnd', x, y - 180, 20 * 6 + 200); // rested 200 ms: no velocity
 		await settled(page);
 		expect(await val('snap')).toBe(1); // 300 is nearer to 400 than to 120
 		// a quick flick up from half reaches full
 		const b = await center(page);
 		await touch('touchStart', b.x, b.y);
-		await touch('touchMove', b.x, b.y - 40);
-		await touch('touchMove', b.x, b.y - 80);
-		await touch('touchEnd', b.x, b.y - 80);
+		await touch('touchMove', b.x, b.y - 40, 16);
+		await touch('touchMove', b.x, b.y - 80, 32);
+		await touch('touchEnd', b.x, b.y - 80, 32);
 		await settled(page);
 		expect(await val('snap')).toBe(2);
 		await ctx.close();

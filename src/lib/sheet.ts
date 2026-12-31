@@ -54,7 +54,10 @@ export function sheetHandle(o: SheetHandleOptions) {
 					moved = true;
 					h = Math.min(Math.max(start - dy, lo), hi);
 					o.drag(h);
-					samples.push({ t: ev.timeStamp, y: ev.clientY });
+					// every point the browser coalesced into this move (#446): a busy main thread can fold a whole flick into one
+					// pointermove, which as a single sample would carry no velocity and settle like a slow drag
+					const pts = ev.getCoalescedEvents?.() ?? [];
+					for (const c of pts.length ? pts : [ev]) samples.push({ t: c.timeStamp, y: c.clientY });
 					samples = samples.filter((s) => ev.timeStamp - s.t <= 100);
 				},
 				end(ev, cancelled) {
