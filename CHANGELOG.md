@@ -1,3 +1,10 @@
+## [1.92.1](https://github.com/ruckc/truss-ui/compare/v1.92.0...v1.92.1) (2026-12-31)
+
+### Bug Fixes
+
+* **button:** a count below 1 shows no badge, as documented ([#442](https://github.com/ruckc/truss-ui/issues/442)) ([ef8bf20](https://github.com/ruckc/truss-ui/commit/ef8bf20ab6ce500e3bd0fe4938e913bc565c0490))
+* **button:** sit an icon-only count badge on the icon's corner and grow it outward ([#442](https://github.com/ruckc/truss-ui/issues/442)) ([e97de8a](https://github.com/ruckc/truss-ui/commit/e97de8a6200e8d11880f7ac7d3202cbbff972e49)), references [#440](https://github.com/ruckc/truss-ui/issues/440)
+
 ## [1.92.0](https://github.com/ruckc/truss-ui/compare/v1.91.1...v1.92.0) (2026-12-31)
 
 ### Features
