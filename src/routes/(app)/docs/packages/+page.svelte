@@ -61,6 +61,7 @@
 		<tr><td><code>@ruckc/truss-ol</code></td><td>An OpenLayers map styled by the tokens.</td><td>peers: <code>svelte</code>, <code>@ruckc/truss-ui</code>, <code>ol</code></td></tr>
 		<tr><td><code>@ruckc/truss-code</code></td><td>A Monaco code editor, read-only code blocks and diff views (static, multi-file and editable), themed from the tokens.</td><td>peers: <code>svelte</code>, <code>@ruckc/truss-ui</code>, <code>monaco-editor</code></td></tr>
 		<tr><td><code>@ruckc/truss-markdown</code></td><td>A safe Markdown renderer: a typed AST drawn with Svelte elements, with syntax-highlighted code blocks; TeX math as native MathML from <code>@ruckc/truss-markdown/math</code>; a Markdown editor from <code>@ruckc/truss-markdown/editor</code>.</td><td>peers: <code>svelte</code>, <code>@ruckc/truss-ui</code>; optional: <code>temml</code> (for math)</td></tr>
+		<tr><td><code>@ruckc/truss-network</code></td><td>A link-analysis chart on a canvas: entities, events and theme lines joined by fanned links, smooth at thousands of items, controlled through an op stream that suits shared editing, with presence cursors.</td><td>peers: <code>svelte</code>, <code>@ruckc/truss-ui</code></td></tr>
 		<tr><td><code>@ruckc/truss-pdf</code></td><td>A hardened pdf.js viewer: whole-page paging, a selectable text layer, jumps to a page, region, quote or destination, annotation overlays, and a review panel with next / previous and host actions.</td><td>peers: <code>svelte</code>, <code>@ruckc/truss-ui</code>; depends on <code>pdfjs-dist</code></td></tr>
 		<tr><td><code>@ruckc/truss-chat</code></td><td>Chat building blocks: thread, messages, tool calls, composer, status line and a question form.</td><td>peers: <code>svelte</code>, <code>@ruckc/truss-ui</code>; depends on <code>@ruckc/truss-markdown</code></td></tr>
 	</tbody>
@@ -147,6 +148,11 @@ async function expand(n) &#123;
 &#125;</code></pre>
 <h3>Overlays inside nodes</h3>
 <p>A <code>HoverCard</code> or <code>Popover</code> (<code>fixed</code>) in a node body is positioned against the page, not the zoomed canvas: the graph lifts it into an overlay layer outside the transformed canvas, keeps it at its natural size, and re-places it while you pan or zoom. Give such popovers an <code>anchor</code>. Pointer, wheel and key events inside the lifted card do not reach the graph.</p>
+
+<h2>Network · <code>@ruckc/truss-network</code></h2>
+<pre><code>import &#123; Network, applyOps, type NetworkChange &#125; from '@ruckc/truss-network';</code></pre>
+<pre><code>&lt;Network label="Case chart" &#123;entities&#125; &#123;links&#125; bind:selection onchange=&#123;(c) =&gt; (&#123; entities, links &#125; = applyOps(&#123; entities, links &#125;, c.ops))&#125; /&gt;</code></pre>
+<p>The chart is controlled: it reports every gesture as <code>begin</code>, <code>update</code>, <code>end</code> or <code>cancel</code> batches of ops (and single actions as <code>once</code>), and draws what you pass back. The ops are plain data, so they can go straight into a CRDT or over a socket; a remote batch mid-gesture keeps the gesture, the selection and the view. See <a href="/docs/network/">the Network page</a> for the props, live examples and the keyboard model.</p>
 
 <h2>Map · <code>@ruckc/truss-ol</code></h2>
 <p>OpenLayers is a peer dependency, so you control its version, and it is loaded lazily in the browser.</p>

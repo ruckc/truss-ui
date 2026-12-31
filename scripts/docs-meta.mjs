@@ -246,6 +246,9 @@ export const meta = {
 	PdfViewer: ['PDF', 'An inline pdf.js viewer with hardened defaults for untrusted files: one page at a time, fit page or fit width, whole-page paging by buttons, keys, wheel and swipe, a selectable text layer, jumps to a page, region, fuzzy quote or named destination (goTo reports found, partial or missing), and host-supplied annotation overlays with tooltips, selection and optional drawing.', PDF],
 	PdfDialog: ['PDF', 'A PdfViewer in a full-size Dialog, with every viewer prop passed through and goTo forwarded.', PDF],
 	ReviewPanel: ['PDF', 'A review list that drives a PdfViewer: items grouped by page (and a Document group), filter segments with counts, previous / next with j/k and [/] keys, host-defined actions with shortcuts, an optional confirmation with an excerpt and a note, auto-advance when an action takes the item out of the filter, a detail snippet, bulk selection and live announcements.', PDF],
+
+	// Network
+	Network: ['Network', 'A link-analysis chart on a canvas: people, organisations, events and theme lines joined by fanned, styled links, smooth at thousands of items. Controlled through an op stream (begin, update, end, cancel) that is safe to share with other users, with selection, marquee, drag, resize, bends, inline labels, a keyboard model, a synced screen-reader list and presence cursors.', NETWORK],
 	PdfReview: ['PDF', 'A PdfViewer and a ReviewPanel side by side in a SplitPane (stacked on narrow screens), with the review keys scoped to it and goTo, next and previous forwarded.', PDF]
 };
 

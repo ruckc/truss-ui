@@ -32942,5 +32942,324 @@
 			]
 		},
 		"source": "packages/pdf/src/lib/ReviewPanel.svelte"
+	},
+	{
+		"name": "Network",
+		"package": "@ruckc/truss-network",
+		"category": "Network",
+		"summary": "A link-analysis chart on a canvas: people, organisations, events and theme lines joined by fanned, styled links, smooth at thousands of items. Controlled through an op stream (begin, update, end, cancel) that is safe to share with other users, with selection, marquee, drag, resize, bends, inline labels, a keyboard model, a synced screen-reader list and presence cursors.",
+		"notes": "Fills in, re-ids or vetoes (null) an item the UI is about to add; the returned item is what is reported, selected and edited next.",
+		"extends": [],
+		"props": [
+			{
+				"name": "entities",
+				"type": "readonly NetworkEntity[]",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The entities to draw (plain objects keyed by `id`). The component never changes them: edits arrive through `onchange`."
+			},
+			{
+				"name": "links",
+				"type": "readonly NetworkLink[]",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The links between entities. A link whose end is missing (dangling) is tolerated: not drawn, hit or listed."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name of the chart (it is a labelled application region)."
+			},
+			{
+				"name": "selection",
+				"type": "Id[]",
+				"required": false,
+				"default": "[]",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Selected entity and link ids. Bindable."
+			},
+			{
+				"name": "viewport",
+				"type": "Viewport",
+				"required": false,
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The view: the chart point at the top-left corner and the zoom (1 = 1 CSS px per chart unit). Bindable; fits the chart on mount when unset."
+			},
+			{
+				"name": "mode",
+				"type": "Mode",
+				"required": false,
+				"default": "'select'",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "`select` (default): click, Shift+click and Shift+drag select, drags move. `pan`: every drag pans. `link`: drag from one entity to another to link them. Bindable."
+			},
+			{
+				"name": "grid",
+				"type": "GridOptions",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Grid cell size, snapping of drags and resizes, and a dot grid."
+			},
+			{
+				"name": "timeAxis",
+				"type": "TimeAxis | null",
+				"required": false,
+				"default": "null",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The time axis (P2: accepted and ignored for now, so timed items behave like untimed ones)."
+			},
+			{
+				"name": "timeEditable",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Whether gestures may change times on a time axis (P2; without a time axis it has no effect)."
+			},
+			{
+				"name": "timeZone",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "IANA zone for event dates (default the browser's)."
+			},
+			{
+				"name": "emphasis",
+				"type": "Emphasis",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Hidden, dimmed and highlighted ids (search results, filters). Hidden items take no clicks and leave keyboard navigation and the list."
+			},
+			{
+				"name": "peers",
+				"type": "readonly Peer[]",
+				"required": false,
+				"default": "[]",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Other users: their cursors and selections, in their colour with their name."
+			},
+			{
+				"name": "icons",
+				"type": "Record<string, string | string[]>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The app's icons: SVG path data per name (single colour, 24×24 viewBox), merged over the truss set."
+			},
+			{
+				"name": "readonly",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "No editing gestures and no ops; selection, pan, zoom and keyboard browsing still work."
+			},
+			{
+				"name": "renderer",
+				"type": "'auto' | 'webgl' | 'canvas'",
+				"required": false,
+				"default": "'auto'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`canvas`, `webgl` or `auto` (default). Every value draws with the canvas 2D renderer for now (WebGL is P2)."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<NetworkLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Interface strings (truss i18n convention)."
+			},
+			{
+				"name": "onchange",
+				"type": "(change: NetworkChange) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Every user edit, as a batch of operations with absolute values (gestures: begin, update, end or cancel)."
+			},
+			{
+				"name": "onselect",
+				"type": "(ids: Id[]) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "The selection changed (by the user, or because a selected item was removed)."
+			},
+			{
+				"name": "onviewport",
+				"type": "(v: Viewport) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "The view changed."
+			},
+			{
+				"name": "oncursor",
+				"type": "(p: Point | null) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Own pointer in chart units (null when it leaves), at most once an animation frame: broadcast it as your presence cursor."
+			},
+			{
+				"name": "onactivate",
+				"type": "(target: HitTarget) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Double-click or Enter on an item: its default action."
+			},
+			{
+				"name": "oncontextmenu",
+				"type": "(e: ContextMenuEvent) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "A right-click, the ContextMenu key or Shift+F10, with the target and the selection (the target joins it first)."
+			},
+			{
+				"name": "oncreate",
+				"type": "<T extends NetworkItem>(item: T, origin: ChangeOrigin) => T | null",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Fills in, re-ids or vetoes (null) an item the UI is about to add; the returned item is what is reported, selected and edited next."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			}
+		],
+		"labels": {
+			"type": "NetworkLabels",
+			"component": "Network",
+			"keys": [
+				{
+					"key": "chart",
+					"type": "string",
+					"default": "'network chart'",
+					"doc": "Role description of the chart region ('network chart')."
+				},
+				{
+					"key": "itemList",
+					"type": "string",
+					"default": "'Items in the chart'",
+					"doc": "Name of the screen-reader list of entities and their links."
+				},
+				{
+					"key": "linkFromTo",
+					"type": "string",
+					"default": "'{from} to {to}'",
+					"doc": "A link in the screen-reader list: '{from} to {to}'."
+				},
+				{
+					"key": "selectedCount",
+					"type": "string",
+					"default": "'{count} selected'",
+					"doc": "Announced when the selection changes: '{count} selected'."
+				},
+				{
+					"key": "peerSelected",
+					"type": "string",
+					"default": "'selected by {name}'",
+					"doc": "Peers' selections in the screen-reader list: 'selected by {name}'."
+				},
+				{
+					"key": "editLabel",
+					"type": "string",
+					"default": "'Label'",
+					"doc": "Name of the inline label field."
+				},
+				{
+					"key": "timeAxis",
+					"type": "string",
+					"default": "'Time axis'",
+					"doc": "Name of the time ruler (P2)."
+				},
+				{
+					"key": "minimap",
+					"type": "string",
+					"default": "'Minimap'",
+					"doc": "Name of the minimap (P2)."
+				},
+				{
+					"key": "instructions",
+					"type": "string",
+					"default": "'Arrow keys move between items, Shift extends the selection, Space selects, Enter opens, F2 edits the label, Delete removes, L starts a link, Ctrl and arrows nudge, plus and minus zoom, 0 fits, Escape cancels.'",
+					"doc": "Keyboard help, the chart's description."
+				},
+				{
+					"key": "selected",
+					"type": "string",
+					"default": "'selected'",
+					"doc": "Marks a selected item in the screen-reader list."
+				},
+				{
+					"key": "unnamed",
+					"type": "string",
+					"default": "'Unnamed item'",
+					"doc": "Name of an entity without a label."
+				},
+				{
+					"key": "remoteChanges",
+					"type": "string",
+					"default": "'{added} added, {changed} changed, {removed} removed'",
+					"doc": "Announced (politely, throttled) when others change the chart: '{added} added, {changed} changed, {removed} removed'."
+				},
+				{
+					"key": "linking",
+					"type": "string",
+					"default": "'Linking from {from}: arrows pick the other end, Enter links, Escape cancels'",
+					"doc": "Announced when a link is being drawn from the keyboard: 'Linking from {from}: arrows pick the other end, Enter links, Escape cancels'."
+				}
+			]
+		},
+		"source": "packages/network/src/lib/Network.svelte"
 	}
 ]
