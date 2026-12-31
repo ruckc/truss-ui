@@ -527,21 +527,23 @@ test.describe('labels, activation and context menu', () => {
 
 test.describe('read-only and modes', () => {
 	test('read-only: selection and panning work, edits do not and no op is ever reported', async ({ h }) => {
-		await mountApp(h, {}, { readonly: true });
-		await press(h, { x: 60, y: 30 });
-		expect(await h.val('selection')).toEqual(['a']);
-		await drag(h, { x: 60, y: 30 }, { x: 160, y: 30 });
-		expect(await h.val('viewport')).toMatchObject({ x: -150 });
-		for (const k of ['Delete', 'F2', 'l', 'Control+ArrowRight']) await h.page.keyboard.press(k);
-		await press(h, { x: 160, y: 30 });
-		await h.settle(600);
-		await press(h, { x: 160, y: 30 });
-		await h.settle(600);
-		await h.set('mode', 'link');
-		await drag(h, { x: 160, y: 30 }, { x: 460, y: 30 });
-		await h.page.evaluate(() => (window as any).__h.call('changeKind', 'a', { id: 'a', kind: 'circle', x: 0, y: 0, size: 10 }));
-		expect(await changes(h)).toEqual([]);
-		await expect(h.stage.getByRole('textbox')).toHaveCount(0);
+		await still(h, async () => {
+			await mountApp(h, {}, { readonly: true });
+			await press(h, { x: 60, y: 30 });
+			expect(await h.val('selection')).toEqual(['a']);
+			await drag(h, { x: 60, y: 30 }, { x: 160, y: 30 });
+			expect(await h.val('viewport')).toMatchObject({ x: -150 });
+			for (const k of ['Delete', 'F2', 'l', 'Control+ArrowRight']) await h.page.keyboard.press(k);
+			await press(h, { x: 160, y: 30 });
+			await h.settle(600);
+			await press(h, { x: 160, y: 30 });
+			await h.settle(600);
+			await h.set('mode', 'link');
+			await drag(h, { x: 160, y: 30 }, { x: 460, y: 30 });
+			await h.page.evaluate(() => (window as any).__h.call('changeKind', 'a', { id: 'a', kind: 'circle', x: 0, y: 0, size: 10 }));
+			expect(await changes(h)).toEqual([]);
+			await expect(h.stage.getByRole('textbox')).toHaveCount(0);
+		});
 	});
 
 	test('pan mode: every drag pans, entities included; a middle-button drag pans in any mode', async ({ h }) => {

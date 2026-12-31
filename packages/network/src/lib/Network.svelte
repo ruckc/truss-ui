@@ -272,7 +272,7 @@
 	function resize() {
 		const r = root.getBoundingClientRect();
 		size = { width: Math.max(1, Math.round(r.width)), height: Math.max(1, Math.round(r.height)) };
-		dpr = window.devicePixelRatio || 1;
+		dpr = window.devicePixelRatio;
 		canvas!.width = Math.round(size.width * dpr);
 		canvas!.height = Math.round(size.height * dpr);
 		if (!fitted && scene.entities.size) {
@@ -361,7 +361,7 @@
 
 	onMount(() => {
 		measureCtx = document.createElement('canvas').getContext('2d');
-		font = getComputedStyle(root).fontFamily || font;
+		font = getComputedStyle(root).fontFamily;
 		palette = readPalette(root);
 		colors = new ColorCache(root);
 		mounted = true;
@@ -395,7 +395,7 @@
 		};
 		const listen = () => {
 			mq?.removeEventListener('change', on);
-			mq = matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
+			mq = matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
 			mq.addEventListener('change', on);
 		};
 		listen();
@@ -480,34 +480,38 @@
 		const ed = editing;
 		if (!ed) return;
 		editing = null;
-		editor.commitLabel(ed.id, input?.value ?? ed.value);
+		editor.commitLabel(ed.id, input!.value);
 	}
 	function cancelEdit() {
 		editing = null;
 		root.focus({ preventScroll: true });
 	}
-	const editBox = $derived.by(() => {
-		if (!editing) return null;
-		void view;
-		const g = scene.eg.get(editing.id);
-		const lg = scene.lg.get(editing.id);
+	/** Where the inline editor goes, in pixels (follows the view). */
+	function boxOf(ed: { id: Id }) {
+		const g = scene.eg.get(ed.id);
+		const lg = scene.lg.get(ed.id);
 		const k = view.zoom;
 		const toScreen = (p: Point) => ({ x: (p.x - view.x) * k, y: (p.y - view.y) * k });
 		if (g?.line) return { x: 8, y: (g.line.y - view.y) * k - 28, width: 220, size: 12, multiline: false };
 		if (g) {
 			const r = g.label && g.label.align === 'center' ? { x: g.label.x - Math.max(g.shape.width, 140) / 2, y: g.label.y, width: Math.max(g.shape.width, 140) } : g.label ? { x: g.label.x - (g.label.align === 'start' ? 0 : g.label.width), y: g.label.y, width: g.label.width } : { x: g.shape.x, y: g.shape.y, width: g.shape.width };
 			const s = toScreen(r);
-			return { ...s, width: Math.max(80, r.width * k), size: Math.max(11, (g.label?.size ?? 12) * k), multiline: scene.entities.get(editing.id)?.kind === 'text' };
+			return { ...s, width: Math.max(80, r.width * k), size: Math.max(11, (g.label?.size ?? 12) * k), multiline: scene.entities.get(ed.id)!.kind === 'text' };
 		}
 		const m = toScreen(lg!.mid);
 		return { x: m.x - 80, y: m.y - 12, width: 160, size: 12, multiline: false };
-	});
+	}
+	/** The inline editor's position and size, as CSS properties (set through the CSSOM). */
+	const editStyle = () => {
+		const b = boxOf(editing!);
+		return { left: `${b.x}px`, top: `${b.y}px`, width: `${b.width}px`, 'font-size': `${b.size}px` };
+	};
 	function editKey(e: KeyboardEvent) {
 		e.stopPropagation();
 		if (e.key === 'Escape') {
 			e.preventDefault();
 			cancelEdit();
-		} else if (e.key === 'Enter' && !(e.shiftKey && editBox?.multiline)) {
+		} else if (e.key === 'Enter' && !(e.shiftKey && boxOf(editing!).multiline)) {
 			e.preventDefault();
 			commitEdit();
 			root.focus({ preventScroll: true });
@@ -583,9 +587,7 @@
 	aria-activedescendant={focusId && byId.has(focusId) && !hidden.has(focusId) ? domId(listed.findIndex((e) => e.id === focusId)) : undefined}
 	data-renderer="canvas"
 	{onkeydown}
-	onfocus={(e) => {
-		if (e.target === root) focusVisible = root.matches(':focus-visible');
-	}}
+	onfocus={() => (focusVisible = root.matches(':focus-visible'))}
 	onblur={() => (focusVisible = false)}
 >
 	{#if mounted}
@@ -609,9 +611,9 @@
 		{#each listed as e, i (e.id)}
 			<li id={domId(i)}>
 				{nameOf(e)}{#if selSet.has(e.id)}, {L.selected}{/if}{#each peerNames.get(e.id) ?? [] as name, j (j)}, {fill(L.peerSelected, { name })}{/each}
-				{#if linksOf.get(e.id)}
+				{#if linksOf.has(e.id)}
 					<ul>
-						{#each linksOf.get(e.id) ?? [] as l (l.id)}
+						{#each linksOf.get(e.id)! as l (l.id)}
 							<li>{fill(L.linkFromTo, { from: nameOf(byId.get(endId(l.from))), to: nameOf(byId.get(endId(l.to))) })}{#if l.label}: {l.label}{/if}{#if selSet.has(l.id)}, {L.selected}{/if}</li>
 						{/each}
 					</ul>
@@ -621,11 +623,11 @@
 	</ul>
 	<p id="{uid}-help" class="sr-only">{L.instructions}</p>
 	<div class="sr-only" aria-live="polite">{announcement}</div>
-	{#if editing && editBox}
-		{#if editBox.multiline}
-			<textarea bind:this={input} class="edit" aria-label={L.editLabel} value={editing.value} onkeydown={editKey} onblur={commitEdit} {@attach cssvars(() => ({ left: `${editBox.x}px`, top: `${editBox.y}px`, width: `${editBox.width}px`, 'font-size': `${editBox.size}px` }))}></textarea>
+	{#if editing}
+		{#if boxOf(editing).multiline}
+			<textarea bind:this={input} class="edit" aria-label={L.editLabel} value={editing.value} onkeydown={editKey} onblur={commitEdit} {@attach cssvars(editStyle)}></textarea>
 		{:else}
-			<input bind:this={input} class="edit" aria-label={L.editLabel} value={editing.value} onkeydown={editKey} onblur={commitEdit} {@attach cssvars(() => ({ left: `${editBox.x}px`, top: `${editBox.y}px`, width: `${editBox.width}px`, 'font-size': `${editBox.size}px` }))} />
+			<input bind:this={input} class="edit" aria-label={L.editLabel} value={editing.value} onkeydown={editKey} onblur={commitEdit} {@attach cssvars(editStyle)} />
 		{/if}
 	{/if}
 </div>
