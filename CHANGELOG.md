@@ -1,3 +1,9 @@
+## [1.92.2](https://github.com/ruckc/truss-ui/compare/v1.92.1...v1.92.2) (2026-12-31)
+
+### Bug Fixes
+
+* **bottomsheet:** read flick velocity from coalesced pointer moves; replay test gestures on event time ([#446](https://github.com/ruckc/truss-ui/issues/446)) ([c77b24f](https://github.com/ruckc/truss-ui/commit/c77b24f24ba5c7afc95da2e6d713f457d020c636))
+
 ## [1.92.1](https://github.com/ruckc/truss-ui/compare/v1.92.0...v1.92.1) (2026-12-31)
 
 ### Bug Fixes
