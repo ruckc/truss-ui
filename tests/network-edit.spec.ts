@@ -1,4 +1,5 @@
 import { test, expect, type Harness } from './fixtures';
+import { mountApp, client, changes, doc, ent, type Pt } from './network-helpers';
 
 /**
  * #447: editing a Network through the op stream. The `NetworkApp` harness keeps the document like an app does (every batch applied with
@@ -8,18 +9,9 @@ import { test, expect, type Harness } from './fixtures';
  * size 60); a theme line at y 400; links ab and bc. The view starts at (-50,-50), zoom 1.
  */
 
-type Change = { phase: string; gesture?: string; ops: any[]; origin: string; action: string };
-type Pt = { x: number; y: number };
-
-export const mountApp = (h: Harness, combo: Record<string, unknown> = {}, props: Record<string, unknown> = {}, height = 600) =>
-	h.stage.evaluate((el, hh) => { (el as HTMLElement).style.height = `${hh}px`; }, height).then(() => h.mount('NetworkApp', combo, { props }));
-export const client = (h: Harness, p: Pt): Promise<Pt> => h.page.evaluate((q) => (window as any).__h.call('toClient', q), p);
-export const changes = async (h: Harness): Promise<Change[]> => (await h.events('change')).map((e) => e.args[0] as Change);
-export const doc = async (h: Harness) => ({ entities: (await h.val('entities')) as any[], links: (await h.val('links')) as any[] });
-export const ent = async (h: Harness, id: string) => (await doc(h)).entities.find((e) => e.id === id);
 const canvas = (h: Harness) => h.stage.locator('canvas');
 
-export async function press(h: Harness, p: Pt, opts: { shift?: boolean } = {}) {
+async function press(h: Harness, p: Pt, opts: { shift?: boolean } = {}) {
 	const c = await client(h, p);
 	if (opts.shift) await h.page.keyboard.down('Shift');
 	await h.page.mouse.click(c.x, c.y);
@@ -27,7 +19,7 @@ export async function press(h: Harness, p: Pt, opts: { shift?: boolean } = {}) {
 }
 
 /** Drags from one chart point to another in steps; `hold` stops before releasing (for mid-gesture checks). */
-export async function drag(h: Harness, from: Pt, to: Pt, opts: { steps?: number; shift?: boolean; hold?: boolean; button?: 'left' | 'middle' } = {}) {
+async function drag(h: Harness, from: Pt, to: Pt, opts: { steps?: number; shift?: boolean; hold?: boolean; button?: 'left' | 'middle' } = {}) {
 	const a = await client(h, from);
 	const b = await client(h, to);
 	if (opts.shift) await h.page.keyboard.down('Shift');

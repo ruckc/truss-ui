@@ -525,7 +525,7 @@
 	}
 	/** Scrolls an entity into view and gives it keyboard focus (not selection). */
 	export function focusItem(id: Id) {
-		if (!scene.eg.has(id)) return;
+		if (!scene.eg.has(id) || hidden.has(id)) return;
 		editor.setFocus(id);
 		root.focus({ preventScroll: true });
 		focusVisible = true;
