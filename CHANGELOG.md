@@ -1,3 +1,15 @@
+## [1.92.0](https://github.com/ruckc/truss-ui/compare/v1.91.1...v1.92.0) (2026-12-31)
+
+### Features
+
+* **floatingpanel:** surface="bare", a shadow-only surface ([#441](https://github.com/ruckc/truss-ui/issues/441)) ([09cb71a](https://github.com/ruckc/truss-ui/commit/09cb71a49eeb3198cb6396769003f3b7b915eb5b))
+
+### Bug Fixes
+
+* **code:** DiffEditor cancels an unfinished diff when it unmounts ([e9853d1](https://github.com/ruckc/truss-ui/commit/e9853d1569968cce0ac1f88efbb749f55a7157d0))
+* **floatingpanel:** bare surface shadow is a ring-free drop-shadow filter ([#441](https://github.com/ruckc/truss-ui/issues/441)) ([2fd754a](https://github.com/ruckc/truss-ui/commit/2fd754ae498f0586f7bfd254a977bb59239d740f))
+* **tree:** keep node action buttons 24px in compact density (WCAG 2.5.8) ([69d7840](https://github.com/ruckc/truss-ui/commit/69d7840ab19495ac58c9b63d945b0d40bea81c34))
+
 ## [1.91.1](https://github.com/ruckc/truss-ui/compare/v1.91.0...v1.91.1) (2026-12-30)
 
 ### Bug Fixes
