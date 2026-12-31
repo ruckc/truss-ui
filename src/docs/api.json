@@ -944,7 +944,7 @@
 		"props": [
 			{
 				"name": "variant",
-				"type": "'filled' | 'tonal' | 'outlined' | 'minimal' | 'fab' | 'filled' | 'tonal' | 'outlined' | 'minimal' | 'fab'",
+				"type": "'filled' | 'tonal' | 'outlined' | 'minimal' | 'fab'",
 				"required": false,
 				"default": "'filled'",
 				"bindable": false,
@@ -964,7 +964,7 @@
 			},
 			{
 				"name": "size",
-				"type": "'sm' | 'md' | 'lg' | 'sm' | 'md' | 'lg'",
+				"type": "'sm' | 'md' | 'lg'",
 				"required": false,
 				"default": "'md'",
 				"bindable": false,
@@ -1011,7 +1011,7 @@
 			},
 			{
 				"name": "tooltip",
-				"type": "string | false | string | false",
+				"type": "string | false",
 				"required": false,
 				"bindable": false,
 				"snippet": false,
@@ -1020,7 +1020,7 @@
 			},
 			{
 				"name": "collapseLabelBelow",
-				"type": "number | true | number | true",
+				"type": "number | true",
 				"required": false,
 				"bindable": false,
 				"snippet": false,
@@ -1047,7 +1047,7 @@
 			},
 			{
 				"name": "countDisplay",
-				"type": "'number' | 'dot' | 'number' | 'dot'",
+				"type": "'number' | 'dot'",
 				"required": false,
 				"default": "'number'",
 				"bindable": false,
@@ -1707,7 +1707,7 @@
 			},
 			{
 				"name": "provider",
-				"type": "Provider | (string & {}) | ProviderSpec | Provider | (string & {}) | ProviderSpec",
+				"type": "Provider | (string & {}) | ProviderSpec",
 				"required": false,
 				"default": "'google'",
 				"bindable": false,
@@ -1717,7 +1717,7 @@
 			},
 			{
 				"name": "theme",
-				"type": "'light' | 'dark' | 'neutral' | 'auto' | 'light' | 'dark' | 'neutral' | 'auto'",
+				"type": "'light' | 'dark' | 'neutral' | 'auto'",
 				"required": false,
 				"default": "'light'",
 				"bindable": false,
@@ -1727,7 +1727,7 @@
 			},
 			{
 				"name": "shape",
-				"type": "'rectangular' | 'pill' | 'rectangular' | 'pill'",
+				"type": "'rectangular' | 'pill'",
 				"required": false,
 				"default": "'rectangular'",
 				"bindable": false,
@@ -1737,7 +1737,7 @@
 			},
 			{
 				"name": "text",
-				"type": "'signin' | 'signup' | 'continue' | 'signin' | 'signup' | 'continue'",
+				"type": "'signin' | 'signup' | 'continue'",
 				"required": false,
 				"default": "'signin'",
 				"bindable": false,
@@ -10782,7 +10782,7 @@
 		"props": [
 			{
 				"name": "padding",
-				"type": "'none' | 'sm' | 'md' | 'none' | 'sm' | 'md' | 'none' | 'sm' | 'md'",
+				"type": "'none' | 'sm' | 'md'",
 				"required": false,
 				"default": "'md'",
 				"bindable": false,
@@ -10792,7 +10792,7 @@
 			},
 			{
 				"name": "elevation",
-				"type": "0 | 1 | 2 | 3 | 0 | 1 | 2 | 3 | 0 | 1 | 2 | 3",
+				"type": "0 | 1 | 2 | 3",
 				"required": false,
 				"default": "1",
 				"bindable": false,
@@ -10811,7 +10811,7 @@
 			},
 			{
 				"name": "mediaPlaceholder",
-				"type": "IconSource | true | IconSource | true | IconSource | true",
+				"type": "IconSource | true",
 				"required": false,
 				"bindable": false,
 				"snippet": false,
@@ -10820,7 +10820,7 @@
 			},
 			{
 				"name": "mediaAspect",
-				"type": "number | string | number | string | number | string",
+				"type": "number | string",
 				"required": false,
 				"default": "'16 / 9'",
 				"bindable": false,

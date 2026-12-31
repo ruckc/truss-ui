@@ -72,6 +72,22 @@ function splitTop(s, sep) {
 }
 
 const clean = (t) => t.replace(/\s+/g, ' ').trim();
+/** The top-level members of a union type (`'a' | Array<'b' | 'c'>` is two), ignoring bars inside brackets, parentheses, braces and quotes. */
+function unionMembers(t) {
+	const out = [];
+	let depth = 0, quote = '', cur = '';
+	for (let i = 0; i < t.length; i++) {
+		const ch = t[i];
+		if (quote) { if (ch === quote && t[i - 1] !== '\\') quote = ''; }
+		else if (ch === "'" || ch === '"' || ch === '`') quote = ch;
+		else if ('<([{'.includes(ch)) depth++;
+		else if ('>)]}'.includes(ch) && !(ch === '>' && t[i - 1] === '=')) depth--;
+		else if (ch === '|' && depth === 0) { out.push(cur.trim()); cur = ''; continue; }
+		cur += ch;
+	}
+	out.push(cur.trim());
+	return out.filter(Boolean);
+}
 const docOf = (chunk) => {
 	const out = [];
 	for (const m of chunk.matchAll(/\/\*\*([\s\S]*?)\*\//g)) out.push(m[1].replace(/^\s*\*\s?/gm, '').trim());
@@ -141,7 +157,9 @@ function parseComponent(name, src) {
 		// a prop declared in several union branches: merge the types; it's required only if every branch requires it
 		const seen = props.find((p) => p.name === pname);
 		if (seen) {
-			if (!seen.type.split(' | ').includes(t)) seen.type = `${seen.type} | ${t}`;
+			// by top-level union member, so a union declared in both branches ('a' | 'b') is not repeated
+			const have = unionMembers(seen.type);
+			for (const u of unionMembers(t)) if (!have.includes(u)) { have.push(u); seen.type = `${seen.type} | ${u}`; }
 			if (opt) seen.required = false;
 			if (!seen.doc && doc) seen.doc = doc;
 			continue;
