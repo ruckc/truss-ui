@@ -23,7 +23,9 @@
     style="position: absolute; right: 16px; bottom: 16px" onclick={addMarker} />
 </div>
 <!-- over the whole page: position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)) -->`;
-	const countCode = `<Button icon="bell" count={3} aria-label="Notifications" />   <!-- name: "Notifications, 3"; 120 shows 99+ -->`;
+	const countCode = `<Button icon="bell" count={3} aria-label="Notifications" />   <!-- name: "Notifications, 3"; 120 shows 99+ -->
+<Button icon="bell" count={12} countMax={9} aria-label="Messages" />   <!-- shows 9+; name: "Messages, 9+" -->
+<Button icon="bell" count={3} countDisplay="dot" aria-label="Updates" />   <!-- a dot; name: "Updates, 3" -->`;
 	const toggleCode = `<Button toggle variant="minimal" bind:pressed={bold} onpressedchange={(p) => save(p)}>Bold</Button>`;
 	const toolCode = `<!-- a single-choice tool strip: you control pressed, no toggle -->
 <Button variant="minimal" pressed={tool === 'select'} onclick={() => (tool = 'select')}>Select</Button>
@@ -108,10 +110,13 @@
 <h2>Recipe: a count on an icon button</h2>
 <p>
 	<code>count</code> overlays a number on the corner (a notification bell), capped at <code>99+</code> and hidden at 0. It is added to the accessible name: <code>Notifications, 3</code>.
+	<code>countMax</code> sets the cap (<code>countMax={9}</code> shows <code>9+</code>, in the name too), and <code>countDisplay="dot"</code> draws a dot for tight bars while the name still carries the count.
 </p>
 <div class="demo">
 	<Button icon="bell" variant="minimal" intent="neutral" count={3} aria-label="Notifications" />
 	<Button icon="bell" variant="minimal" intent="neutral" count={120} aria-label="Alerts" />
+	<Button icon="bell" variant="minimal" intent="neutral" count={12} countMax={9} aria-label="Messages" />
+	<Button icon="bell" variant="minimal" intent="neutral" count={3} countDisplay="dot" aria-label="Updates" />
 </div>
 <pre><code>{countCode}</code></pre>
 

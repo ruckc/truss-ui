@@ -1034,7 +1034,26 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "A count overlaid on the button (a notification bell: `count={3}`), capped at `99+`, hidden at 0 or less. On an icon-only button (and a `fab`) it sits on the icon's top inline-end corner, overlapping only that corner (about 6px each way), and a wide count (`12`, `99+`) grows toward the inline end, away from the icon; with a label, at the button's top inline-end corner. It is placed from the centre, so a touch target or density never moves it off the icon or out of a 48px bar; it never sticks out more than 6px over the top or past the inline end, so on a small fine-pointer button a wide count is pushed back over the icon only as far as that limit needs. It mirrors in RTL. (Visual change in #442: an icon-only badge used to pin its inline end 8px past the icon's, so a wide count covered the icon.) It is added to the accessible name (`Notifications, 3`): with `aria-label` or `collapseLabelBelow` the name gets it appended, otherwise it is visually hidden text inside the button."
+				"doc": "A count overlaid on the button (a notification bell: `count={3}`), capped at `countMax` (`99+` by default), hidden below 1 (a fraction is floored first). On an icon-only button (and a `fab`) it sits on the icon's top inline-end corner, overlapping only that corner (about 6px each way), and a wide count (`12`, `99+`) grows toward the inline end, away from the icon; with a label, at the button's top inline-end corner. It is placed from the centre, so a touch target or density never moves it off the icon or out of a 48px bar. It never sticks out more than 6px over the top; past the inline end, at most 10px on an icon-only button (6px with a label), so on a small fine-pointer button a wide count is pushed back over the icon only as far as that limit needs. It mirrors in RTL. (Visual changes: in #442 an icon-only badge stopped pinning its inline end 8px past the icon's, which covered the icon with a wide count; in #448 its inline-end limit went from 6px to 10px, so at the default size a `12` sits on the icon's corner.) It is added to the accessible name (`Notifications, 3`, `Notifications, 99+`): with `aria-label` or `collapseLabelBelow` the name gets it appended, otherwise it is visually hidden text inside the button. `countDisplay=\"dot\"` shows a dot instead."
+			},
+			{
+				"name": "countMax",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The largest count shown as a number: a larger one shows `${countMax}+` (`countMax={9}` shows `9+`), on the badge and in the accessible name. Default 99. It is floored and kept between 1 and 99999 (a fraction below 1, 0, a negative number or `NaN` act as 1; `Infinity` as 99999), so the badge text is at most 6 characters."
+			},
+			{
+				"name": "countDisplay",
+				"type": "'number' | 'dot' | 'number' | 'dot'",
+				"required": false,
+				"default": "'number'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "How the `count` is shown. `number` (the default) is the numeric badge. `dot` is a small dot anchored to the same corner, for tight bars: no number is drawn, but the accessible name still carries the count, capped by `countMax` (`Notifications, 3`), and there is no dot when the count is below 1."
 			},
 			{
 				"name": "disabledReason",
