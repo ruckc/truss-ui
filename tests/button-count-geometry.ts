@@ -18,7 +18,7 @@ export const measureBell = (h: Harness) => h.page.evaluate(async () => {
 	range.selectNodeContents(badge);
 	return {
 		btn: o, pad, icon: r(b.querySelector('svg.tr-icon')!), badge: r(badge), bar: r(document.querySelector('[data-testid="bar"]')!),
-		text: badge.textContent, digits: badge.dataset.digits, dot: badge.dataset.dot !== undefined, textW: range.getBoundingClientRect().width, ring: getComputedStyle(badge).boxShadow
+		size: b.dataset.size, text: badge.textContent, digits: badge.dataset.digits, dot: badge.dataset.dot !== undefined, textW: range.getBoundingClientRect().width, ring: getComputedStyle(badge).boxShadow
 	};
 });
 export type M = Awaited<ReturnType<typeof measureBell>>;
@@ -43,21 +43,29 @@ export const coverShare = (m: M) => {
 	return (w * h) / (m.icon.w * m.icon.h);
 };
 
-/** #448: how far an icon-only badge may stick out past the inline end of the padding box (6px with a label, 6px over the top for both). */
-export const ICON_END_LIMIT = 10;
+/**
+ * #448: how far an icon-only badge may stick out past the inline end of the padding box: 10px at md and lg, 6px at sm (whose icon is
+ * 4px, or 2px in compact, from the edge, so more would reach a neighbour's icon in a Toolbar). With a label it is 6px; over the top 6px.
+ */
+export const endLimit = (m: M) => (m.size === 'sm' ? 6 : 10);
+/**
+ * The most it may stick out past the inline end: the limit, unless the badge is wider than the padding box plus the limit (a long count
+ * on a small button), where it starts at the button's inline start instead and sticks out by the rest.
+ */
+export const maxEnd = (m: M) => Math.max(endLimit(m), m.badge.w - m.pad.w);
 
 /**
  * #442, icon-only placement: the badge's lower inline-start corner overlaps the icon's upper inline-end corner by 6px each way and
  * the badge grows toward the inline end; where that would overhang the padding box by more than the limit it is pushed back over the
- * icon only as far as the limit needs (start = min(corner, padding width + 10 - badge width), top = max(-6, corner)). #448: the
- * inline-end limit is 10px (it was 6px, the same as the top), and the dot (countDisplay="dot", 8px) overlaps the corner by 4px
+ * icon only as far as the limit needs, but never past the inline start (start = max(0, min(corner, padding width + limit - badge width)),
+ * top = max(-6, corner)). #448: the inline-end limit is 10px at md and lg (it was 6px, as it still is at sm and over the top), and the dot (countDisplay="dot", 8px) overlaps the corner by 4px
  * each way, so it is centred on it. On a 44px touch target or larger it covers at most the icon's top inline-end quadrant, unless
  * the limit forces it further in.
  */
 export function iconPlacement(m: M, dir: Dir, what: string) {
 	const { start, centre, iconEnd } = inline(m, dir);
-	const top = m.badge.y - m.pad.y, room = m.pad.w + ICON_END_LIMIT - m.badge.w, ov = m.dot ? 4 : 6;
-	expect(start, `${what}: inline start on the icon's corner, or as far out as the 10px limit allows`).toBeCloseTo(Math.min(iconEnd - ov, room), 0);
+	const top = m.badge.y - m.pad.y, room = m.pad.w + endLimit(m) - m.badge.w, ov = m.dot ? 4 : 6;
+	expect(start, `${what}: inline start on the icon's corner, or as far out as the limit allows, never before the inline start`).toBeCloseTo(Math.max(0, Math.min(iconEnd - ov, room)), 0);
 	expect(top, `${what}: bottom ${ov}px below the icon's top, or as high as 6px allows`).toBeCloseTo(Math.max(-6, m.icon.y - m.pad.y + ov - m.badge.h), 0);
 	if (m.dot) {
 		expect([m.badge.w, m.badge.h, m.text], `${what}: an empty 8px dot`).toEqual([8, 8, '']);

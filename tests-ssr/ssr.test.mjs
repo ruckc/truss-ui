@@ -233,7 +233,7 @@ describe('server output shape', () => {
 		const collapsed = ssr(builders.Button.component, builders.Button.props(first('Button', { loading: false, label: true, icon: true, collapse: 640 })));
 		assert.match(collapsed.head, /\.count \{ top: var\(--_icon-top\); inset-inline-start: var\(--_icon-start\); inset-inline-end: auto; \}/);
 	});
-	test('Button countMax caps the badge and the name at ${countMax}+, floored and kept between 1 and 99999 (#448)', () => {
+	test('Button countMax caps the badge and the name at ${countMax}+, floored and kept between 1 and 999 (#448)', () => {
 		const out = (count, countMax) => ssr(K.Button, { icon: 'bell', count, countMax, 'aria-label': 'Notifications' }).body;
 		assert.match(out(12, 9), /<span class="count[^"]*" data-digits="2" aria-hidden="true">9\+<\/span>/);
 		assert.match(out(12, 9), /aria-label="Notifications, 9\+"/);
@@ -243,7 +243,14 @@ describe('server output shape', () => {
 		assert.match(out(12, 9.7), />9\+</); // floored
 		for (const bad of [0, 0.5, -3, NaN]) assert.match(out(5, bad), /data-digits="2"[^>]*>1\+</, String(bad)); // at least 1
 		assert.match(out(1, 0), /data-digits="1"[^>]*>1</);
-		assert.match(out(1e9, Infinity), /data-digits="6"[^>]*>99999\+</); // at most 6 characters, the widths the CSS knows
+		assert.match(out(1e9, Infinity), /data-digits="4"[^>]*>999\+</); // at most 4 characters, the widths the CSS knows
+		assert.match(out(1e9, 99999), /data-digits="4"[^>]*>999\+</);
+		assert.match(out(1e9, 1000), /aria-label="Notifications, 999\+"/);
+		// the count is floored before the cap: 9.5 is 9, at the cap, not over it
+		assert.match(out(9.5, 9), /data-digits="1"[^>]*>9</);
+		assert.match(out(9.5, 9), /aria-label="Notifications, 9"/);
+		assert.match(out(99.9, undefined), />99</);
+		assert.match(out(10.2, 9), />9\+</);
 		assert.doesNotMatch(out(0, 9), /class="count/);
 		// without an aria-label the capped text is the hidden name text
 		assert.match(ssr(K.Button, { icon: 'bell', count: 40, countMax: 9, children: undefined }).body, /<span class="tr-visually-hidden">, 9\+<\/span>/);

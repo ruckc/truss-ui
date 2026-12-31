@@ -108,6 +108,7 @@ import MenuSubCollisionHarness from './MenuSubCollisionHarness.svelte';
 import ResponsivePanelHarness from './ResponsivePanelHarness.svelte';
 import TruncateHarness from './TruncateHarness.svelte';
 import BellBarHarness from './BellBarHarness.svelte';
+import ToolbarBellsHarness from './ToolbarBellsHarness.svelte';
 import MapControlsHarness from './MapControlsHarness.svelte';
 import MapRefHarness from './MapRefHarness.svelte';
 import ChromeOverMapHarness from './ChromeOverMapHarness.svelte';
@@ -682,6 +683,7 @@ export const builders: Record<string, Builder> = {
 	ContainedChrome: { component: ContainedChromeHarness, props: (c) => clean({ size: c.size, sticky: c.sticky, variant: c.variant }) },
 	SkipLink: { component: K.SkipLink, props: (c) => clean({ labels: c.labels ? FR.SkipLink : undefined, href: opt(c.href), children: c.label ? text('Jump to main') : undefined }) },
 	Truncate: { component: TruncateHarness, props: (c) => clean({ width: c.width, label: c.label, tooltip: c.tooltip as string | false | undefined }) },
+	ToolbarBells: { component: ToolbarBellsHarness, props: (c) => clean({ size: c.size, count: c.count, countMax: c.countMax, countDisplay: c.countDisplay, dir: c.dir, density: c.density }) as any },
 	BellBar: { component: BellBarHarness, props: (c) => clean({ kind: c.kind, size: c.size, count: c.count, dir: c.dir, density: c.density, countMax: c.countMax, countDisplay: c.countDisplay }) as any },
 	ContextMenuApi: { component: ContextMenuApiHarness, props: (c) => clean({ longPress: c.longPress as boolean | number | undefined, dynamic: c.dynamic as boolean | undefined, empty: c.empty as boolean | undefined, noItems: c.noItems as boolean | undefined }) },
 	ContextMenuBare: { component: ContextMenuBareHarness, props: (c) => clean({ children: c.children as boolean | undefined }) },

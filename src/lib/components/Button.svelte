@@ -41,16 +41,18 @@
 		 * A count overlaid on the button (a notification bell: `count={3}`), capped at `countMax` (`99+` by default), hidden below 1 (a fraction is floored first).
 		 * On an icon-only button (and a `fab`) it sits on the icon's top inline-end corner, overlapping only that corner (about 6px each way), and a wide count (`12`, `99+`)
 		 * grows toward the inline end, away from the icon; with a label, at the button's top inline-end corner. It is placed from the centre, so a touch target or density
-		 * never moves it off the icon or out of a 48px bar. It never sticks out more than 6px over the top; past the inline end, at most 10px on an icon-only button (6px
-		 * with a label), so on a small fine-pointer button a wide count is pushed back over the icon only as far as that limit needs. It mirrors in RTL. (Visual changes:
-		 * in #442 an icon-only badge stopped pinning its inline end 8px past the icon's, which covered the icon with a wide count; in #448 its inline-end limit went from
-		 * 6px to 10px, so at the default size a `12` sits on the icon's corner.) It is added to the accessible name (`Notifications, 3`, `Notifications, 99+`): with
+		 * never moves it off the icon or out of a 48px bar. It never sticks out more than 6px over the top; past the inline end, at most 10px on an icon-only `md` or `lg`
+		 * button and 6px at `sm` or with a label (so it stays clear of a neighbour's icon in a Toolbar), so on a small fine-pointer button a wide count is pushed back over
+		 * the icon only as far as that limit needs, and never past the button's inline start (a 4-character `999+` on a `sm` button then sticks out further past the end).
+		 * It mirrors in RTL. In forced colors it is drawn in system colours. (Visual changes: in #442 an icon-only badge stopped pinning its inline end 8px past the icon's,
+		 * which covered the icon with a wide count; in #448 its inline-end limit went from 6px to 10px at `md` and `lg`, so at the default size a `12` sits on the icon's corner.) It is added to the accessible name (`Notifications, 3`, `Notifications, 99+`): with
 		 * `aria-label` or `collapseLabelBelow` the name gets it appended, otherwise it is visually hidden text inside the button. `countDisplay="dot"` shows a dot instead.
 		 */
 		count?: number;
 		/**
 		 * The largest count shown as a number: a larger one shows `${countMax}+` (`countMax={9}` shows `9+`), on the badge and in the accessible name. Default 99.
-		 * It is floored and kept between 1 and 99999 (a fraction below 1, 0, a negative number or `NaN` act as 1; `Infinity` as 99999), so the badge text is at most 6 characters.
+		 * It is floored and kept between 1 and 999 (a fraction below 1, 0, a negative number or `NaN` act as 1; a larger value or `Infinity` as 999), so the badge text is at most
+		 * 4 characters (`999+`). The count is floored before it is compared, so `count={9.5} countMax={9}` shows `9`.
 		 */
 		countMax?: number;
 		/**
@@ -176,10 +178,12 @@
 		`@media (max-width: ${collapse - 1}px) { .tr-btn[data-collapse=${uid}][data-collapse=${uid}] { padding: 0 !important; gap: 0; } .tr-btn[data-collapse=${uid}][data-collapse=${uid}] .label { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .tr-btn[data-collapse=${uid}][data-collapse=${uid}] .count { top: var(--_icon-top); inset-inline-start: var(--_icon-start); inset-inline-end: auto; } }`
 	);
 	const nameAttrs = $derived(collapse ? { 'aria-label': labelText, title: shortcut || typeof tooltip === 'string' ? undefined : labelText } : {});
-	/** The cap, floored and kept between 1 and 99999 (NaN acts as 1), so the badge text is at most 6 characters ("99999+"): the widths the CSS knows. */
-	const cap = $derived(countMax === undefined ? 99 : Math.min(99999, Math.max(1, Math.floor(countMax) || 1)));
+	/** The cap, floored and kept between 1 and 999 (NaN acts as 1), so the badge text is at most 4 characters ("999+"): the widths the CSS knows, and still a badge, not a bar. */
+	const cap = $derived(countMax === undefined ? 99 : Math.min(999, Math.max(1, Math.floor(countMax) || 1)));
 	// floored first, so a fraction below 1 (0.5) is hidden like 0, as the count doc promises, instead of showing a "0" badge
-	const countText = $derived(count !== undefined && Math.floor(count) >= 1 ? (count > cap ? `${cap}+` : String(Math.floor(count))) : undefined);
+	// and compared with the cap after flooring, so 9.5 under countMax 9 is "9", not "9+"
+	const countN = $derived(count === undefined ? 0 : Math.floor(count));
+	const countText = $derived(countN >= 1 ? (countN > cap ? `${cap}+` : String(countN)) : undefined);
 	/** The name the count is appended to: an explicit `aria-label`, or the collapsed label. Without one, the count is hidden text in the content. */
 	const nameBase = $derived((rest as { 'aria-label'?: string })['aria-label'] ?? (collapse ? labelText : undefined));
 	const countAttrs = $derived(countText && nameBase ? { 'aria-label': `${nameBase}, ${countText}` } : {});
@@ -337,9 +341,10 @@
 
 	/* #440/#442/#448: the badge is placed from the button's centre, never from its edges, so a taller box (a 44px touch target, a
 	   comfortable density) does not push it off a 48px app bar. It never sticks out of the padding box more than 6px over the top;
-	   past the inline end, 6px with a label and 10px on an icon-only button (#448: was 6px, which pushed a wide count back over a 16px
-	   icon at the default size).
-	   - Its width is known to CSS: data-digits (the text's length, 1 to 6: "99999+" at most, countMax is clamped to fit) sets --_n and
+	   past the inline end, 6px with a label or at sm and 10px on an icon-only md or lg button (#448: was 6px, which pushed a wide count
+	   back over a 16px icon at the default size; sm keeps 6px because its icon is only 4px, or 2px in compact, from the button's edge,
+	   so with the 2px ring and a 6px Toolbar gap more would reach a neighbour's icon).
+	   - Its width is known to CSS: data-digits (the text's length, 1 to 4: "999+" at most, countMax is clamped to fit) sets --_n and
 	     the width is n tabular digits (1ch each; "+" is as wide) plus 4px either side (2px from 3 characters, so "99+" still clears
 	     the icon's centre on a 44px target), at least 16px; so the placement below is clamped without measuring anything. "9+" is two
 	     characters, like "12".
@@ -351,10 +356,12 @@
 	   - On an icon-only button (a fab, a link, a collapsed label) it sits on the centred glyph's top inline-end corner: its lower
 	     inline-start corner overlaps the glyph's upper inline-end corner by --_ov (6px) each way, and a wide count (12, 99+) grows
 	     toward the inline end, away from the icon. Where that would stick out more than the limit (a small fine-pointer button) it is
-	     pushed back over the icon, only as far as the limit needs: inset-inline-start is min(corner, 100% + 10px - width) and top is
-	     max(-6px, corner). The glyph box is the one Button renders, --_icon (16px, 20px at lg: the size it passes to Icon, a custom
+	     pushed back over the icon, only as far as the limit needs, but never past the button's inline start (onto the previous control):
+	     inset-inline-start is max(0px, min(corner, 100% + limit - width)) and top is max(-6px, corner). Only a 4-character count on a
+	     sm button is wider than the button plus the limit; it then sticks out further past the end. The glyph box is the one Button renders, --_icon (16px, 20px at lg: the size it passes to Icon, a custom
 	     snippet icon included); a right icon alone and the 14px spinner are centred the same way.
-	   Logical insets mirror it in RTL. */
+	   Logical insets mirror it in RTL. In forced colors the badge and the dot (an empty box, painted only with a background and a
+	   shadow, which forced colors drop) keep their paint in system colours: CanvasText with a Canvas ring and Canvas text. */
 	.count {
 		--_icon: 16px;
 		--_n: 1;
@@ -363,7 +370,8 @@
 		--_h: 16px;
 		--_w: max(16px, calc(var(--_n) * 1ch + var(--_pad)));
 		--_icon-top: max(-6px, calc(50% - var(--_icon) / 2 + var(--_ov) - var(--_h)));
-		--_icon-start: min(calc(50% + var(--_icon) / 2 - var(--_ov)), calc(100% + 10px - var(--_w)));
+		--_end: 10px;
+		--_icon-start: max(0px, min(calc(50% + var(--_icon) / 2 - var(--_ov)), calc(100% + var(--_end) - var(--_w))));
 		position: absolute; top: max(-6px, calc(50% - 22px)); inset-inline-end: -6px; width: var(--_w); height: var(--_h); box-sizing: border-box;
 		display: grid; place-items: center; border-radius: var(--tr-radius-pill);
 		background: var(--tr-danger); color: var(--tr-on-danger); box-shadow: 0 0 0 2px var(--tr-surface);
@@ -372,11 +380,13 @@
 	.count[data-digits='2'] { --_n: 2; }
 	.count[data-digits='3'] { --_n: 3; --_pad: 4px; }
 	.count[data-digits='4'] { --_n: 4; --_pad: 4px; }
-	.count[data-digits='5'] { --_n: 5; --_pad: 4px; }
-	.count[data-digits='6'] { --_n: 6; --_pad: 4px; }
 	.count[data-dot] { --_w: 8px; --_h: 8px; --_ov: 4px; top: max(-4px, calc(50% - 20px)); inset-inline-end: -4px; border-radius: 50%; }
 	.tr-btn[data-size='lg'] .count { --_icon: 20px; }
+	.tr-btn[data-size='sm'] .count { --_end: 6px; }
 	.tr-btn[data-icon-only='true'] .count { top: var(--_icon-top); inset-inline-start: var(--_icon-start); inset-inline-end: auto; }
+	@media (forced-colors: active) {
+		.count { forced-color-adjust: none; background: CanvasText; color: Canvas; box-shadow: 0 0 0 2px Canvas; }
+	}
 	.spinner {
 		width: 14px; height: 14px; border-radius: 50%;
 		border: 2px solid currentColor; border-right-color: transparent;
