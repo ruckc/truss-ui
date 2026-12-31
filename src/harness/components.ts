@@ -11,6 +11,7 @@ import { CodeEditor, CodeBlock, PatchText, DiffView, DiffFiles, DiffEditor } fro
 import { PdfViewer, PdfDialog, ReviewPanel } from '@ruckc/truss-pdf';
 import { Network } from '@ruckc/truss-network';
 import * as netFx from './network-fixtures';
+import NetworkAppHarness from './NetworkAppHarness.svelte';
 import { samplePdf, badPdf, pdfAnnotations, reviewItems, reviewFilters, reviewActions, reviewStatuses } from './pdf-fixtures';
 import PdfReviewHarness from './PdfReviewHarness.svelte';
 import MergeViewHarness from './MergeViewHarness.svelte';
@@ -926,6 +927,17 @@ export const builders: Record<string, Builder> = {
 			});
 			bind(p, 'entities', doc.entities); bind(p, 'links', doc.links); bind(p, 'mode', c.mode ?? 'select');
 			bind(p, 'selection', c.selection === 'one' ? [ids[0]] : c.selection === 'many' ? [ids[0], ids[3], doc.links[0].id] : []);
+			return p;
+		},
+		settle: 60
+	},
+	/** A Network wired like an app: changes applied with applyOps (`apply`), remote batches through the bound `remote` prop. */
+	NetworkApp: {
+		component: NetworkAppHarness,
+		props: (c) => {
+			const doc = c.sample === 'kinds' ? netFx.kinds() : netFx.small();
+			const p: Record<string, any> = clean({ apply: c.apply, reid: c.reid, veto: c.veto, onselect: fn('select'), onactivate: fn('activate'), oncontextmenu: fn('contextmenu'), onviewport: fn('viewport') });
+			bind(p, 'entities', doc.entities); bind(p, 'links', doc.links); bind(p, 'selection', []); bind(p, 'mode', 'select'); bind(p, 'remote', []); bind(p, 'viewport', { x: -50, y: -50, zoom: 1 });
 			return p;
 		},
 		settle: 60

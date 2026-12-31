@@ -418,7 +418,12 @@
 		if (editing) commitEdit();
 		root.focus({ preventScroll: true });
 		focusVisible = false;
-		canvas!.setPointerCapture(e.pointerId);
+		// a synthetic pointer (no active pointer behind it) cannot be captured; the gesture still works while it stays over the canvas
+		try {
+			canvas!.setPointerCapture(e.pointerId);
+		} catch {
+			/* not an active pointer */
+		}
 		editor.pointerDown(e);
 		invalidate();
 	}
