@@ -4,7 +4,9 @@ import type { Harness } from './fixtures';
 // Geometry of Button's count badge in the BellBar harness, shared by the #440 and #442 specs.
 export type Box = { x: number; y: number; w: number; h: number };
 
-export const measureBell = (h: Harness) => h.page.evaluate(() => {
+export const measureBell = (h: Harness) => h.page.evaluate(async () => {
+	// the badge width is in ch of the badge font: measure once it has loaded (a fresh page may still use the fallback)
+	await document.fonts.ready;
 	const b = document.querySelector('[data-testid="bell"]') as HTMLElement;
 	const r = (e: Element): Box => { const x = e.getBoundingClientRect(); return { x: x.left, y: x.top, w: x.width, h: x.height }; };
 	const badge = b.querySelector('.count') as HTMLElement;
@@ -16,7 +18,7 @@ export const measureBell = (h: Harness) => h.page.evaluate(() => {
 	range.selectNodeContents(badge);
 	return {
 		btn: o, pad, icon: r(b.querySelector('svg.tr-icon')!), badge: r(badge), bar: r(document.querySelector('[data-testid="bar"]')!),
-		text: badge.textContent, digits: badge.dataset.digits, textW: range.getBoundingClientRect().width, ring: getComputedStyle(badge).boxShadow
+		text: badge.textContent, digits: badge.dataset.digits, dot: badge.dataset.dot !== undefined, textW: range.getBoundingClientRect().width, ring: getComputedStyle(badge).boxShadow
 	};
 });
 export type M = Awaited<ReturnType<typeof measureBell>>;
@@ -41,17 +43,26 @@ export const coverShare = (m: M) => {
 	return (w * h) / (m.icon.w * m.icon.h);
 };
 
+/** #448: how far an icon-only badge may stick out past the inline end of the padding box (6px with a label, 6px over the top for both). */
+export const ICON_END_LIMIT = 10;
+
 /**
  * #442, icon-only placement: the badge's lower inline-start corner overlaps the icon's upper inline-end corner by 6px each way and
- * the badge grows toward the inline end; where that would overhang the padding box by more than 6px it is pushed back over the
- * icon only as far as the 6px rule needs (start = min(corner, padding width + 6 - badge width), top = max(-6, corner)). On a 44px
- * touch target or larger it covers at most the icon's top inline-end quadrant, unless the 6px rule forces it further in.
+ * the badge grows toward the inline end; where that would overhang the padding box by more than the limit it is pushed back over the
+ * icon only as far as the limit needs (start = min(corner, padding width + 10 - badge width), top = max(-6, corner)). #448: the
+ * inline-end limit is 10px (it was 6px, the same as the top), and the dot (countDisplay="dot", 8px) overlaps the corner by 4px
+ * each way, so it is centred on it. On a 44px touch target or larger it covers at most the icon's top inline-end quadrant, unless
+ * the limit forces it further in.
  */
 export function iconPlacement(m: M, dir: Dir, what: string) {
 	const { start, centre, iconEnd } = inline(m, dir);
-	const top = m.badge.y - m.pad.y, room = m.pad.w + 6 - m.badge.w;
-	expect(start, `${what}: inline start on the icon's corner, or as far out as 6px allows`).toBeCloseTo(Math.min(iconEnd - 6, room), 0);
-	expect(top, `${what}: bottom 6px below the icon's top, or as high as 6px allows`).toBeCloseTo(Math.max(-6, m.icon.y - m.pad.y - 10), 0);
+	const top = m.badge.y - m.pad.y, room = m.pad.w + ICON_END_LIMIT - m.badge.w, ov = m.dot ? 4 : 6;
+	expect(start, `${what}: inline start on the icon's corner, or as far out as the 10px limit allows`).toBeCloseTo(Math.min(iconEnd - ov, room), 0);
+	expect(top, `${what}: bottom ${ov}px below the icon's top, or as high as 6px allows`).toBeCloseTo(Math.max(-6, m.icon.y - m.pad.y + ov - m.badge.h), 0);
+	if (m.dot) {
+		expect([m.badge.w, m.badge.h, m.text], `${what}: an empty 8px dot`).toEqual([8, 8, '']);
+		return;
+	}
 	// the text fits its CSS-computed width (1ch per tabular digit, "+" included)
 	expect(m.textW, `${what}: the count fits the badge`).toBeLessThanOrEqual(m.badge.w - 2);
 	expect(m.digits, `${what}: data-digits`).toBe(String(m.text!.length));

@@ -1,6 +1,6 @@
 import { test, expect, withFreshPage, originOf, expectNoAxeViolations } from './fixtures';
 import type { Harness } from './fixtures';
-import { measureBell as measure, meets, endOver, iconPlacement } from './button-count-geometry';
+import { measureBell as measure, meets, endOver, iconPlacement, ICON_END_LIMIT } from './button-count-geometry';
 import type { M } from './button-count-geometry';
 
 // #440: Button's count badge is anchored to the icon (icon-only buttons) or placed from the centre (labelled ones), so a 44px touch
@@ -26,11 +26,13 @@ function check(m: M, kind: Kind, dir: 'ltr' | 'rtl', what: string) {
 	expect(m.badge.x, `${what}: badge inside the bar`).toBeGreaterThanOrEqual(m.bar.x);
 	expect(m.badge.x + m.badge.w, `${what}: badge inside the bar`).toBeLessThanOrEqual(m.bar.x + m.bar.w);
 	expect(m.ring, `${what}: the 2px surface ring`).toMatch(/0px 0px 0px 2px/);
-	// never more overhang than before: 6px over the top, 6px past the inline end
-	const top = m.badge.y - m.pad.y, end = endOver(m, dir);
+	// never more overhang than before: 6px over the top, 6px past the inline end with a label
+	const top = m.badge.y - m.pad.y, end = endOver(m, dir), iconOnly = (iconKinds as readonly string[]).includes(kind);
 	expect(top, `${what}: overhang over the top`).toBeGreaterThanOrEqual(-6.5);
-	expect(end, `${what}: overhang past the inline end`).toBeLessThanOrEqual(6.5);
-	if ((iconKinds as readonly string[]).includes(kind)) {
+	// #448 changes this on purpose: an icon-only badge may stick out 10px past the inline end (was 6px), so a wide count on a small
+	// fine-pointer button is no longer pushed back over the icon; the top limit and the labelled badge keep 6px
+	expect(end, `${what}: overhang past the inline end`).toBeLessThanOrEqual((iconOnly ? ICON_END_LIMIT : 6) + 0.5);
+	if (iconOnly) {
 		expect(meets(m.badge, m.icon), `${what}: badge meets the icon`).toBe(true);
 		iconPlacement(m, dir, what);
 	} else {

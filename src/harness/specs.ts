@@ -18,6 +18,8 @@ const N = 'none';
 export const specs: Record<string, Spec> = {
 	// ───────────── actions
 	Button: { options: { variant: ['filled', 'tonal', 'outlined', 'minimal'], intent: [...intents5, 'secondary', 'accent'], size: sizes3, icon: B, rightIcon: B, loading: B, disabled: B, href: B, label: B, pressed: B, count: [N, 3, 120], anchor: [N, 'blank'] }, where: (c) => !!c.href || c.anchor === N, mode: 'pairwise' },
+	// #448: countMax and countDisplay, under their own key so the Button sample lines keep their mix
+	ButtonCount: { options: { variant: ['minimal', 'filled', 'fab'], size: sizes3, label: B, href: B, count: [3, 12, 250], countMax: [N, 9, 0.5], countDisplay: [N, 'number', 'dot'] }, mode: 'pairwise' },
 	ProviderButton: { options: { labels: B, provider: ['google', 'microsoft', 'apple', 'facebook', 'github', 'acme', 'okta', 'tweaked'], theme: ['light', 'dark', 'neutral', 'auto'], shape: ['rectangular', 'pill'], text: ['signin', 'signup', 'continue'], iconOnly: B, loading: B, disabled: B, href: B }, mode: 'pairwise' },
 	ButtonGroup: { options: { vertical: B, fill: B, count: [1, 2, 3], variant: ['filled', 'outlined'] }, mode: 'pairwise' },
 	SegmentedControl: { options: { size: sizes2, fill: B, icons: B, labels: B, value: [N, 'b'], disabledOption: B }, where: (c) => !!(c.icons || c.labels), mode: 'pairwise', initial: { labels: true } }, // labels: the options' text, not French

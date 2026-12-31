@@ -233,6 +233,37 @@ describe('server output shape', () => {
 		const collapsed = ssr(builders.Button.component, builders.Button.props(first('Button', { loading: false, label: true, icon: true, collapse: 640 })));
 		assert.match(collapsed.head, /\.count \{ top: var\(--_icon-top\); inset-inline-start: var\(--_icon-start\); inset-inline-end: auto; \}/);
 	});
+	test('Button countMax caps the badge and the name at ${countMax}+, floored and kept between 1 and 99999 (#448)', () => {
+		const out = (count, countMax) => ssr(K.Button, { icon: 'bell', count, countMax, 'aria-label': 'Notifications' }).body;
+		assert.match(out(12, 9), /<span class="count[^"]*" data-digits="2" aria-hidden="true">9\+<\/span>/);
+		assert.match(out(12, 9), /aria-label="Notifications, 9\+"/);
+		assert.match(out(9, 9), /data-digits="1"[^>]*>9</); // at the cap, the number itself
+		assert.match(out(250, undefined), /data-digits="3"[^>]*>99\+</); // the default stays 99
+		assert.match(out(1500, 999), /data-digits="4"[^>]*>999\+</);
+		assert.match(out(12, 9.7), />9\+</); // floored
+		for (const bad of [0, 0.5, -3, NaN]) assert.match(out(5, bad), /data-digits="2"[^>]*>1\+</, String(bad)); // at least 1
+		assert.match(out(1, 0), /data-digits="1"[^>]*>1</);
+		assert.match(out(1e9, Infinity), /data-digits="6"[^>]*>99999\+</); // at most 6 characters, the widths the CSS knows
+		assert.doesNotMatch(out(0, 9), /class="count/);
+		// without an aria-label the capped text is the hidden name text
+		assert.match(ssr(K.Button, { icon: 'bell', count: 40, countMax: 9, children: undefined }).body, /<span class="tr-visually-hidden">, 9\+<\/span>/);
+	});
+	test('Button countDisplay="dot" draws an empty dot and keeps the count in the name; no dot below 1 (#448)', () => {
+		const out = (props) => ssr(K.Button, { icon: 'bell', countDisplay: 'dot', 'aria-label': 'Notifications', ...props }).body;
+		const dot = out({ count: 3 });
+		assert.match(dot, /<span class="count[^"]*" data-dot="" aria-hidden="true"><\/span>/);
+		assert.doesNotMatch(dot, /data-digits/);
+		assert.match(dot, /aria-label="Notifications, 3"/);
+		assert.match(out({ count: 250 }), /aria-label="Notifications, 99\+"/);
+		assert.match(out({ count: 12, countMax: 9 }), /aria-label="Notifications, 9\+"/);
+		for (const count of [0, 0.5, -1, undefined]) {
+			assert.doesNotMatch(out({ count }), /data-dot|class="count/, String(count));
+			assert.match(out({ count }), /aria-label="Notifications"/);
+		}
+		// no aria-label: the count is hidden text in the content
+		assert.match(ssr(K.Button, { icon: 'bell', count: 4, countDisplay: 'dot' }).body, /data-dot=""[^>]*><\/span>(<!--[^>]*-->)*<span class="tr-visually-hidden">, 4<\/span>/);
+		assert.match(out({ count: 3, countDisplay: 'number' }), /data-digits="1"[^>]*>3</);
+	});
 	test('Button collapseLabelBelow emits a scoped media rule only with an icon and a label', () => {
 		const out = (over) => { const r = ssr(builders.Button.component, builders.Button.props(first('Button', { loading: false, ...over }))); return r.head + r.body; };
 		const on = out({ label: true, icon: true, collapse: 640 });

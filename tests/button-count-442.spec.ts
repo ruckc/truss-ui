@@ -1,5 +1,5 @@
 import { test, expect, withFreshPage, originOf } from './fixtures';
-import { measureBell, iconPlacement, inline, coverShare, endOver } from './button-count-geometry';
+import { measureBell, iconPlacement, inline, coverShare, endOver, ICON_END_LIMIT } from './button-count-geometry';
 
 // #442: on an icon-only Button the count badge sits on the icon's top inline-end corner and grows toward the inline end, so a wide
 // count ("12", "99+") no longer hides a 16px bell; it still never overhangs the button by more than 6px and stays in a 48px bar
@@ -33,7 +33,9 @@ test.describe('Button count badge clears the icon (#442)', () => {
 						expect(coverShare(m), `${what}: covers at most a quadrant`).toBeLessThanOrEqual(0.25);
 						expect(iconEnd - start, `${what}: overlaps the icon's corner`).toBeGreaterThan(2);
 						expect(m.badge.y - m.pad.y, `${what}: overhang over the top`).toBeGreaterThanOrEqual(-6.5);
-						expect(endOver(m, dir), `${what}: overhang past the inline end`).toBeLessThanOrEqual(6.5);
+						// #448 changes this on purpose: the limit is 10px (was 6px), so "99+" is no longer held 6px out but sits on the corner like the
+						// shorter counts (about 7px past the inline end)
+						expect(endOver(m, dir), `${what}: overhang past the inline end`).toBeLessThanOrEqual(ICON_END_LIMIT + 0.5);
 						expect(m.badge.y, `${what}: inside the bar`).toBeGreaterThanOrEqual(m.bar.y);
 						starts.push(start);
 					}
@@ -45,7 +47,9 @@ test.describe('Button count badge clears the icon (#442)', () => {
 		}, enzarb);
 	});
 
-	test('fine sm and md: a wide count is pushed back over the icon only as far as the 6px rule needs', async ({ h, browser }) => {
+	// #448 changes this on purpose: the inline-end limit of an icon-only badge is 10px (was 6px), so "at the limit" means 10px past the
+	// inline end; at md a 2-character count now sits on the corner instead of at the limit (button-count-448.spec.ts measures it)
+	test('fine sm and md: a wide count is pushed back over the icon only as far as the 10px limit needs', async ({ h, browser }) => {
 		await withFreshPage(browser, originOf(h), async (p) => {
 			for (const size of ['sm', 'md'] as const)
 				for (const dir of dirs)
@@ -56,7 +60,7 @@ test.describe('Button count badge clears the icon (#442)', () => {
 						iconPlacement(m, dir, what);
 						const { start, iconEnd } = inline(m, dir);
 						// either on the corner, or exactly at the 6px limit
-						const atCorner = Math.abs(start - (iconEnd - 6)) < 0.5, atLimit = Math.abs(endOver(m, dir) - 6) < 0.5;
+						const atCorner = Math.abs(start - (iconEnd - 6)) < 0.5, atLimit = Math.abs(endOver(m, dir) - ICON_END_LIMIT) < 0.5;
 						expect(atCorner || atLimit, `${what}: on the corner or at the limit`).toBe(true);
 						expect(m.badge.y - m.pad.y, `${what}: overhang over the top`).toBeGreaterThanOrEqual(-6.5);
 					}
