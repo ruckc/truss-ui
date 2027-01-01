@@ -296,6 +296,27 @@ export const PRINT_SETTLE_MS = 60_000;
 const jobs = new Set<() => void>();
 /** How many prints have their pages in the document (`<html>` has `trn-printing` while any does). */
 let printing = 0;
+/** The fallback page margin (for browsers without named pages), adopted by the document only while a chart print is pending. */
+let pageSheet: CSSStyleSheet | null = null;
+
+/**
+ * Adds or removes the fallback `@page { margin }` rule: a constructed style sheet on `document.adoptedStyleSheets` (no <style> element,
+ * no inline style: CSP allows it), so the host app's own printing is never affected. Skipped where constructed sheets are not supported.
+ */
+function pageMargin(doc: Document, on: boolean) {
+	const Sheet = doc.defaultView?.CSSStyleSheet;
+	if (!Sheet || !Array.isArray(doc.adoptedStyleSheets) || typeof Sheet.prototype.replaceSync !== 'function') return;
+	if (on) {
+		if (!pageSheet) {
+			pageSheet = new Sheet();
+			pageSheet.replaceSync(`@page { margin: ${PAGE_MARGIN_MM}mm; }`);
+		}
+		if (!doc.adoptedStyleSheets.includes(pageSheet)) doc.adoptedStyleSheets = [...doc.adoptedStyleSheets, pageSheet];
+	} else if (pageSheet) {
+		const sheet = pageSheet;
+		doc.adoptedStyleSheets = doc.adoptedStyleSheets.filter((x) => x !== sheet);
+	}
+}
 
 /**
  * Prints pages: puts them in a print-only container (the component's print style sheet shows it, and hides the rest of the page, while
@@ -320,7 +341,10 @@ export function printPages(pages: readonly string[], plan: PrintPlan, win: Windo
 		box.appendChild(page);
 	}
 	doc.body.appendChild(box);
-	if (printing++ === 0) doc.documentElement.classList.add('trn-printing');
+	if (printing++ === 0) {
+		doc.documentElement.classList.add('trn-printing');
+		pageMargin(doc, true);
+	}
 	let resolve!: () => void;
 	let reject!: (e: unknown) => void;
 	const done = new Promise<void>((res, rej) => ([resolve, reject] = [res, rej]));
@@ -335,7 +359,10 @@ export function printPages(pages: readonly string[], plan: PrintPlan, win: Windo
 		settled = true;
 		jobs.delete(settle);
 		box.remove();
-		if (--printing === 0) doc.documentElement.classList.remove('trn-printing');
+		if (--printing === 0) {
+			doc.documentElement.classList.remove('trn-printing');
+			pageMargin(doc, false);
+		}
 		win.removeEventListener('afterprint', onAfter);
 		media.removeEventListener('change', onMedia);
 		for (const t of BACK) win.removeEventListener(t, onBack);

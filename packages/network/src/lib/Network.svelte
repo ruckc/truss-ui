@@ -1068,11 +1068,8 @@
 			page: trn-a3-landscape;
 		}
 	}
-	/* the margin matches PAGE_MARGIN_MM in export.ts; the unnamed rule is for browsers without named pages, whose pages are laid out
-	   for it too (it sets the margin of any printed page of the app, as most browsers' own default margin is about the same) */
-	@page {
-		margin: 10mm;
-	}
+	/* the margin matches PAGE_MARGIN_MM in export.ts (which adds an unnamed @page rule with it, only while a chart prints, for browsers
+	   without named pages) */
 	@page trn-a4-portrait {
 		size: A4 portrait;
 		margin: 10mm;

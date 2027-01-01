@@ -871,3 +871,97 @@ test.describe('print review fixes', () => {
 		expect(await job(h, 'hold', ['second', 'wait', 'end-second'])).toEqual(['print 1:true', 'pending 1:true', 'print 1:true', 'done 1:true', 'done 1:true', 'done 0:false']);
 	});
 });
+
+test.describe('print: the fallback page margin', () => {
+	/** Unnamed @page rules with a margin: in the adopted style sheets, and in the document's own (the component's among them). */
+	const rules = (h: Harness) =>
+		h.page.evaluate(() => {
+			const count = (sheets: Iterable<CSSStyleSheet>) => {
+				let n = 0;
+				for (const s of sheets) {
+					let list: CSSRuleList;
+					try {
+						list = s.cssRules;
+					} catch {
+						continue;
+					}
+					for (const r of list) if (r instanceof CSSPageRule && r.selectorText === '' && r.style.getPropertyValue('margin')) n++;
+				}
+				return n;
+			};
+			return { adopted: count(document.adoptedStyleSheets), sheets: count(document.styleSheets) };
+		});
+	/** Stubs window.print: records the rules while the dialog is open; `throw` fails, `hold` never reports it closed. */
+	const stub = (h: Harness, mode: 'hold' | 'throw') =>
+		h.page.evaluate((m) => {
+			const w = window as any;
+			w.__realPrint ??= w.print;
+			w.__during = [];
+			w.print = () => {
+				w.__during.push(document.adoptedStyleSheets.some((s) => [...s.cssRules].some((r) => r instanceof CSSPageRule && r.selectorText === '' && r.style.getPropertyValue('margin') === '10mm')));
+				if (m === 'throw') throw new Error('no printer');
+			};
+		}, mode);
+	const unstub = (h: Harness) => h.page.evaluate(() => { const w = window as any; if (w.__realPrint) w.print = w.__realPrint; });
+	const during = (h: Harness): Promise<boolean[]> => h.page.evaluate(() => (window as any).__during);
+
+	test('is adopted only while a chart print is pending, and removed on every way a print ends', async ({ h }) => {
+		await mountApp(h, { sample: 'kinds' });
+		expect(await rules(h)).toEqual({ adopted: 0, sheets: 0 });
+		try {
+			// settled by a fallback (a pointer move after print() returned)
+			await stub(h, 'hold');
+			const a = h.page.evaluate(() => (window as any).__h.call('print'));
+			await expect.poll(async () => (await during(h)).length).toBe(1);
+			expect(await rules(h)).toEqual({ adopted: 1, sheets: 0 });
+			await h.page.evaluate(() => dispatchEvent(new PointerEvent('pointermove')));
+			expect(((await a) as { ok: boolean }).ok).toBe(true);
+			expect(await during(h)).toEqual([true]);
+			expect(await rules(h)).toEqual({ adopted: 0, sheets: 0 });
+			// a second print replacing a pending one: still one rule, gone after
+			await stub(h, 'hold');
+			const b = h.page.evaluate(() => (window as any).__h.call('print'));
+			await expect.poll(async () => (await during(h)).length).toBe(1);
+			const c = h.page.evaluate(() => (window as any).__h.call('print'));
+			await b;
+			await expect.poll(async () => (await during(h)).length).toBe(2);
+			expect(await rules(h)).toEqual({ adopted: 1, sheets: 0 });
+			// unmounting ends it
+			await h.reset();
+			await c;
+			expect(await rules(h)).toEqual({ adopted: 0, sheets: 0 });
+			// a dialog that cannot open
+			await mountApp(h, { sample: 'kinds' });
+			await stub(h, 'throw');
+			expect(((await call(h, 'print')) as { ok: boolean }).ok).toBe(false);
+			expect(await during(h)).toEqual([true]);
+			expect(await rules(h)).toEqual({ adopted: 0, sheets: 0 });
+		} finally {
+			await unstub(h);
+		}
+	});
+
+	test('is left out where constructed style sheets are not available (never a global rule instead)', async ({ h }) => {
+		await mountApp(h);
+		const got = await h.page.evaluate(async () => {
+			const { printPages, printPlan } = (window as any).__h.lib.networkExport;
+			// a document without a window (no CSSStyleSheet to construct)
+			const doc = document.implementation.createHTMLDocument('print');
+			const et = new EventTarget();
+			const mql = Object.assign(new EventTarget(), { matches: false });
+			let seen = '';
+			const win = {
+				document: doc,
+				addEventListener: et.addEventListener.bind(et),
+				removeEventListener: et.removeEventListener.bind(et),
+				matchMedia: () => mql,
+				print: () => (seen = `${doc.querySelectorAll('.trn-print').length} ${doc.adoptedStyleSheets.length} ${doc.querySelectorAll('style').length} ${document.adoptedStyleSheets.length}`)
+			};
+			const j = printPages(['<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>'], printPlan({ x: 0, y: 0, width: 100, height: 100 }), win);
+			et.dispatchEvent(new Event('afterprint'));
+			await j.done;
+			return seen;
+		});
+		expect(got).toBe('1 0 0 0');
+	});
+});
