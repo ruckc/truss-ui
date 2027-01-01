@@ -364,7 +364,11 @@ export interface NetworkApi {
 	/** Chart ⇄ client coordinates. */
 	toChart(client: Point): Point;
 	toClient(chart: Point): Point;
-	/** Runs a layout in a worker; reports the result as one `once` change with `origin: 'layout'`. Rejects with an AbortError when cancelled. */
+	/**
+	 * Runs a layout in a worker; reports the result as one `once` change (`origin` and `action` `'layout'`) of absolute moves for what moved,
+	 * at the start of the animation to it. Resolves when the animation ends; rejects with an AbortError when cancelled (through `signal`, or by a
+	 * newer `layout()`), reporting nothing. Read-only, it resolves without computing or reporting anything.
+	 */
 	layout(kind: LayoutKind, options?: LayoutOptions): Promise<void>;
 	exportSvg(options?: ExportOptions): Promise<string>;
 	exportPng(options?: ExportOptions & { scale?: number }): Promise<Blob>;
@@ -379,16 +383,21 @@ export interface NetworkApi {
 export type LayoutKind = 'force' | 'circular' | 'hierarchical' | 'grouped' | 'minimize-crossings' | 'themeline-order';
 
 export type LayoutOptions = {
-	/** Only these move (others are obstacles); default the selection if any, else everything. */
+	/** Only these move (others, and locked ones, are obstacles); default the selected entities if any, else every visible entity. */
 	ids?: Id[];
+	/** Cancels the layout: the promise rejects with an AbortError and nothing is reported. After the result was reported it only ends the animation. */
 	signal?: AbortSignal;
-	/** Animate to the result (default true unless reduced motion). The change is reported once, with final positions. */
+	/**
+	 * Animate to the result (default true unless reduced motion, or more than 400 entities move). The change is reported once, with the final
+	 * positions, when the animation starts.
+	 */
 	animate?: boolean;
 	/** hierarchical: root ids and direction. */
 	roots?: Id[];
 	direction?: 'down' | 'up' | 'right' | 'left';
-	/** grouped: a group key per id (e.g. from `meta`); each group is laid out as a cluster around its hub. */
+	/** grouped: a group key per id (e.g. from `meta`); each group is laid out as a cluster around its hub (ids without one are groups of their own). */
 	groupOf?: (id: Id) => string | undefined;
+	/** The gap between neighbours, in chart units (default 48). */
 	spacing?: number;
 };
 

@@ -392,8 +392,8 @@ export class Editor {
 		}
 	}
 
-	/** Keeps a finished gesture's overrides until the next document arrives (or 600 ms), so the result does not flicker back. */
-	private settle(ids: Id[]) {
+	/** Keeps a finished gesture's (or a layout animation's) overrides until the next document arrives (or 600 ms), so the result does not flicker back. */
+	settle(ids: Id[]) {
 		for (const id of ids) this.settling.add(id);
 		clearTimeout(this.settleTimer);
 		this.settleTimer = setTimeout(() => this.unsettle(), 600);
@@ -781,6 +781,13 @@ export class Editor {
 		if (!item || (item.label ?? '') === value) return;
 		const patch = { label: value === '' ? null : value };
 		this.emit('once', undefined, [sc.entities.has(id) ? { op: 'set', id, type: 'entity', patch } : { op: 'set', id, type: 'link', patch }], 'keyboard', 'label');
+	}
+
+	/** Reports a layout's result: one `once` batch of absolute moves (nothing when read-only or when nothing moved). */
+	layoutResult(ops: NetworkOp[]): boolean {
+		if (!this.editable() || !ops.length) return false;
+		this.emit('once', undefined, ops, 'layout', 'layout');
+		return true;
 	}
 
 	/** Changes an entity's kind under the same id (a `replace` op). */

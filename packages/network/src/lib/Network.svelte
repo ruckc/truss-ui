@@ -31,6 +31,7 @@
 	import { GlyphCache } from './icons.js';
 	import { endId, LINE_H } from './geometry.js';
 	import { linksByEnd, revealView, zoomAround } from './nav.js';
+	import { LayoutRunner, abortError, layoutMoves, layoutRequest, type Moved } from './layout-client.js';
 	import type { ChangeOrigin, ContextMenuEvent, Emphasis, ExportOptions, GridOptions, HitTarget, Id, LayoutKind, LayoutOptions, Mode, NetworkChange, NetworkEntity, NetworkItem, NetworkLink, NetworkProps, Peer, Point, TimeAxis, Viewport } from './types.js';
 
 	type OwnProps = {
@@ -478,6 +479,9 @@
 			clearTimeout(sayTimer);
 			clearTimeout(remoteTimer);
 			clearTimeout(againTimer);
+			layoutCtl?.abort();
+			finishAnimation();
+			runner?.stop();
 			editor.destroy();
 		};
 	});
@@ -511,6 +515,7 @@
 	}
 
 	function onpointerdown(e: PointerEvent) {
+		finishAnimation();
 		if (editing) commitEdit();
 		root.focus({ preventScroll: true });
 		focusVisible = false;
@@ -539,6 +544,7 @@
 	/* ───────────── keyboard ───────────── */
 	function onkeydown(e: KeyboardEvent) {
 		if (e.target !== root) return;
+		finishAnimation();
 		if (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey)) {
 			const id = focusId ?? selection[0];
 			const g = id ? scene.eg.get(id) : undefined;
@@ -649,11 +655,77 @@
 		editor.changeKind(id, item, 'api');
 	}
 	const later = (what: string) => Promise.reject(new DOMException(`truss-network: ${what} is not available yet (P2)`, 'NotSupportedError'));
-	/** Runs a layout (P2: rejects with a NotSupportedError for now). */
-	export function layout(kind: LayoutKind, options?: LayoutOptions): Promise<void> {
-		void kind;
-		void options;
-		return later('layout');
+
+	/* ───────────── layout ───────────── */
+	let runner: LayoutRunner | undefined;
+	let layoutCtl: AbortController | null = null;
+	/** The running layout animation: what moves, and how to end it (jump to the end and hand the result to the editor's settling). */
+	let anim: { moved: Moved[]; raf: number; done: () => void } | null = null;
+	/** More entities than this move without animation (a frame would have to lay out every one of them and their links). */
+	const ANIMATE_MAX = 400;
+	const ANIMATE_MS = 400;
+
+	/** Shows the animation's last frame at once and settles it (a gesture, a key, a new layout or teardown interrupts it). */
+	function finishAnimation() {
+		const a = anim;
+		if (!a) return;
+		anim = null;
+		cancelAnimationFrame(a.raf);
+		for (const m of a.moved) if (scene.entities.has(m.id)) scene.override(m.id, m.to);
+		editor.settle(a.moved.map((m) => m.id));
+		invalidate();
+		a.done();
+	}
+
+	function animate(moved: Moved[]): Promise<void> {
+		return new Promise((done) => {
+			const t0 = performance.now();
+			const a = { moved, raf: 0, done };
+			anim = a;
+			const step = (t: number) => {
+				if (anim !== a) return;
+				const k = Math.min(1, (t - t0) / ANIMATE_MS);
+				if (k >= 1) return finishAnimation();
+				const ease = 1 - (1 - k) ** 3;
+				for (const m of moved) if (scene.entities.has(m.id)) scene.override(m.id, { x: m.from.x + (m.to.x - m.from.x) * ease, y: m.from.y + (m.to.y - m.from.y) * ease });
+				invalidate();
+				a.raf = requestAnimationFrame(step);
+			};
+			a.raf = requestAnimationFrame(step);
+		});
+	}
+
+	/**
+	 * Runs a layout in a worker. `ids` (default the selected entities, else every visible one) move; every other entity, and locked ones, stay
+	 * where they are as obstacles. The result is reported as one `once` change (origin and action `layout`) of absolute moves for what
+	 * actually moved, at the start of the animation to it, so the document holds the final positions from the first frame. A new layout
+	 * cancels a running one. Read-only, nothing is computed or reported and the promise resolves.
+	 */
+	export async function layout(kind: LayoutKind, options: LayoutOptions = {}): Promise<void> {
+		if (options.signal?.aborted) throw abortError();
+		if (readonly || !alive) return;
+		layoutCtl?.abort();
+		finishAnimation();
+		const ctl = new AbortController();
+		layoutCtl = ctl;
+		const stop = () => ctl.abort();
+		options.signal?.addEventListener('abort', stop, { once: true });
+		try {
+			const req = layoutRequest(scene, kind, options, { selection, hidden: (id) => hidden.has(id), timeAxis: !!timeAxis });
+			runner ??= new LayoutRunner();
+			const res = await runner.run(req, ctl.signal);
+			if (ctl.signal.aborted) throw abortError();
+			if (!alive || readonly) return;
+			const { ops, moved } = layoutMoves(scene, req, res);
+			if (!editor.layoutResult(ops)) return;
+			// cancelled after the result was reported: the change stands, the animation jumps to its end
+			ctl.signal.addEventListener('abort', finishAnimation, { once: true });
+			const motion = (options.animate ?? true) && !prefersReducedMotion() && moved.length <= ANIMATE_MAX;
+			if (motion) await animate(moved);
+		} finally {
+			options.signal?.removeEventListener('abort', stop);
+			if (layoutCtl === ctl) layoutCtl = null;
+		}
 	}
 	/** Exports SVG (P2: rejects with a NotSupportedError for now). */
 	export function exportSvg(options?: ExportOptions): Promise<string> {

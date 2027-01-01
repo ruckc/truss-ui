@@ -45,6 +45,25 @@ npm install ./ruckc-truss-network-<version>.tgz @ruckc/truss-ui
 - A batch from another user can arrive mid-gesture. It does not reset the gesture, the selection or the view, and an item removed under the pointer simply leaves the gesture.
 - `oncreate` can give a new item your own id, or veto it by returning `null`.
 
+## Automatic layout
+
+```ts
+let chart: ReturnType<typeof Network>; // bind:this={chart}
+const ctl = new AbortController();
+await chart.layout('force', { ids: pathIds, signal: ctl.signal }); // only the path moves
+```
+
+- Kinds: `force`, `circular`, `hierarchical` (`roots`, `direction`), `grouped` (`groupOf`: a cluster around a hub per group), `minimize-crossings` and `themeline-order` (orders theme lines top to bottom so fewer links cross them; theme lines only, `y` only, in the heights they already had).
+- Only `ids` move: by default the selected entities, else every visible one. Every other entity, locked ones and hidden ones stay where they are; visible ones are obstacles. Theme lines move only in `themeline-order`. With `timeAxis` set, events move vertically only, and their moves carry no `x`.
+- The result is one `onchange` batch: `phase: 'once'`, `origin: 'layout'`, `action: 'layout'`, with absolute, whole-unit `move` ops for the entities that moved (no batch when nothing moved).
+- It is reported at the **start** of the animation, with the final positions, so the document holds the result from the first frame and peers never see intermediate positions. The promise resolves when the animation ends. With reduced motion, `animate: false` or more than 400 entities moving, the result shows at once.
+- Every kind but `themeline-order` ends with a readability pass: an entity that overlaps another, sits on a link it does not belong to, or has a link running behind an unrelated entity is moved to the nearest place where that stops (12 units of clearance). This matters most for find-path: `layout(kind, { ids: path })` lays the path out around the fixed chart.
+- Results are deterministic: the same document and options give the same moves.
+- Cancel with `signal`: the promise rejects with an `AbortError`, the worker is terminated, and nothing is reported. A new `layout()` cancels a running one. Aborting after the result was reported only ends the animation.
+- `readonly`: `layout()` resolves without computing or reporting anything, like the other editing calls (`changeKind`). A read-only chart never reports ops, and a resolved promise lets a shared toolbar call it without a special case.
+- It runs in a module Web Worker, loaded through Vite's `?worker` import as a same-origin script: no `blob:` URL and no `eval`, so a CSP needs `worker-src 'self'` (or `script-src 'self'` when `worker-src` is unset). It works in a consuming app's `vite dev` (the import is kept away from the dependency optimizer) and `vite build`. Where no worker can start (another bundler, a stricter CSP), the layout runs on the main thread after a console warning.
+- Timing, measured on the shared CI runners in headless Chromium: a force layout of 5,000 entities and 10,000 links takes a few seconds in the worker while the chart keeps drawing within the frame budget; five entities among a few dozen fixed ones take well under 200 ms.
+
 ## Keyboard
 
 - The arrow keys move between entities. Shift extends the selection and Space toggles it.
@@ -57,6 +76,6 @@ npm install ./ruckc-truss-network-<version>.tgz @ruckc/truss-ui
 
 ## Not yet
 
-- The time axis itself (the ruler, placing items by time), automatic layouts, export and print arrive in a later release.
+- The time axis itself (the ruler, placing items by time), export and print arrive in a later release.
 - With `timeAxis` set, events already drag vertically only. No gesture ever changes `start`, `end` or `t`.
 - `renderer="webgl"` falls back to the canvas renderer.
