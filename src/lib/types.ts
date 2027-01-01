@@ -2,6 +2,7 @@ import type { Snippet } from 'svelte';
 import type { IconName, IconDef, IconText } from './icons/paths.js';
 import type { DataKind } from './datatypes.js';
 import type { TimeValue } from './relativetime.js';
+import type { StackRole } from './table-stack.js';
 
 export type Intent = 'primary' | 'secondary' | 'accent' | 'neutral' | 'success' | 'warning' | 'danger';
 
@@ -141,6 +142,15 @@ export type Column<R> = {
 	editable?: boolean | ((row: R) => boolean);
 	/** Choices for the Select editor of an editable column: plain strings, or `{ value, label }` pairs. */
 	options?: (string | { value: string | number; label?: string })[];
+	/**
+	 * With `DataTable stackBelow` (and `Table stackBelow`, #449): the column's place in a row's stacked block. `'title'` leads the block,
+	 * `'action'` sits at the end of the title line (the row's buttons: one main icon button and a ⋯ `MenuButton`), `'secondary'` (the default)
+	 * flows under them, `'hidden'` is not shown while stacked: `display: none`, so it is hidden from screen readers too (the Columns menu
+	 * can still show it in the normal table). When no column is the `'title'`, the first visible column that is neither an action nor hidden is.
+	 */
+	stack?: StackRole;
+	/** With `stackBelow`: show the column's header as a small label before the cell's content in the stacked block (it is `aria-hidden`: a screen reader already hears the column header). */
+	stackLabel?: boolean;
 };
 
 export type ColumnFilters = Record<string, string | string[] | { min?: number; max?: number } | undefined>;

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { DataTable, displayValue, type Column } from '@ruckc/truss-ui';
+	import { Button, DataTable, MenuButton, SegmentedControl, displayValue, type Column, type MenuEntry } from '@ruckc/truss-ui';
 
 	type Row = { id: number; name: string; status: string; due: string; score: number | null };
 	const rows: Row[] = [
@@ -144,6 +144,52 @@ async function onquery({ filters, sort, search, page, pageSize }: DataTableQuery
 		...Object.fromEntries(props.map((p, k) => [p, k >= 6 ? (i + 1) * (k + 3) * 11 : `${p}-${(i % 4) + 1}`]))
 	}));
 	let pinnedName = $state(true);
+	// #449: stacked rows below a container width
+	type Job = { id: number; name: string; status: string; owner: string; updated: string; notes: string };
+	const jobs: Job[] = [
+		{ id: 1, name: 'Nightly backup', status: 'Running', owner: 'Ada', updated: '2026-12-30', notes: 'S3, 30 days' },
+		{ id: 2, name: 'Thumbnail rebuild', status: 'Paused', owner: 'Grace', updated: '2026-12-28', notes: 'Waits on storage' },
+		{ id: 3, name: 'Search reindex', status: 'Failed', owner: 'Linus', updated: '2026-12-31', notes: 'Retry at 02:00' }
+	];
+	const jobMenu = (j: Job): MenuEntry[] => [
+		{ label: 'Duplicate', icon: 'copy' },
+		{ label: 'Share', icon: 'share' },
+		{ divider: true },
+		{ label: 'Delete', icon: 'trash', danger: true, onselect: () => (lastAction = `Delete ${j.name}`) }
+	];
+	let lastAction = $state('');
+	let saving = $state<number>();
+	let stackW = $state('360');
+	const jobColumns: Column<Job>[] = [
+		{ key: 'name', header: 'Job', sortable: true, stack: 'title' },
+		{ key: 'status', header: 'Status', stackLabel: true },
+		{ key: 'owner', header: 'Owner', stackLabel: true },
+		{ key: 'updated', header: 'Updated', type: 'date', sortable: true },
+		{ key: 'notes', header: 'Notes', stack: 'hidden', width: 200 },
+		{ key: 'id', header: 'Actions', stack: 'action', width: 100, cell: jobActions }
+	];
+	const stackCode = `const columns: Column<Job>[] = [
+  { key: 'name', header: 'Job', sortable: true, stack: 'title' },
+  { key: 'status', header: 'Status', stackLabel: true },        // secondary (the default), after its header
+  { key: 'owner', header: 'Owner', stackLabel: true },
+  { key: 'updated', header: 'Updated', type: 'date', sortable: true },
+  { key: 'notes', header: 'Notes', stack: 'hidden' },           // not shown while stacked (nor read)
+  { key: 'id', header: 'Actions', stack: 'action', cell: actions }
+];
+
+{#snippet actions(job)}
+  <!-- one main action as an icon button, everything else in the ⋯ menu, destructive last after a divider.
+       Both names carry the row's title, so they are unique in the table; loading + focusableWhenDisabled keeps focus while it works -->
+  <Button size="sm" variant="minimal" icon="edit" aria-label="Edit {job.name}" loading={saving === job.id} focusableWhenDisabled onclick={() => edit(job)} />
+  <MenuButton size="sm" variant="minimal" iconOnly icon="more" label="More actions for {job.name}" items={[
+    { label: 'Duplicate', icon: 'copy', onselect: () => duplicate(job) },
+    { label: 'Share', icon: 'share', onselect: () => share(job) },
+    { divider: true },
+    { label: 'Delete', icon: 'trash', danger: true, onselect: () => remove(job) }
+  ]} />
+{/snippet}
+
+<DataTable caption="Jobs" {columns} {rows} rowKey={(j) => String(j.id)} stackBelow={560} />`;
 	const attrColumns: Column<Feature>[] = $derived([
 		{ key: 'name', header: 'Name', width: 120, sortable: true, pinned: pinnedName ? 'start' : undefined },
 		...props.map((p, k): Column<Feature> => ({ key: p, header: p[0].toUpperCase() + p.slice(1), width: 120, type: k >= 6 ? 'number' : undefined })),
@@ -371,6 +417,46 @@ const columns = $derived(base.map((c) => ({ ...c, pinned: pins[c.key] })));
 </p>
 <pre><code>{pinMenuCode}</code></pre>
 
+<h2>Recipe: stacked rows on a narrow container</h2>
+<p>
+	In a side panel or on a phone a table of six columns scrolls sideways. With <code>stackBelow={'{560}'}</code> each row becomes a block while the table
+	is narrower than 560px: the table's own width (a container query on its root), never the viewport's, so the same page can show it as a table in a
+	wide column and as blocks in a narrow one. Each column chooses its place with <code>stack</code>: the <code>'title'</code> leads the block (by default
+	the first column), the <code>'action'</code> column sits at the end of the title line, <code>'secondary'</code> columns (the default) flow under them,
+	each after its header when the column sets <code>stackLabel</code>, and <code>'hidden'</code> columns are not shown. Above the width it is the normal
+	table with every column. Drag the corner of the box below, or pick a width.
+</p>
+<div class="demo">
+	<SegmentedControl label="Container width" size="sm" bind:value={stackW} options={[{ value: '360', label: '360px' }, { value: '480', label: '480px' }, { value: '720', label: '720px' }]} />
+	<div class="stack-box" data-w={stackW}>
+		<DataTable caption="Jobs" columns={jobColumns} rows={jobs} rowKey={(j) => String(j.id)} stackBelow={560} selectable pagination={false} maxHeight="420px" />
+	</div>
+	{#if lastAction}<p class="stack-note">{lastAction}</p>{/if}
+</div>
+{#snippet jobActions(j: Job)}
+	<Button size="sm" variant="minimal" icon="edit" aria-label="Edit {j.name}" loading={saving === j.id} focusableWhenDisabled onclick={() => { lastAction = `Edit ${j.name}`; saving = j.id; setTimeout(() => (saving = undefined), 1500); }} />
+	<MenuButton size="sm" variant="minimal" iconOnly icon="more" label="More actions for {j.name}" items={jobMenu(j)} />
+{/snippet}
+<pre><code>{stackCode}</code></pre>
+<p>
+	Screen readers still get a grid: the elements stay a table, with explicit <code>row</code>, <code>gridcell</code>, <code>columnheader</code> and
+	<code>rowgroup</code> roles (a browser may drop the implicit ones when <code>display</code> changes), and every cell names its column header with
+	<code>headers</code>. The header row is out of sight but stays in the accessibility tree, its sort buttons leave the Tab order, and a
+	<strong>Sort by</strong> control above the blocks lists each sortable column in both directions. A hidden column is <code>display: none</code> while stacked,
+	so it is hidden from assistive technology too; the label before a secondary cell is <code>aria-hidden</code>, since its column header is already announced.
+	On a touch screen the action buttons, checkboxes and twisties are 44px targets.
+	The table does not render the row's actions itself: name each one after its row (<code>Edit Nightly backup</code>, <code>More actions for Nightly backup</code>), so every
+	name is unique in the table and still says which row it acts on when the block is read out of context, and give a button that starts work
+	<code>loading</code> with <code>focusableWhenDisabled</code>: it becomes soft disabled (<code>aria-disabled</code>, <code>aria-busy</code>) instead of natively disabled, so keyboard focus stays on it instead of falling to the page.
+</p>
+<p>
+	The other features in stacked mode: checkboxes (<code>selectable</code>) start each block and the select-all checkbox stays above them; pinned columns do not stick;
+	group headers become full-width blocks, and in <code>groupMode="span"</code> every block shows its group value; inline editing, detail rows, trees, drag and drop
+	and the row menu work as in the table; column resizing is off. Two things are not supported and warn in development: <code>virtual</code> (a virtual table never stacks,
+	its rows must all be one height), and the filter row and heading menus of <code>filterable</code>, which are hidden while stacked (the filters keep applying, and
+	<code>searchable</code> and Clear filters stay). <code>Table</code> takes the same <code>stackBelow</code> and the same <code>stack</code> and <code>stackLabel</code> on its columns.
+</p>
+
 <h2>Recipe: displayValue</h2>
 <p>
 	<code>displayValue(row, column, locale?)</code> is the function the table uses for default cell text: <code>Column.format</code> if set,
@@ -382,6 +468,12 @@ const columns = $derived(base.map((c) => ({ ...c, pinned: pins[c.key] })));
 
 <style>
 	.narrow { max-width: 560px; }
+	/* the live stacked example: a box the reader can resize (or set with the buttons) */
+	.stack-box { box-sizing: border-box; max-width: 100%; margin-top: 12px; padding: 8px; overflow: hidden; resize: horizontal; border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-sm); }
+	.stack-box[data-w='360'] { width: 360px; }
+	.stack-box[data-w='480'] { width: 480px; }
+	.stack-box[data-w='720'] { width: 720px; }
+	.stack-note { margin: 8px 0 0; font-size: var(--tr-text-sm); color: var(--tr-on-surface-variant); }
 	.pin-toggle { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 8px; font-size: var(--tr-text-sm); }
 	.demo { margin: 12px 0 16px; padding: 16px; border: 1px dashed var(--tr-outline-variant); border-radius: var(--tr-radius-md); }
 </style>

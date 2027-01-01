@@ -97,6 +97,12 @@
 		sortDescending: string;
 		/** Column menu: remove the sort. */
 		clearSort: string;
+		/** Accessible name of the sort control shown above stacked rows (`stackBelow`). */
+		sortBy: string;
+		/** Sort control above stacked rows: the choice that removes the sort. */
+		unsorted: string;
+		/** Sort control above stacked rows: a sortable column and a direction. */
+		sortOption: (header: string, descending: boolean) => string;
 		/** Heading of the filter group of the column menu. */
 		filter: string;
 		/** Column menu: remove this column's filter. */
@@ -173,6 +179,9 @@
 		sortAscending: 'Sort ascending',
 		sortDescending: 'Sort descending',
 		clearSort: 'Clear sort',
+		sortBy: 'Sort by',
+		unsorted: 'Unsorted',
+		sortOption: (header, descending) => `${header}, ${descending ? 'descending' : 'ascending'}`,
 		filter: 'Filter',
 		clearColumnFilter: 'Clear filter',
 		clear: 'Clear',
@@ -213,6 +222,9 @@
 	import { toasts } from '../toast.svelte.js';
 	import { useLabels } from '../labels.js';
 	import { consumeEscape } from '../popover.js';
+	import GeneratedStyle from './GeneratedStyle.svelte';
+	import { DEV } from 'esm-env';
+	import { stackCss, stackRoles, stackWidth, type StackRole } from '../table-stack.js';
 	import { displayValue, titleValue, serializeRows, type ExportFormat, type ExportSerializer } from '../table-export.js';
 	import type { Column, ColumnFilters, DataTableQuery, MenuEntry, SortState } from '../types.js';
 	import { startDrag } from '../drag.js';
@@ -243,6 +255,7 @@
 		maxHeight = '420px',
 		height = 'auto',
 		width = 'auto',
+		stackBelow,
 		// pagination vs. continuous
 		pagination = true,
 		pageSize = $bindable(10),
@@ -387,6 +400,24 @@
 		 * than the container the table scrolls horizontally as usual. Until measured (SSR) the table is `min-width: 100%`, so it already fills.
 		 */
 		width?: 'auto' | 'fill';
+		/**
+		 * Stack each row into a block while the table is narrower than this many px (#449): a container query on the table's root, never the
+		 * viewport width. Columns choose their place with `Column.stack` (`title`, `secondary`, `action`, `hidden`) and `Column.stackLabel`;
+		 * above the width it is the normal table with every column. The root gets `container-type: inline-size`, so it takes its width from its
+		 * parent (a block, or a stretched flex or grid item), not from its columns.
+		 *
+		 * While stacked the table keeps its grid semantics: the elements stay a table, with explicit `row`, `gridcell`, `columnheader` and `rowgroup`
+		 * roles, and every cell names its column header with `headers`. The header row is visually hidden (it stays in the accessibility tree; its
+		 * sort buttons leave the Tab order) and a sort control above the blocks lists every sortable column in both directions. The action column's
+		 * controls, the checkboxes and the twisties get 44px targets on a coarse pointer.
+		 * - `selectable`: each block starts with its checkbox; the select-all checkbox stays above the blocks.
+		 * - `pinned` columns do not stick (they take their `stack` place); resizing is off (the grips are hidden).
+		 * - `groupBy`: header rows become full-width blocks; in `groupMode="span"` every block shows its group value.
+		 * - Inline editing (`Column.editable`), `detail` rows, trees, drag and drop and the row menu work as in the table.
+		 * - Not supported: `virtual` (its rows must be one fixed height: a virtual table never stacks), and the filter row and heading menus of
+		 *   `filterable` (hidden while stacked; the filters keep applying, Clear filters and `searchable` stay). Both warn in development.
+		 */
+		stackBelow?: number;
 
 		/** Page the rows with a pager under the table (it has its own space there and never covers the rows, since 1.86.0). Turn off for one continuous (optionally virtual) list. */
 		pagination?: boolean;
@@ -550,6 +581,28 @@
 	});
 	/** The visible columns in display order (see `arrange`): what the header, the rows, the keyboard, copy and export follow. */
 	const cols = $derived(arrange(shownCols));
+	// ---------- stacked rows (#449): the layout is the container query in `stackSheet`; `stacked` (measured) only adjusts behaviour
+	const below = $derived(virtual ? undefined : stackWidth(stackBelow));
+	/** The root's width, for `stacked`: the container the query measures. */
+	let rootW = $state(0);
+	/** The rows are stacked now (the same width test as the container query; false until measured, e.g. on the server). */
+	const stacked = $derived(below !== undefined && rootW > 0 && rootW < below);
+	/** Explicit table roles (and `headers`), so the semantics survive the stacked layout's `display` changes. Rendered whenever the table can stack. */
+	const aria = $derived(below !== undefined);
+	/** Each visible column's role in the block, by key. */
+	const roleOf = $derived(Object.fromEntries(stackRoles(cols).map((r, i) => [cols[i].key, r])) as Record<string, StackRole>);
+	const sortables = $derived(cols.filter((c) => c.sortable));
+	const sortChoices = $derived([{ value: '', label: L.unsorted }, ...sortables.flatMap((c) => [{ value: `${c.key}:1`, label: L.sortOption(c.header, false) }, { value: `${c.key}:-1`, label: L.sortOption(c.header, true) }])]);
+	function sortFrom(v: string) {
+		own = true;
+		const at = v.lastIndexOf(':');
+		sort = at < 0 ? null : { key: v.slice(0, at), dir: v.slice(at + 1) === '-1' ? -1 : 1 };
+	}
+	$effect(() => {
+		if (!DEV || stackBelow === undefined) return;
+		if (virtual) console.warn('[truss] <DataTable virtual stackBelow>: a virtual table never stacks (its rows must all be one height), so stackBelow is ignored.');
+		else if (filterable) console.warn('[truss] <DataTable filterable stackBelow>: the filter row and the heading menus are hidden while the rows are stacked (the filters keep applying). Offer searchable, or filters in your own toolbar.');
+	});
 	/** The first visible column in declaration order: it carries the tree indentation and the twisties, spans a function `groupBy`, and names a row in announcements. */
 	const firstKey = $derived(shownCols[0]?.key);
 	let avail = $state(0);
@@ -609,8 +662,8 @@
 	const startW = $derived(cols.some((c) => c.pinned === 'start') ? cols.reduce((a, c) => a + (c.pinned === 'start' ? ew(c) : 0), selectable ? 40 : 0) : 0);
 	const endW = $derived(cols.reduce((a, c) => a + (c.pinned === 'end' ? ew(c) : 0), 0));
 	const room = $derived(avail ? (avail - padX) * PIN_SHARE : Infinity);
-	const stickStart = $derived(startW > 0 && startW <= room);
-	const stickEnd = $derived(endW > 0 && startW + endW <= room);
+	const stickStart = $derived(startW > 0 && startW <= room && !stacked);
+	const stickEnd = $derived(endW > 0 && startW + endW <= room && !stacked);
 	/** The side a column sticks to now (its `pinned`, unless that group does not stick at this width). */
 	const sideOf = (c: Column<T>) => (c.pinned === 'start' ? (stickStart ? 'start' : undefined) : c.pinned === 'end' && stickEnd ? 'end' : undefined);
 	const pinStart = $derived(stickStart);
@@ -1166,6 +1219,42 @@
 	// `oncommit` and never changes `rows`.
 	const editing = $derived(cols.some((c) => c.editable));
 	const editId = $props.id();
+	const W = '> .tr-table-wrap > table';
+	/** The stacked layout (#449), as a container query on the root: see `stackCss`. */
+	const stackSheet = $derived(
+		below === undefined
+			? ''
+			: stackCss({
+					id: editId,
+					below,
+					table: W,
+					cells: { title: ['[data-stack="title"]'], secondary: ['[data-stack="secondary"]'], action: ['[data-stack="action"]'], hidden: ['[data-stack="hidden"]'] },
+					extra: [
+						`S ${W} { width: 100% !important; min-width: 0 !important; }`,
+						`S ${W} > colgroup, S ${W} > thead > tr.filters, S ${W} > thead :is(.hf, .grip) { display: none; }`,
+						`S ${W} > thead { display: block; }`,
+						`S ${W} > thead > tr:first-child { display: flex; align-items: center; height: auto; }`,
+						// the header cells stay in the accessibility tree (the cells' \`headers\` point at them), out of sight; the select-all checkbox stays visible
+						`S ${W} > thead > tr:first-child > th:not(.chk) { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }`,
+						`S ${W} > thead > tr:first-child > th.chk { position: static; display: flex; align-items: center; flex: 1 1 auto; width: auto; height: auto; min-height: var(--tr-row-h-head, 28px); padding: 0 12px; }`,
+						// a block paints its row state and its separator itself
+						`S ${W} > tbody > tr { background: var(--rbg); border-bottom: 1px solid var(--tr-row-rule-color, var(--tr-outline-variant)); }`,
+						`S ${W} > tbody > tr > td { background: transparent; overflow: visible; }`,
+						`S ${W} > tbody > tr > td::before { content: none; }`,
+						`S ${W} > tbody > tr[data-active='true'] { box-shadow: var(--tr-row-selected-edge, inset 3px 0 0 var(--tr-primary)); }`,
+						`S ${W} > tbody > tr > td.chk { order: -1; flex: none; width: auto; }`,
+						`S ${W} > tbody > tr:is(.group, .detail, .more) > td { flex: 1 1 100%; }`,
+						`S ${W} > tbody > tr.more > td { text-align: center; }`,
+						`S ${W} > tbody > tr > td[data-stack] > .cell { min-width: 0; }`,
+						`S ${W} > tbody > tr > td[data-stack='secondary'] > .cell { display: inline-flex; max-width: 100%; }`,
+						`S ${W} > tbody > tr > td > .cell > .slbl { display: inline; }`,
+						// span mode: every block shows its group value (only the first row of a group shows it in the table)
+						`S ${W} > tbody > tr > td[data-gspan='rest'] > .cell > .tr-visually-hidden { position: static !important; width: auto; height: auto; overflow: hidden; clip: auto; clip-path: none; text-overflow: ellipsis; }`,
+						`S > .stackbar { display: flex; }`
+					].join('\n'),
+					coarse: `S ${W} > tbody > tr > td .twisty { width: 44px; height: 44px; }`
+				})
+	);
 	let edit = $state<{ id: string; ci: number; draft: unknown } | null>(null);
 	let editNote = $state('');
 	const isEditable = (row: T, c: Column<T>) => (typeof c.editable === 'function' ? c.editable(row) : !!c.editable);
@@ -1536,7 +1625,8 @@
 <svelte:window onpointerdown={(e) => edit && !(e.target as Element).closest('td[data-editing]') && finishEdit(true)} />
 
 <SsrStyle uid={editId} rules={{ '': { '--rh': rowHeight != null ? `${rowHeight}px` : undefined, 'max-height': cap.root }, ' .tr-table-wrap': { 'max-height': cap.wrap, '--hh': `${headRowH}px` }, ' table': { width: `${tableW}px`, 'min-width': width === 'fill' ? '100%' : undefined }, ...Object.fromEntries(colWidths.map((w, i) => [` col:nth-child(${i + 1})`, { width: `${w}px` }])), ...Object.fromEntries(cols.flatMap((c, i) => (sideOf(c) ? [[` > .tr-table-wrap > table > * > tr > [data-pin]:nth-child(${i + (selectable ? 2 : 1)})`, { '--pin': `${pinOff[c.key]}px` }]] : []))) }} />
-<div class={['tr-table', cls]} {...rest} data-sv={editId} data-fill={height === 'fill' || undefined} data-viewport={toViewport || undefined} {@attach toViewport && fitViewport} {@attach cssvars(() => ({ '--rh': rowHeight != null ? `${rowHeight}px` : undefined, 'max-height': cap.root, '--vt': viewTop == null ? undefined : `${viewTop}px` }))}>
+{#if stackSheet}<GeneratedStyle css={stackSheet} />{/if}
+<div class={['tr-table', cls]} {...rest} data-sv={editId} data-stack-id={aria ? editId : undefined} bind:clientWidth={rootW} data-fill={height === 'fill' || undefined} data-viewport={toViewport || undefined} {@attach toViewport && fitViewport} {@attach cssvars(() => ({ '--rh': rowHeight != null ? `${rowHeight}px` : undefined, 'max-height': cap.root, '--vt': viewTop == null ? undefined : `${viewTop}px` }))}>
 <span class="probe" bind:this={probe} aria-hidden="true"></span>
 {#if showBar}
 	<div class="bar">
@@ -1580,6 +1670,13 @@
 	</div>
 {/if}
 
+{#if aria && sortables.length}
+	<!-- above stacked rows (#449) the header is out of sight: this lists every sortable column in both directions (shown by the container query only) -->
+	<div class="stackbar">
+		<span class="stklbl" aria-hidden="true">{L.sortBy}</span>
+		<Select size="sm" ariaLabel={L.sortBy} options={sortChoices} bind:value={() => (sort ? `${sort.key}:${sort.dir}` : ''), sortFrom} />
+	</div>
+{/if}
 <div class="tr-table-wrap" {@attach scrollFocus(() => ({ label: caption }))} {@attach cssvars(() => ({ 'max-height': cap.wrap, '--hh': `${headRowH}px` }))} bind:this={wrap} bind:clientHeight={viewH} bind:clientWidth={avail} bind:contentRect={box} onscroll={onScroll} data-virtual={virtual} data-resizing={resizing || undefined} data-paged={pagination || undefined} data-pinned={pinned || undefined} data-under-start={underStart || undefined} data-under-end={underEnd || undefined}>
 	<table {@attach cssvars(() => ({ width: `${tableW}px`, 'min-width': width === 'fill' ? '100%' : undefined }))} data-fill={width === 'fill' || undefined} role={treegrid ? 'treegrid' : 'grid'} aria-rowcount={virtual ? list.length + 1 : undefined} aria-busy={loading || stale || undefined} aria-describedby={editing ? `${editId}-hint` : undefined} data-stale={stale || undefined}>
 		<caption class="tr-visually-hidden">{caption}</caption>
@@ -1587,15 +1684,18 @@
 			{#if selectable}<col {@attach cssvars(() => ({ width: '40px' }))} />{/if}
 			{#each cols as c (c.key)}<col {@attach cssvars(() => ({ width: `${ew(c)}px` }))} />{/each}
 		</colgroup>
-		<thead bind:clientHeight={headH}>
-			<tr bind:clientHeight={headRowH}>
+		<thead bind:clientHeight={headH} role={aria ? 'rowgroup' : undefined}>
+			<tr bind:clientHeight={headRowH} role={aria ? 'row' : undefined}>
 				{#if selectable}
-					<th scope="col" class="chk" data-pin={pinStart ? 'start' : undefined}><Checkbox checked={allOn} indeterminate={!allOn && someOn} aria-label={pagination ? L.selectAllPage : L.selectAll} onchange={(e) => toggleAll((e.currentTarget as HTMLInputElement).checked)} /></th>
+					<th scope="col" class="chk" role={aria ? 'columnheader' : undefined} data-pin={pinStart ? 'start' : undefined}><Checkbox checked={allOn} indeterminate={!allOn && someOn} aria-label={pagination ? L.selectAllPage : L.selectAll} onchange={(e) => toggleAll((e.currentTarget as HTMLInputElement).checked)} /></th>
 				{/if}
 				{#each cols as c, i (c.key)}
 					<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 					<th
 						scope="col"
+						id={aria ? `${editId}-h${i}` : undefined}
+						role={aria ? 'columnheader' : undefined}
+						data-stack={aria ? roleOf[c.key] : undefined}
 						data-align={alignOf(c)}
 						data-pin={sideOf(c)}
 						data-pin-edge={edgeOf(c)}
@@ -1609,7 +1709,7 @@
 					>
 						<div class="hc">
 							{#if c.sortable}
-								<button type="button" class="head" onclick={() => toggleSort(c)}>
+								<button type="button" class="head" tabindex={stacked ? -1 : undefined} onclick={() => toggleSort(c)}>
 									{@render label(c)}
 									{#if sort?.key === c.key}<Icon name={sort.dir === 1 ? 'sort-asc' : 'sort-desc'} />{/if}
 								</button>
@@ -1644,7 +1744,7 @@
 				{/each}
 			</tr>
 			{#if rowFilters}
-				<tr class="filters">
+				<tr class="filters" role={aria ? 'row' : undefined}>
 					{#if selectable}<th class="chk" data-pin={pinStart ? 'start' : undefined}></th>{/if}
 					{#each cols as c (c.key)}
 						<th data-pin={sideOf(c)} data-pin-edge={edgeOf(c)} {@attach pinAt(c)}>
@@ -1664,7 +1764,7 @@
 				</tr>
 			{/if}
 		</thead>
-		<tbody onpointerover={onrowhover && bodyOver} onpointerleave={onrowhover && (() => reportOver(undefined))}>
+		<tbody role={aria ? 'rowgroup' : undefined} onpointerover={onrowhover && bodyOver} onpointerleave={onrowhover && (() => reportOver(undefined))}>
 			{#if virtual && start > 0}
 				<tr class="spacer" aria-hidden="true" {@attach cssvars(() => ({ height: `${start * rowH}px` }))}><td colspan={ncols} {@attach cssvars(() => ({ height: `${start * rowH}px` }))}></td></tr>
 			{/if}
@@ -1675,11 +1775,11 @@
 				{#if f.kind === 'group'}
 					<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_click_events_have_key_events -->
 					<tr
-						class="group" tabindex="0" data-index={index} data-collapsed={collapsedGroups.has(f.gk!) || undefined}
+						class="group" tabindex="0" role={aria ? 'row' : undefined} data-index={index} data-collapsed={collapsedGroups.has(f.gk!) || undefined}
 						aria-expanded={!collapsedGroups.has(f.gk!)} aria-rowindex={virtual ? index + 2 : undefined} aria-level={1}
 						onclick={() => toggleGroup(f.gk!)} onkeydown={(e) => groupKeydown(e, f, index)}
 					>
-						<td colspan={ncols}>
+						<td colspan={ncols} role={aria ? 'gridcell' : undefined}>
 							<div class="cell">
 								<Icon name={collapsedGroups.has(f.gk!) ? 'chevron-right' : 'chevron-down'} />
 								{#if group}{@render group(f.gk!, f.groupRows!)}{:else}<span class="glabel">{f.gk || L.emptyValue}</span><span class="gcount">{f.groupRows!.length}</span>{/if}
@@ -1688,13 +1788,14 @@
 					</tr>
 				{:else if f.kind === 'detail'}
 					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-					<tr class="detail" tabindex="0" data-index={index} aria-rowindex={virtual ? index + 2 : undefined} aria-level={treegrid ? lvl + 1 : undefined} onkeydown={(e) => groupKeydown(e, f, index)}>
-						<td colspan={ncols}><div class="cell">{@render detail!(f.row)}</div></td>
+					<tr class="detail" tabindex="0" role={aria ? 'row' : undefined} data-index={index} aria-rowindex={virtual ? index + 2 : undefined} aria-level={treegrid ? lvl + 1 : undefined} onkeydown={(e) => groupKeydown(e, f, index)}>
+						<td colspan={ncols} role={aria ? 'gridcell' : undefined}><div class="cell">{@render detail!(f.row)}</div></td>
 					</tr>
 				{:else}
 				{const highlight = $derived(lit.has(id))}
 				<tr
 					tabindex="0"
+					role={aria ? 'row' : undefined}
 					data-index={index}
 					data-active={selected === id}
 					data-highlighted={highlight || undefined}
@@ -1713,14 +1814,15 @@
 					onpointerdown={(e) => rowPointerDown(e, f)}
 				>
 					{#if selectable}
-						<td class="chk" data-pin={pinStart ? 'start' : undefined} onclick={(e) => e.stopPropagation()}><Checkbox checked={checked.includes(id)} aria-label={L.selectRow} onchange={() => toggleRow(id)} /></td>
+						<td class="chk" role={aria ? 'gridcell' : undefined} data-pin={pinStart ? 'start' : undefined} onclick={(e) => e.stopPropagation()}><Checkbox checked={checked.includes(id)} aria-label={L.selectRow} onchange={() => toggleRow(id)} /></td>
 					{/if}
 					{#each cols as c, ci (c.key)}
 						{const editingHere = $derived(edit?.id === id && edit.ci === ci)}
 						{const spanned = $derived(c.key === spanKey)}
 						{const spanFirst = $derived(spanned && (index === 0 || list[index - 1].gk !== f.gk || k === 0))}
-						<td data-align={alignOf(c)} data-type={c.type} data-ci={ci} data-pin={sideOf(c)} data-pin-edge={edgeOf(c)} {@attach pinAt(c)} data-editing={editingHere || undefined} tabindex={editing ? -1 : undefined} data-gspan={spanned ? (spanFirst ? 'first' : 'rest') : undefined} data-gend={(spanned && list[index + 1]?.gk !== f.gk) || undefined}>
+						<td role={aria ? 'gridcell' : undefined} headers={aria ? `${editId}-h${ci}` : undefined} data-stack={aria ? roleOf[c.key] : undefined} data-align={alignOf(c)} data-type={c.type} data-ci={ci} data-pin={sideOf(c)} data-pin-edge={edgeOf(c)} {@attach pinAt(c)} data-editing={editingHere || undefined} tabindex={editing ? -1 : undefined} data-gspan={spanned ? (spanFirst ? 'first' : 'rest') : undefined} data-gend={(spanned && list[index + 1]?.gk !== f.gk) || undefined}>
 							<div class="cell" title={cell || c.cell || editingHere ? undefined : titleValue(f.row, c)} {@attach cssvars(() => ({ 'padding-inline-start': c.key === firstKey && getChildren ? `${f.depth * 20}px` : undefined }))}>
+								{#if aria && c.stackLabel && roleOf[c.key] !== 'hidden'}<span class="slbl" aria-hidden="true">{c.header}</span>{/if}
 								{#if c.key === firstKey && f.detailable}
 									<button type="button" class="twisty" aria-label={openDetail.has(id) ? L.hideDetails : L.showDetails} onclick={(e) => { e.stopPropagation(); toggleDetail(id); }}>
 										<Icon name={openDetail.has(id) ? 'chevron-down' : 'chevron-right'} />
@@ -1763,9 +1865,9 @@
 				<tr class="spacer" aria-hidden="true" {@attach cssvars(() => ({ height: `${(list.length - end) * rowH}px` }))}><td colspan={ncols} {@attach cssvars(() => ({ height: `${(list.length - end) * rowH}px` }))}></td></tr>
 			{/if}
 			{#if loading}
-				<tr class="more" aria-live="polite"><td colspan={ncols}><span class="ld"><Spinner size={16} label={L.loadingMoreRows} /> {L.loadingMore}{#if oncancel} <Button variant="minimal" intent="neutral" size="sm" onclick={oncancel}>{L.cancel}</Button>{/if}</span></td></tr>
+				<tr class="more" aria-live="polite" role={aria ? 'row' : undefined}><td colspan={ncols} role={aria ? 'gridcell' : undefined}><span class="ld"><Spinner size={16} label={L.loadingMoreRows} /> {L.loadingMore}{#if oncancel} <Button variant="minimal" intent="neutral" size="sm" onclick={oncancel}>{L.cancel}</Button>{/if}</span></td></tr>
 			{:else if list.length === 0}
-				<tr class="more"><td colspan={ncols}><span class="ld">{empty ?? L.empty}</span></td></tr>
+				<tr class="more" role={aria ? 'row' : undefined}><td colspan={ncols} role={aria ? 'gridcell' : undefined}><span class="ld">{empty ?? L.empty}</span></td></tr>
 			{/if}
 		</tbody>
 	</table>
@@ -1847,6 +1949,11 @@
 	.qs :global(.tr-field) { margin: 0; }
 	.sel { font-size: var(--tr-text-sm); font-weight: 600; color: var(--tr-primary-text, var(--tr-primary)); min-width: 80px; }
 	.rows { font-size: var(--tr-text-sm); color: var(--tr-on-surface-variant); font-variant-numeric: tabular-nums; }
+	/* stacked rows (#449): the sort control and the cell labels, shown by the container query in stackSheet */
+	.stackbar { display: none; align-items: center; gap: 8px; margin-bottom: 6px; }
+	.stklbl { font-size: var(--tr-text-sm); color: var(--tr-on-surface-variant); white-space: nowrap; }
+	.stackbar :global(.tr-field) { margin: 0; min-width: 0; flex: 0 1 240px; }
+	.slbl { display: none; margin-inline-end: 4px; font-weight: 600; color: var(--tr-on-surface-variant); }
 	.colmenu { list-style: none; margin: 0; padding: 8px 12px; display: grid; gap: 4px; white-space: nowrap; }
 	thead th.chk, tbody td.chk { width: 40px; padding: 0 0 0 10px; }
 	.tr-table-wrap:focus-visible { outline: 2px solid var(--tr-primary); outline-offset: -2px; }

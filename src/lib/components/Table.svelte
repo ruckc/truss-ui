@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { csstext } from '../cssvars.js';
 	import SsrStyle from './SsrStyle.svelte';
+	import GeneratedStyle from './GeneratedStyle.svelte';
+	import { bodyRoles, cssString, stackCss, stackRoles, stackWidth, type StackRole } from '../table-stack.js';
 	const uid = $props.id();
 	import { cssvars } from '../cssvars.js';
 	import { scrollFocus } from '../scrollfocus.js';
@@ -8,8 +10,14 @@
 	import type { HTMLTableAttributes } from 'svelte/elements';
 
 	type Header = string | Snippet<[number]>;
-	type Column = string | { header: Header; align?: 'start' | 'center' | 'end'; width?: string };
-	type Cell = { header: Header; align?: 'start' | 'center' | 'end'; width?: string };
+	type Stack = {
+		/** With `stackBelow`: the column's place in the stacked block (default `secondary`; the first column leads when none is `title`). */
+		stack?: StackRole;
+		/** With `stackBelow`: show the (string) header before the cell's content in the stacked block. */
+		stackLabel?: boolean;
+	};
+	type Column = string | ({ header: Header; align?: 'start' | 'center' | 'end'; width?: string } & Stack);
+	type Cell = { header: Header; align?: 'start' | 'center' | 'end'; width?: string } & Stack;
 
 	/**
 	 * A static, semantic `<table>` styled with tokens, for small read-only data that does not need `DataTable`'s
@@ -25,6 +33,15 @@
  * `stickyFirstColumn` pins the first column while the table scrolls sideways (the row headers of a matrix). With `stickyHeader` the
  * corner cell sticks on both axes and stays above the rest.
  *
+ * `stackBelow` (#449) turns each body row into a block while the table's container (the wrapper, not the viewport) is narrower than that
+ * many px: the cell of the `title` column leads, the `action` column sits at the end of the title line, the `secondary` cells flow under
+ * them (each after its header when the column has `stackLabel`), and `hidden` columns are not shown. Columns map to the cells of each
+ * row by position. Above that width it is the normal table. The elements stay a table and get explicit `table`, `row`, `cell` and
+ * `columnheader` roles, and every body cell names its header with `headers`, so screen readers still read rows, cells and their column
+ * headers. The header row is visually hidden while stacked (it stays in the accessibility tree), so keep links and buttons out of it.
+ * A `hidden` column is `display: none` while stacked: hidden from screen readers too. On a coarse pointer the row's controls get 44px
+ * targets. The wrapper gets `container-type: inline-size`, so it takes its width from its parent (a block, or a stretched flex or grid item).
+ *
  * The table scrolls horizontally on narrow screens; while it scrolls (and holds no link or button of its own) the wrapper is a named, focusable region, so the keyboard can scroll it. Set `maxHeight` to scroll vertically as well, and
 	 * `stickyHeader` to keep the header in view while doing so.
 	 */
@@ -38,6 +55,7 @@
 		stickyHeader = false,
 		stickyFirstColumn = false,
 		maxHeight,
+		stackBelow,
 		class: klass = '',
 		children,
 		head,
@@ -63,6 +81,8 @@
 		head?: Snippet<[Cell, number]>;
 		/** CSS length; the table scrolls vertically past it. */
 		maxHeight?: string;
+		/** Stack each row into a block while the table's container is narrower than this many px (a container query, not the viewport width). Columns choose their place with `stack` and `stackLabel`. */
+		stackBelow?: number;
 		class?: string;
 		/** The body rows. */
 		children?: Snippet;
@@ -70,20 +90,43 @@
 
 	const cols = $derived((columns ?? []).map((c): Cell => (typeof c === 'string' ? { header: c } : c)));
 	let scrolled = $state(false);
+	const below = $derived(stackWidth(stackBelow));
+	const headIds = $derived(cols.map((_, i) => `${uid}-h${i}`));
+	const stackSheet = $derived.by(() => {
+		if (below === undefined) return '';
+		const roles = stackRoles(cols);
+		const cells: Record<StackRole, string[]> = { title: [], secondary: [], action: [], hidden: [] };
+		roles.forEach((r, i) => cells[r].push(`:nth-child(${i + 1})`));
+		if (!cols.length) cells.title.push(':first-child');
+		const labels = cols.flatMap((c, i) => (c.stackLabel && typeof c.header === 'string' && c.header && roles[i] !== 'hidden' ? [`S > table > tbody > tr > :nth-child(${i + 1})::before { content: ${cssString(c.header)} / ""; margin-inline-end: 6px; font-weight: 600; }`] : []));
+		return stackCss({
+			id: uid,
+			below,
+			table: '> table',
+			cells,
+			extra: [
+				'S > table > thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }',
+				"S > table:not([data-borders='none']) > tbody > tr + tr { border-top: 1px solid var(--tr-outline-variant); }",
+				"S > table[data-dense='true'] > tbody > tr { padding: 4px 8px; }",
+				...labels
+			].join('\n')
+		});
+	});
 	const style = $derived(
 		[...cols.slice(0, 12).flatMap((c, i) => (c.align ? [`--tr-table-a${i + 1}:${c.align}`] : [])), ...(maxHeight ? [`max-height:${maxHeight}`] : [])].join(';')
 	);
 </script>
 
 <SsrStyle {uid} rules={{ '': style }} />
-<div class={["wrap", klass]} {@attach scrollFocus(() => ({ label: caption }))} data-sv={uid} {@attach csstext(() => style)} data-sticky={stickyHeader} data-sticky-col={stickyFirstColumn} data-scrolled={stickyFirstColumn && scrolled} onscroll={(e) => (scrolled = e.currentTarget.scrollLeft !== 0)}>
-	<table {...rest} data-dense={dense} data-striped={striped} data-hover={hover} data-borders={borders}>
+{#if stackSheet}<GeneratedStyle css={stackSheet} />{/if}
+<div class={["wrap", klass]} data-stack-id={below === undefined ? undefined : uid} {@attach scrollFocus(() => ({ label: caption }))} data-sv={uid} {@attach csstext(() => style)} data-sticky={stickyHeader} data-sticky-col={stickyFirstColumn} data-scrolled={stickyFirstColumn && scrolled} onscroll={(e) => (scrolled = e.currentTarget.scrollLeft !== 0)}>
+	<table {...rest} role={below === undefined ? rest.role : 'table'} {@attach below === undefined ? undefined : bodyRoles(() => headIds)} data-dense={dense} data-striped={striped} data-hover={hover} data-borders={borders}>
 		{#if caption}<caption>{caption}</caption>{/if}
 		{#if cols.length}
-			<thead>
-				<tr>
+			<thead role={below === undefined ? undefined : 'rowgroup'}>
+				<tr role={below === undefined ? undefined : 'row'}>
 					{#each cols as c, i (i)}
-						<th scope="col" data-align={c.align} {@attach cssvars(() => ({ 'width': c.width }))}>{#if head}{@render head(c, i)}{:else if typeof c.header === 'string'}{c.header}{:else}{@render c.header(i)}{/if}</th>
+						<th scope="col" id={below === undefined ? undefined : headIds[i]} role={below === undefined ? undefined : 'columnheader'} data-align={c.align} {@attach cssvars(() => ({ 'width': c.width }))}>{#if head}{@render head(c, i)}{:else if typeof c.header === 'string'}{c.header}{:else}{@render c.header(i)}{/if}</th>
 					{/each}
 				</tr>
 			</thead>

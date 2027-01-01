@@ -241,6 +241,7 @@ export { openModal, closeModal, showTopLayer, scrollIntoViewIfPossible, observeR
 export type { IconName, IconDef, IconText } from './icons/paths.js';
 export type { ColumnFilters, SortState, DataTableQuery, TreeNode, UploadItem, UploadResult, MenuEntry, MenuHeader, AvatarSource, Option, OptionGroup, DateRange, Column, ColumnType, MenuItem, Intent, IconSource } from './types.js';
 export { serializeRows, toCsv, toTsv, toJson, displayValue } from './table-export.js';
+export type { StackRole } from './table-stack.js';
 export type { ExportFormat, ExportOptions, ExportSerializer } from './table-export.js';
 export type { Combo } from './keys.js';
 export type { Hotkey, HotkeyOptions } from './hotkeys.svelte.js';

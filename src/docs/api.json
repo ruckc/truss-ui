@@ -18848,6 +18848,15 @@
 				"doc": "`'auto'` (default): the table is exactly as wide as its columns (`Column.width`, default 160), which can leave blank space on the right of a wider container. `'fill'`: the table is at least as wide as its container (measured with a ResizeObserver) and the leftover space is shared out. With a theme's `--tr-table-inset` that is the width inside the inset, so the table fills without scrolling sideways. Which columns take it: the columns with `Column.flex`, in proportion to `flex`; if none has `flex`, every column in proportion to its width. A column you resized (a key in `widths`, also a restored `persist` or seeded one) keeps that width and no longer takes leftover (if every column was resized, the last one takes it); a `Column.pinned` column takes none unless it has `flex`; `minWidth` / `maxWidth` are respected. Resizing a column gives to or takes from the flexible columns. When the columns are wider than the container the table scrolls horizontally as usual. Until measured (SSR) the table is `min-width: 100%`, so it already fills."
 			},
 			{
+				"name": "stackBelow",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Stack each row into a block while the table is narrower than this many px (#449): a container query on the table's root, never the viewport width. Columns choose their place with `Column.stack` (`title`, `secondary`, `action`, `hidden`) and `Column.stackLabel`; above the width it is the normal table with every column. The root gets `container-type: inline-size`, so it takes its width from its parent (a block, or a stretched flex or grid item), not from its columns. While stacked the table keeps its grid semantics: the elements stay a table, with explicit `row`, `gridcell`, `columnheader` and `rowgroup` roles, and every cell names its column header with `headers`. The header row is visually hidden (it stays in the accessibility tree; its sort buttons leave the Tab order) and a sort control above the blocks lists every sortable column in both directions. The action column's controls, the checkboxes and the twisties get 44px targets on a coarse pointer. - `selectable`: each block starts with its checkbox; the select-all checkbox stays above the blocks. - `pinned` columns do not stick (they take their `stack` place); resizing is off (the grips are hidden). - `groupBy`: header rows become full-width blocks; in `groupMode=\"span\"` every block shows its group value. - Inline editing (`Column.editable`), `detail` rows, trees, drag and drop and the row menu work as in the table. - Not supported: `virtual` (its rows must be one fixed height: a virtual table never stacks), and the filter row and heading menus of `filterable` (hidden while stacked; the filters keep applying, Clear filters and `searchable` stay). Both warn in development."
+			},
+			{
 				"name": "pagination",
 				"type": "boolean",
 				"required": false,
@@ -19502,6 +19511,24 @@
 					"type": "string",
 					"default": "'Clear sort'",
 					"doc": "Column menu: remove the sort."
+				},
+				{
+					"key": "sortBy",
+					"type": "string",
+					"default": "'Sort by'",
+					"doc": "Accessible name of the sort control shown above stacked rows (`stackBelow`)."
+				},
+				{
+					"key": "unsorted",
+					"type": "string",
+					"default": "'Unsorted'",
+					"doc": "Sort control above stacked rows: the choice that removes the sort."
+				},
+				{
+					"key": "sortOption",
+					"type": "(header: string, descending: boolean) => string",
+					"default": "(header, descending) => `${header}, ${descending ? 'descending' : 'ascending'}`",
+					"doc": "Sort control above stacked rows: a sortable column and a direction."
 				},
 				{
 					"key": "filter",
@@ -22536,7 +22563,7 @@
 		"package": "@ruckc/truss-ui",
 		"category": "Data display",
 		"summary": "A static semantic table styled with tokens: caption, header columns with alignment, dense, striped, hover and border options, an optional sticky header, and horizontal scrolling on small screens. Rows are free-form; use DataTable for sorting, virtualization or a grid keyboard model.",
-		"notes": "A static, semantic `<table>` styled with tokens, for small read-only data that does not need `DataTable`'s virtualization, sorting or keyboard grid. `children` are free-form rows (`<tr>`, `<td>`...) rendered inside the `<tbody>`, so cells can hold buttons, inputs or any markup. `columns` renders the header row. A column is a string, or `{ header, align, width }`. `align` applies to the header and to the body cells of that column (up to 12 columns). For one cell, or for more columns, put `data-align=\"end\"` on the cell. A column's `header` may be a Snippet (receiving the column index) for markup such as a link or a second line, or pass `head` to render every header cell yourself (it receives the column and its index). Either way the cell stays a `<th scope=\"col\">`. `stickyFirstColumn` pins the first column while the table scrolls sideways (the row headers of a matrix). With `stickyHeader` the corner cell sticks on both axes and stays above the rest. The table scrolls horizontally on narrow screens; while it scrolls (and holds no link or button of its own) the wrapper is a named, focusable region, so the keyboard can scroll it. Set `maxHeight` to scroll vertically as well, and `stickyHeader` to keep the header in view while doing so.",
+		"notes": "A static, semantic `<table>` styled with tokens, for small read-only data that does not need `DataTable`'s virtualization, sorting or keyboard grid. `children` are free-form rows (`<tr>`, `<td>`...) rendered inside the `<tbody>`, so cells can hold buttons, inputs or any markup. `columns` renders the header row. A column is a string, or `{ header, align, width }`. `align` applies to the header and to the body cells of that column (up to 12 columns). For one cell, or for more columns, put `data-align=\"end\"` on the cell. A column's `header` may be a Snippet (receiving the column index) for markup such as a link or a second line, or pass `head` to render every header cell yourself (it receives the column and its index). Either way the cell stays a `<th scope=\"col\">`. `stickyFirstColumn` pins the first column while the table scrolls sideways (the row headers of a matrix). With `stickyHeader` the corner cell sticks on both axes and stays above the rest. `stackBelow` (#449) turns each body row into a block while the table's container (the wrapper, not the viewport) is narrower than that many px: the cell of the `title` column leads, the `action` column sits at the end of the title line, the `secondary` cells flow under them (each after its header when the column has `stackLabel`), and `hidden` columns are not shown. Columns map to the cells of each row by position. Above that width it is the normal table. The elements stay a table and get explicit `table`, `row`, `cell` and `columnheader` roles, and every body cell names its header with `headers`, so screen readers still read rows, cells and their column headers. The header row is visually hidden while stacked (it stays in the accessibility tree), so keep links and buttons out of it. A `hidden` column is `display: none` while stacked: hidden from screen readers too. On a coarse pointer the row's controls get 44px targets. The wrapper gets `container-type: inline-size`, so it takes its width from its parent (a block, or a stretched flex or grid item). The table scrolls horizontally on narrow screens; while it scrolls (and holds no link or button of its own) the wrapper is a named, focusable region, so the keyboard can scroll it. Set `maxHeight` to scroll vertically as well, and `stickyHeader` to keep the header in view while doing so.",
 		"extends": [
 			"HTMLTableAttributes"
 		],
@@ -22552,12 +22579,12 @@
 			},
 			{
 				"name": "columns",
-				"type": "(string | { header: (string | Snippet<[number]>); align?: 'start' | 'center' | 'end'; width?: string })[]",
+				"type": "(string | ({ header: (string | Snippet<[number]>); align?: 'start' | 'center' | 'end'; width?: string } & ({ stack?: StackRole; stackLabel?: boolean; })))[]",
 				"required": false,
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
-				"doc": "(string | Snippet<[number]>) cells. A string, or `{ header, align?, width? }`."
+				"doc": "(string | Snippet<[number]>) cells. A string, or `{ header, align?, width? }`. With `stackBelow`: the column's place in the stacked block (default `secondary`; the first column leads when none is `title`). With `stackBelow`: show the (string) header before the cell's content in the stacked block."
 			},
 			{
 				"name": "dense",
@@ -22621,12 +22648,12 @@
 			},
 			{
 				"name": "head",
-				"type": "Snippet<[({ header: (string | Snippet<[number]>); align?: 'start' | 'center' | 'end'; width?: string }), number]>",
+				"type": "Snippet<[({ header: (string | Snippet<[number]>); align?: 'start' | 'center' | 'end'; width?: string } & ({ stack?: StackRole; stackLabel?: boolean; })), number]>",
 				"required": false,
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
-				"doc": "Render each header cell's content: receives the column (`{ header, align?, width? }`) and its index. Overrides `header`."
+				"doc": "Render each header cell's content: receives the column (`{ header, align?, width? }`) and its index. Overrides `header`. With `stackBelow`: the column's place in the stacked block (default `secondary`; the first column leads when none is `title`). With `stackBelow`: show the (string) header before the cell's content in the stacked block."
 			},
 			{
 				"name": "maxHeight",
@@ -22638,23 +22665,22 @@
 				"doc": "CSS length; the table scrolls vertically past it."
 			},
 			{
-				"name": "class",
-				"type": "string",
+				"name": "stack",
+				"type": "StackRole",
 				"required": false,
-				"default": "''",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": ""
+				"doc": "({ /** With `stackBelow`: the column's place in the stacked block (default `secondary`; the first column leads when none is `title`)."
 			},
 			{
-				"name": "children",
-				"type": "Snippet",
+				"name": "stackLabel",
+				"type": "boolean",
 				"required": false,
 				"bindable": false,
-				"snippet": true,
+				"snippet": false,
 				"callback": false,
-				"doc": "The body rows."
+				"doc": "With `stackBelow`: show the (string) header before the cell's content in the stacked block."
 			}
 		],
 		"source": "src/lib/components/Table.svelte"
