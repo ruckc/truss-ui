@@ -115,7 +115,7 @@
 	</DataTable>
 
 	<h2>Typed columns · header extras · row actions · copy &amp; export</h2>
-	<Callout intent="primary">Columns declare a <code>type</code> (numbers and dates end-align with tabular figures; dates show without a time, with the ISO value in the tooltip). Press Enter or double-click a row to activate it, right-click (or Shift+F10) for its menu, and Ctrl/Cmd+C to copy the checked rows, or the focused one, as TSV. “Copy / Export” in the bar does CSV, TSV and JSON; <code>exportRows(format)</code> is available through <code>bind:this</code>. For real link rows, render an anchor in the <code>cell</code> snippet.</Callout>
+	<Callout intent="primary">Columns declare a <code>type</code> (numbers and dates end-align with tabular figures; dates show without a time, with the ISO value in the tooltip). Press Enter or double-click a row to activate it, right-click (or Shift+F10) for its menu, and Ctrl/Cmd+C to copy the checked rows, or the focused one, as TSV. “Copy / Export” in the bar does CSV, TSV and JSON; <code>exportRows(format)</code> is available through <code>bind:this</code>. CSV and TSV guard text a spreadsheet would run as a formula with a leading <code>'</code> (numbers stay numbers); <code>formulaGuard=&#123;false&#125;</code> turns that off, and <code>guardFormula</code> guards a custom exporter's values the same way. <code>onexport</code> reports each copy or download (format, rows, menu or keyboard), e.g. for an audit log. For real link rows, render an anchor in the <code>cell</code> snippet.</Callout>
 	<div class="gap"></div>
 	<DataTable
 		caption="Events" columns={typed} rows={events} rowKey={(r) => String(r.id)} pagination={false} virtual selectable maxHeight="320px" stale={refreshing} locale="en-US"

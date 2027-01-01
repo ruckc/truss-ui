@@ -240,5 +240,11 @@ registerIconAliases(&#123; table: 'dataset' &#125;);</code></pre>
 <pre><code>await copyText(url, &#123; success: 'Link copied' &#125;);
 await shareOrCopy(&#123; title: report.name, url &#125;);</code></pre>
 
+<h2>Table export</h2>
+<p><code>toCsv</code>, <code>toTsv</code>, <code>toJson</code> and <code>serializeRows</code> turn rows and <a href="/docs/data-table/">DataTable</a> columns into text. CSV and TSV guard against spreadsheet formula injection: text that Excel, Sheets or LibreOffice would run as a formula (it starts with <code>=</code>, <code>+</code>, <code>-</code>, <code>@</code>, a tab or a carriage return) gets a leading <code>'</code>, numbers (formatted ones too, like <code>-$1,000</code>) stay numbers, and in CSV a piece after a <code>;</code> is guarded as well, for Excel in locales that split fields there. Pass <code>&#123; formulaGuard: false &#125;</code> only for files no spreadsheet opens. <code>guardFormula(text)</code> is the same guard for one value, for a custom exporter that writes a format spreadsheets open.</p>
+<pre><code>const csv = toCsv(rows, columns);
+// a DataTable exporter for a semicolon-separated file, guarded the same way
+const ssv = (rows, cols) => rows.map((r) => cols.map((c) => guardFormula(String(r[c.key] ?? ''))).join(';')).join('\n');</code></pre>
+
 <h2>Dates and times (used by the pickers)</h2>
 <p>Dates are <code>YYYY-MM-DD</code> strings and times are <code>HH:MM</code>, so they compare lexicographically. The pickers also accept typed forms such as <code>3/5/2026</code>, <code>2:30 pm</code>, <code>9a</code> and <code>1430</code>, normalising them on commit.</p>
