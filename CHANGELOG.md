@@ -1,3 +1,12 @@
+## [1.96.1](https://github.com/ruckc/truss-ui/compare/v1.96.0...v1.96.1) (2027-01-01)
+
+### Bug Fixes
+
+* **network:** a connected chart lays out exactly as before parts ([#447](https://github.com/ruckc/truss-ui/issues/447)) ([146379e](https://github.com/ruckc/truss-ui/commit/146379e2827be46de33f1880d92e0dbf7dd9f732))
+* **network:** force and minimize-crossings pack connected parts instead of letting them drift ([#447](https://github.com/ruckc/truss-ui/issues/447)) ([cacc61f](https://github.com/ruckc/truss-ui/commit/cacc61ff28a603b9f99115b619148d21c96aeb62))
+* **network:** free parts settle, keep their spacing, and stay put past sixteen parts ([#447](https://github.com/ruckc/truss-ui/issues/447)) ([d91e0cf](https://github.com/ruckc/truss-ui/commit/d91e0cfb14fb27cef0f296c87ef2b2ec78102636))
+* **network:** free parts stay where they were, and re-running force moves nothing ([#447](https://github.com/ruckc/truss-ui/issues/447)) ([4de7dc3](https://github.com/ruckc/truss-ui/commit/4de7dc3ca6e4f03eb7786b2653a38d46e99d2b1e))
+
 ## [1.96.0](https://github.com/ruckc/truss-ui/compare/v1.95.0...v1.96.0) (2027-01-01)
 
 ### Features
