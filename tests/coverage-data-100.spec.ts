@@ -309,7 +309,11 @@ if (wanted('CoverageData100') || wanted('Sidebar'))
 			await group.click();
 			await h.stage.getByRole('link', { name: 'Docs' }).evaluate((a) => a.addEventListener('click', (e) => e.preventDefault(), { once: true }));
 			await h.stage.getByRole('link', { name: 'Docs' }).click();
-			expect(await h.val('active')).toBe('g1');
+			// #450: a link click that goes nowhere (the app prevented it) does not make the link current; reaching its URL does
+			await h.page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+			expect(await h.val('active')).toBeUndefined();
+			await h.stage.getByRole('link', { name: 'Docs' }).click();
+			await expect.poll(() => h.val('active')).toBe('g1');
 		});
 
 		test('the spoken shortcut uses Mac symbols on Apple platforms', async ({ h }) => {

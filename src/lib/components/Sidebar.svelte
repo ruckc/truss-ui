@@ -21,6 +21,52 @@
 		shortcut: (keys) => `Shortcut: ${keys}`,
 		then: 'then'
 	};
+
+	// #450: link items follow the URL the browser reached, not the click. Shared by every Sidebar, so a click in a peek overlay that closes
+	// (unmounts) as the link is followed still reaches the rail's copy.
+	/** The link item last clicked and the URL it was clicked on: of several items that match the URL reached from there equally (`href="#"`), it wins. */
+	let clicked: { id: string; from: string } | undefined;
+	/** Each mounted Sidebar's URL re-read. */
+	const readers = new Set<() => void>();
+	let stopWatch: (() => void) | undefined;
+	/**
+	 * Without the Navigation API a router's `pushState` fires no event: after a link click, watch the URL for up to 10 s (a navigation that is
+	 * cancelled never changes it; one that completes does, after its data has loaded).
+	 */
+	function watchUrl() {
+		stopWatch?.();
+		const from = location.href, until = performance.now() + 10_000;
+		let frame = requestAnimationFrame(function tick() {
+			if (location.href !== from) { stopWatch = undefined; for (const r of readers) r(); }
+			else if (performance.now() < until) frame = requestAnimationFrame(tick);
+			else stopWatch = undefined;
+		});
+		stopWatch = () => cancelAnimationFrame(frame);
+	}
+	/**
+	 * The id of the link that best matches the URL `here`: the same path (a trailing slash aside), else the longest parent path (`/docs` for
+	 * `/docs/button`; `/` is never a parent). A link with a `?query` or a `#hash` (its own, or the current one a relative href keeps) also needs the same, and ranks above one without.
+	 * Ties go to the first of `prefer` among them, else the first. `undefined` when no link matches.
+	 */
+	function routed(links: { id: string; href: string }[], here: string, prefer: (string | undefined)[]): string | undefined {
+		const cur = new URL(here);
+		const trim = (p: string) => p.replace(/\/+$/, '');
+		const path = trim(cur.pathname);
+		let best = 0, ids: string[] = [];
+		for (const { id, href } of links) {
+			const u = URL.parse(href, cur);
+			if (!u || u.origin !== cur.origin) continue;
+			const p = trim(u.pathname);
+			let score = 4 * (p === path ? 1e6 : p && path.startsWith(`${p}/`) ? p.length : 0);
+			if (!score) continue;
+			// a query or #hash the link has (its own, or kept from the current URL by a relative href) must match, and makes it more specific
+			if (u.search || href.split('#')[0].includes('?')) { if (u.search !== cur.search) continue; score++; }
+			if (u.hash || href.includes('#')) { if (u.hash !== cur.hash) continue; score++; }
+			if (score > best) { best = score; ids = [id]; }
+			else if (score === best) ids.push(id);
+		}
+		return prefer.find((id) => id !== undefined && ids.includes(id)) ?? ids[0];
+	}
 </script>
 
 <script lang="ts">
@@ -42,6 +88,7 @@
 				label: string;
 				/** A built-in glyph name, a `{ path, viewBox? }` definition or a snippet. */
 				icon?: IconSource;
+				/** Renders the item as a link (unless it has `children`). A link item becomes `active` when the browser reaches its URL, not when it is clicked: see `active`. */
 				href?: string;
 				badge?: string | number;
 				/** A key combination (`mod+k`, `g h`; a sequence is not exposed as aria-keyshortcuts) shown in a tooltip beside the label (expanded and collapsed), never inline, and exposed as `aria-keyshortcuts`. Display only: bind the key with `registerCommand` or `hotkeys`. */
@@ -62,7 +109,16 @@
 		labels,
 		class: klass,
 		...rest
-	}: { items: Entry[]; active?: string; collapsed?: boolean;
+	}: { items: Entry[];
+		/**
+		 * The id of the current item (`aria-current="page"`). A button item (no `href`) becomes active when clicked. Link items (`href`, children's too)
+		 * follow the URL the browser actually reaches, never the click: a navigation the app cancels (SvelteKit's `beforeNavigate`, an unsaved-changes
+		 * guard) leaves the current item as it is, and back/forward or a programmatic `goto` moves it. The best match wins: the link with the same
+		 * path (a trailing slash aside), else the longest parent path (`/docs` for `/docs/button`, never `/`); a link with a `?query` or `#hash` needs
+		 * that query or hash too. A URL no link matches leaves `active` as it is. Works with any router and without one: it follows the Navigation API
+		 * (`currententrychange`), else `popstate`, `hashchange` and the URL after a link click. Set it yourself for the server render.
+		 */
+		active?: string; collapsed?: boolean;
 		/** Accessible name of the navigation landmark (default “Primary”). Wins over `labels.primary`. */
 		label?: string;
 		/** Show the collapse button at the bottom. `false` hides it (the `collapsed` state still applies, so a fixed icon rail is possible). Inside a Shell's narrow-layout drawer it is hidden automatically: the drawer is always expanded. */
@@ -102,6 +158,44 @@
 	const spoken = (sc: string) => formatShortcut(sc, isApple() ? 'apple' : 'other').map((c) => c.join(' ')).join(`, ${L.then} `);
 	const toggle = (id: string) => (expanded = expanded.includes(id) ? expanded.filter((x) => x !== id) : [...expanded, id]);
 	const holdsActive = (e: Entry) => 'children' in e && !!e.children?.some((c) => c.id === active);
+
+	// #450: the link items, and the URL they are matched against (read once mounted, then on every history entry change)
+	const links = $derived(items.flatMap((e) => ('heading' in e ? [] : e.children ? e.children.filter((c) => c.href) : e.href ? [e] : [])) as { id: string; href: string }[]);
+	let here = $state<string>();
+	let watch = false;
+	$effect(() => {
+		const nav = (globalThis as { navigation?: EventTarget }).navigation;
+		const read = () => (here = location.href);
+		const events: [EventTarget, string][] = nav ? [[nav, 'currententrychange']] : [[window, 'popstate'], [window, 'hashchange']];
+		watch = !nav;
+		read();
+		readers.add(read);
+		for (const [t, e] of events) t.addEventListener(e, read);
+		return () => {
+			readers.delete(read);
+			for (const [t, e] of events) t.removeEventListener(e, read);
+			if (!readers.size) stopWatch?.();
+		};
+	});
+	/** What the last run matched, and on which URL: new `items` (an inline array the parent rebuilds) re-match, but only a different match is applied, so a button clicked since stays current. */
+	let seen: { at: string; id: string | undefined } | undefined;
+	$effect(() => {
+		// the effect above runs first and has read the URL
+		const at = here!, ls = links;
+		untrack(() => {
+			const c = clicked && clicked.from !== at ? clicked : undefined;
+			const id = routed(ls, at, [c?.id, active]);
+			const fresh = !seen || seen.at !== at || seen.id !== id;
+			seen = { at, id };
+			if (fresh && id !== undefined && id !== active) active = id;
+			// every Sidebar reads the same change in this flush; the click is spent after it
+			if (c) queueMicrotask(() => { if (clicked === c) clicked = undefined; });
+		});
+	});
+	function follow(id: string) {
+		clicked = { id, from: location.href };
+		if (watch) watchUrl();
+	}
 </script>
 
 <nav {...rest} class={['sb', klass]} aria-label={label ?? L.primary} data-collapsed={rail} data-peeking={peeking || undefined} inert={peeking} {@attach peek.rail}>{@render body(rail, uid)}</nav>
@@ -126,7 +220,7 @@
 							this={e.href && !e.children ? 'a' : 'button'} class="item" data-peek-id={e.id}
 							href={e.href && !e.children ? e.href : undefined} type={e.href && !e.children ? undefined : 'button'}
 							aria-describedby={e.shortcut ? `${pfx}-${e.id}-sc` : undefined} aria-keyshortcuts={e.shortcut ? ariaKeyShortcuts(e.shortcut) : undefined} aria-current={active === e.id ? 'page' : undefined} aria-expanded={e.children ? open : undefined} aria-label={asRail ? e.label : undefined}
-							onclick={() => (e.children ? toggle(e.id) : (active = e.id))}
+							onclick={() => (e.children ? toggle(e.id) : e.href ? follow(e.id) : (active = e.id))}
 						>
 							{#if e.icon}<span class="ic"><Icon name={e.icon} size={20} /></span>{/if}
 							{#if !asRail}
@@ -142,7 +236,7 @@
 						<ul class="sub">
 							{#each e.children as c}
 								<!-- svelte-ignore a11y_no_static_element_interactions -->
-								<li><svelte:element {...c.attrs} this={c.href ? 'a' : 'button'} class="item child" data-peek-id={c.id} href={c.href} type={c.href ? undefined : 'button'} aria-current={active === c.id ? 'page' : undefined} onclick={() => (active = c.id)}><span class="lbl">{c.label}</span></svelte:element></li>
+								<li><svelte:element {...c.attrs} this={c.href ? 'a' : 'button'} class="item child" data-peek-id={c.id} href={c.href} type={c.href ? undefined : 'button'} aria-current={active === c.id ? 'page' : undefined} onclick={() => (c.href ? follow(c.id) : (active = c.id))}><span class="lbl">{c.label}</span></svelte:element></li>
 							{/each}
 						</ul>
 					{/if}

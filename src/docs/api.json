@@ -13366,7 +13366,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "A built-in glyph name, a `{ path, viewBox? }` definition or a snippet. A key combination (`mod+k`, `g h`; a sequence is not exposed as aria-keyshortcuts) shown in a tooltip beside the label (expanded and collapsed), never inline, and exposed as `aria-keyshortcuts`. Display only: bind the key with `registerCommand` or `hotkeys`. Extra attributes (`data-testid`, `title`, ...) spread onto the item's link or button."
+				"doc": "A built-in glyph name, a `{ path, viewBox? }` definition or a snippet. Renders the item as a link (unless it has `children`). A link item becomes `active` when the browser reaches its URL, not when it is clicked: see `active`. A key combination (`mod+k`, `g h`; a sequence is not exposed as aria-keyshortcuts) shown in a tooltip beside the label (expanded and collapsed), never inline, and exposed as `aria-keyshortcuts`. Display only: bind the key with `registerCommand` or `hotkeys`. Extra attributes (`data-testid`, `title`, ...) spread onto the item's link or button."
 			},
 			{
 				"name": "active",
@@ -13375,7 +13375,7 @@
 				"bindable": true,
 				"snippet": false,
 				"callback": false,
-				"doc": "The active item. Bind it with `bind:active`."
+				"doc": "The id of the current item (`aria-current=\"page\"`). A button item (no `href`) becomes active when clicked. Link items (`href`, children's too) follow the URL the browser actually reaches, never the click: a navigation the app cancels (SvelteKit's `beforeNavigate`, an unsaved-changes guard) leaves the current item as it is, and back/forward or a programmatic `goto` moves it. The best match wins: the link with the same path (a trailing slash aside), else the longest parent path (`/docs` for `/docs/button`, never `/`); a link with a `?query` or `#hash` needs that query or hash too. A URL no link matches leaves `active` as it is. Works with any router and without one: it follows the Navigation API (`currententrychange`), else `popstate`, `hashchange` and the URL after a link click. Set it yourself for the server render."
 			},
 			{
 				"name": "collapsed",
