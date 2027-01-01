@@ -145,6 +145,15 @@ jobs:
           SPECS: ${{ needs.select.outputs.specs }}
           # matrix.spec and axe-matrix.spec run over the affected components only (tests/helpers.ts inMatrix); empty: every component
           MATRIX_ONLY: ${{ needs.select.outputs.only }}
+      # The shards run with precise V8 coverage, which slows every block many times over, so tests/network-perf.spec.ts only counts
+      # frames there. Its frame budget is enforced here, uninstrumented: one shard, one spec, about a minute, and only when the spec is
+      # selected (or on a full run).
+      - name: Network frame budget (no coverage)
+        if: matrix.shard == 1 && (needs.select.outputs.specs == '' || contains(needs.select.outputs.specs, 'network-perf'))
+        run: npx playwright test tests/network-perf.spec.ts
+        env:
+          CI: 'true'
+          PW_WORKERS: '1'
       - uses: ./.github/actions/upload
         if: always()
         with:
@@ -549,7 +558,8 @@ jobs:
             exit 0
           fi
           VERSION=$(node -p "require('./package.json').version")
-          packages=(truss-ui truss-chart truss-graph truss-ol truss-markdown truss-chat truss-code truss-pdf truss-network)
+          # truss-network ships outside npm for now (see scripts/set-version.mjs): add it here when it joins the publishCmd
+          packages=(truss-ui truss-chart truss-graph truss-ol truss-markdown truss-chat truss-code truss-pdf)
           start=$(date +%s)
           deadline=$((start + 900))
           pending=("${packages[@]}")

@@ -13,6 +13,9 @@ if (!/^\d+\.\d+\.\d+$/.test(version ?? '')) {
 	process.exit(1);
 }
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+// Every package moves in lockstep, including packages/network. @ruckc/truss-network ships outside npm for now (the owner's decision), so it is
+// left out of the publishCmd in .releaserc.json and the installable check in .github/workflows/ci.yml; to publish it, add
+// `--workspace packages/network` to that publishCmd and `truss-network` to that check's list.
 const dirs = ['.', 'packages/charts', 'packages/graph', 'packages/map', 'packages/markdown', 'packages/chat', 'packages/code', 'packages/pdf', 'packages/network'];
 const indents = new Map();
 const read = (p) => {
