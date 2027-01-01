@@ -156,6 +156,33 @@ test.describe('DateTimePicker typing a time (#452)', () => {
 		expect(await said()).toHaveLength(3);
 	});
 
+	test('picking the last valid time from the list (or Now) makes the field valid again', async ({ h }) => {
+		await h.mount('TimePicker', { value: '14:30' });
+		const time = h.stage.getByRole('combobox', { name: 'Time' });
+		await time.fill('nope');
+		await time.press('Enter');
+		await expect(time).toHaveAttribute('aria-invalid', 'true');
+		await h.stage.getByRole('button', { name: 'Choose time' }).click();
+		await h.page.getByRole('listbox', { name: 'Time minutes' }).getByRole('option', { name: '30' }).click(); // the same 14:30
+		await expect(time).toHaveValue('14:30');
+		await expect(time).not.toHaveAttribute('aria-invalid');
+		expect(await validity(time)).toBe('');
+		expect(await h.val('value')).toBe('14:30');
+		// "Now" in the same minute as the value: the value does not change, the field still becomes valid
+		await h.page.keyboard.press('Escape');
+		await time.fill('nope');
+		await time.press('Enter');
+		await expect(time).toHaveAttribute('aria-invalid', 'true');
+		const now = await h.page.evaluate(() => { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; });
+		await h.set('value', now);
+		await time.fill('nope');
+		await time.press('Enter');
+		await h.stage.getByRole('button', { name: 'Choose time' }).click();
+		await h.page.getByRole('button', { name: 'Now' }).click();
+		await expect(time).not.toHaveAttribute('aria-invalid');
+		expect(await validity(time)).toBe('');
+	});
+
 	test('after a form reset the form submits again, with no message, and the text shows the value', async ({ h }) => {
 		await h.mount('TimePicker', { value: '14:30' });
 		await inForm(h, async () => {

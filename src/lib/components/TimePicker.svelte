@@ -81,10 +81,15 @@
 
 	const id = $props.id();
 	const value = $derived(valueProp == null || valueProp === '' ? undefined : String(valueProp));
-	const setValue = (v?: string) => (valueProp = v);
 	let open = $state(false);
 	let text = $state('');
 	let bad = $state(false);
+	/** Every way of setting a value (typing, the list, Now) leaves a valid field showing it, also when the value did not change (#452). */
+	function setValue(v?: string) {
+		valueProp = v;
+		bad = false;
+		text = v ? formatTime(v, hour12) : '';
+	}
 	let input: HTMLInputElement;
 
 	$effect(() => { text = value ? formatTime(value, hour12) : ''; bad = false; });
@@ -103,12 +108,12 @@
 
 	function commit() {
 		const t = text.trim();
-		if (!t) { setValue(undefined); bad = false; return; }
+		if (!t) { setValue(undefined); return; }
 		const v = parseTime(t);
-		bad = !v;
+		if (v) { setValue(v); return; }
+		bad = true;
 		// each failed commit (blur or Enter, never a keystroke) is announced, a repeat or a different bad entry too (#452)
-		if (!v) announce(L.invalid);
-		if (v) { setValue(v); text = formatTime(v, hour12); }
+		announce(L.invalid);
 	}
 
 	function nowTime() { const d = new Date(); setValue(`${pad(d.getHours())}:${pad(d.getMinutes())}`); }
