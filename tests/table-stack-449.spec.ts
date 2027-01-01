@@ -128,12 +128,12 @@ test.describe('the stacked block (#449)', () => {
 		await h.stage.getByRole('button', { name: 'More actions for Project B' }).click();
 		const menu = h.page.getByRole('menu', { name: 'More actions for Project B' });
 		await expect(menu).toBeVisible();
-		const items = menu.locator(':scope > li');
-		const n = await items.count();
-		const last = items.nth(n - 1);
-		await expect(last).toContainText('Delete');
-		expect(await last.locator('[data-danger="true"], .danger, [data-intent="danger"]').count() + (await last.evaluate((e) => +/danger/.test(e.outerHTML)))).toBeGreaterThan(0);
-		expect(await items.nth(n - 2).getAttribute('role')).toBe('separator');
+		// in order, by role: the menu items and separators; the destructive item is the last item, after a separator, and marked danger
+		const seq = await menu.locator('[role="menuitem"], [role="separator"]').evaluateAll((els) => els.map((e) => ({ role: e.getAttribute('role'), name: e.textContent?.trim() ?? '', danger: e.getAttribute('data-danger') })));
+		expect(seq.map((x) => (x.role === 'separator' ? '---' : x.name))).toEqual(['Duplicate', 'Share', '---', 'Delete']);
+		expect(seq.at(-1)!.danger, 'Delete is marked danger').toBe('true');
+		expect(seq.filter((x) => x.role === 'menuitem' && x.name !== 'Delete').every((x) => x.danger !== 'true'), 'only Delete is danger').toBe(true);
+		await expect(menu.getByRole('menuitem').last()).toHaveAccessibleName('Delete');
 		await menu.getByRole('menuitem', { name: 'Delete' }).click();
 		expect((await h.events('menu')).map((e) => e.args)).toEqual([['delete', 2]]);
 	});
@@ -400,4 +400,107 @@ test.describe('themes, dark mode and axe (#449)', () => {
 					}
 				}
 		});
+});
+
+// ───────────────────────────── review follow-ups (#449)
+test.describe('review follow-ups (#449)', () => {
+	const sortTab = (h: Harness) => h.stage.locator('thead button.head').first().getAttribute('tabindex');
+	test('DataTable: "stacked" follows the container query exactly, with a padded root, at the threshold and half a pixel either side, at a fractional zoom', async ({ h }) => {
+		for (const zoom of ['1', '1.25'])
+			for (const content of [540, 559.5, 560, 560.5, 580]) {
+				await h.page.evaluate((z) => { document.documentElement.style.zoom = z; }, zoom);
+				// 16px padding each side: the host is 32px wider than the content box the query measures
+				await mount(h, { kind: 'datatable', hostW: content + 32, pad: true, pinned: true });
+				await h.settle(50);
+				const css = await isStacked(h);
+				expect(css, `zoom ${zoom}, content ${content}: the query`).toBe(content < 560);
+				await expect.poll(() => sortTab(h), `zoom ${zoom}, content ${content}: header sort buttons follow the layout`).toBe(css ? '-1' : null);
+				expect(await h.stage.locator('.tr-table-wrap').getAttribute('data-pinned'), `zoom ${zoom}, content ${content}: pins`).toBe(css ? null : 'true');
+			}
+		await h.page.evaluate(() => { document.documentElement.style.zoom = ''; });
+	});
+
+	test('DataTable without stackBelow observes no size of its root and renders no probe', async ({ h }) => {
+		await h.page.evaluate(() => {
+			const w = window as unknown as { __roTargets: Element[] };
+			w.__roTargets = [];
+			const orig = ResizeObserver.prototype.observe;
+			(ResizeObserver.prototype as unknown as { __orig: typeof orig }).__orig = orig;
+			ResizeObserver.prototype.observe = function (t: Element, o?: ResizeObserverOptions) { w.__roTargets.push(t); return orig.call(this, t, o); };
+		});
+		try {
+			await mount(h, { kind: 'datatable', hostW: 360, stackBelow: 0 });
+			expect(await h.stage.locator('.stackprobe').count()).toBe(0);
+			expect(await h.page.evaluate(() => (window as unknown as { __roTargets: Element[] }).__roTargets.filter((t) => t.matches('.tr-table, .stackprobe')).length)).toBe(0);
+			await mount(h, { kind: 'datatable', hostW: 360 });
+			expect(await h.page.evaluate(() => (window as unknown as { __roTargets: Element[] }).__roTargets.filter((t) => t.matches('.stackprobe')).length), 'with stackBelow: the probe only').toBe(1);
+			expect(await h.page.evaluate(() => (window as unknown as { __roTargets: Element[] }).__roTargets.filter((t) => t.matches('.tr-table')).length)).toBe(0);
+		} finally {
+			await h.page.evaluate(() => { const p = ResizeObserver.prototype as unknown as { __orig: ResizeObserver['observe'] }; ResizeObserver.prototype.observe = p.__orig; });
+		}
+	});
+
+	test('Table: removing stackBelow removes the roles and headers it wrote; fewer columns drop the stale headers', async ({ h }) => {
+		await h.mount('TableStack', { kind: 'table', hostW: 360 }, { bind: ['stackBelow', 'fewCols'] });
+		await h.settle(50);
+		expect(await cell(h, 0, 'Updated').getAttribute('headers')).toMatch(/-h3$/);
+		await h.set('fewCols', true);
+		await expect.poll(() => cell(h, 0, 'Updated').getAttribute('headers'), 'no header for a cell past the columns').toBeNull();
+		expect(await cell(h, 0, 'Owner').getAttribute('headers')).toMatch(/-h2$/);
+		expect(await cell(h, 0, 'Owner').getAttribute('role')).toBe('cell');
+		await h.set('fewCols', false);
+		await expect.poll(() => cell(h, 0, 'Updated').getAttribute('headers')).toMatch(/-h3$/);
+		await h.set('stackBelow', 0); // (undefined would bring back the harness default, 560)
+		await expect.poll(() => row(h).getAttribute('role')).toBeNull();
+		expect(await h.stage.locator('tbody [role], tbody [headers], [role="table"]').count(), 'nothing left behind').toBe(0);
+	});
+
+	test('Table: a change inside a cell does not rescan; a rowspan counts toward the columns of the rows under it', async ({ h }) => {
+		await mount(h, { kind: 'table', hostW: 360 });
+		await cell(h, 1, 'Status').evaluate((e) => e.removeAttribute('role'));
+		await cell(h, 0, 'Status').evaluate((e) => { e.innerHTML = '<b>Changed</b>'; });
+		await h.settle(50);
+		expect(await cell(h, 1, 'Status').getAttribute('role'), 'a cell edit did not rescan the table').toBeNull();
+		await h.stage.locator('tbody').evaluate((tb) => {
+			const a = document.createElement('tr');
+			a.innerHTML = '<td rowspan="2">Span</td><td>s1</td><td>o1</td>';
+			const b = document.createElement('tr');
+			b.innerHTML = '<td>s2</td><td>o2</td>';
+			tb.append(a, b);
+		});
+		await expect.poll(() => row(h, 5).locator('td').first().getAttribute('headers')).toMatch(/-h1$/);
+		expect(await row(h, 5).locator('td').nth(1).getAttribute('headers')).toMatch(/-h2$/);
+		expect(await row(h, 4).locator('td').nth(1).getAttribute('headers')).toMatch(/-h1$/);
+	});
+
+	test('Table keeps an explicit role from the app, and warns when it is not a table role', async ({ h }) => {
+		await mount(h, { kind: 'table', hostW: 360, role: 'grid' });
+		expect(await h.stage.locator('table').getAttribute('role')).toBe('grid');
+		expect(h.warnings).toEqual([]);
+		await mount(h, { kind: 'table', hostW: 360, role: 'presentation' });
+		expect(await h.stage.locator('table').getAttribute('role')).toBe('presentation');
+		expect(h.warnings.join('\n')).toMatch(/role="presentation" stackBelow/);
+		h.warnings.length = 0;
+	});
+
+	test('Sort by never shows an unknown value: a sort on an unlisted column or key is its own choice', async ({ h }) => {
+		for (const [initialSort, text] of [[{ key: 'notes', dir: 1 }, 'Notes, ascending'], [{ key: 'zzz', dir: -1 }, 'Custom sort']] as const) {
+			await mount(h, { kind: 'datatable', hostW: 360, initialSort });
+			const ctl = h.stage.getByRole('combobox', { name: 'Sort by' });
+			await expect(ctl).toContainText(text);
+			await ctl.click();
+			await expect(h.page.getByRole('option', { name: text })).toHaveAttribute('aria-selected', 'true');
+			await h.page.keyboard.press('Escape');
+		}
+	});
+
+	test('the active block\'s edge is on the inline start in RTL too', async ({ h }) => {
+		for (const dir of ['ltr', 'rtl'] as const) {
+			await mount(h, { kind: 'datatable', hostW: 360, dir });
+			await cell(h, 1, 'Status').click();
+			await expect(row(h, 1)).toHaveAttribute('data-active', 'true');
+			const shadow = await row(h, 1).evaluate((e) => getComputedStyle(e).boxShadow);
+			expect(shadow, dir).toMatch(dir === 'ltr' ? /(^|\s)3px 0px 0px 0px inset/ : /-3px 0px 0px 0px inset/);
+		}
+	});
 });

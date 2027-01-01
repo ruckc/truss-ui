@@ -301,6 +301,7 @@ export const FR = {
 		clearSort: 'Supprimer le tri',
 		sortBy: 'Trier par',
 		unsorted: 'Sans tri',
+		customSort: 'Tri personnalisé',
 		sortOption: (header: string, descending: boolean) => `${header}, ${descending ? 'décroissant' : 'croissant'}`,
 		filter: 'Filtre',
 		clearColumnFilter: 'Supprimer le filtre',

@@ -10,10 +10,14 @@
 	 */
 	let {
 		kind = 'datatable', hostW = 360, stackBelow = 560, count = 4, selectable = false, labelled = true, group = 'none', edit = false, virtual = false, filterable = false,
-		pinned = false, pagination = false, noTitle = false, dir = undefined, labels = undefined
+		pinned = false, pagination = false, noTitle = false, dir = undefined, labels = undefined, pad = false, initialSort = undefined, fewCols = false, role = undefined
 	}: {
 		kind?: 'table' | 'datatable'; hostW?: number; stackBelow?: number; count?: number; selectable?: boolean; labelled?: boolean; group?: 'none' | 'header' | 'span'; edit?: boolean; virtual?: boolean;
 		filterable?: boolean; pinned?: boolean; pagination?: boolean; noTitle?: boolean; dir?: 'ltr' | 'rtl'; labels?: any;
+		/** DataTable: a 16px padding on the table's root (the container query measures its content box). */ pad?: boolean;
+		/** DataTable: the sort at mount. */ initialSort?: { key: string; dir: 1 | -1 };
+		/** Table: only the first three columns. */ fewCols?: boolean;
+		/** Table: an explicit role on the table. */ role?: string;
 	} = $props();
 
 	// svelte-ignore state_referenced_locally
@@ -43,7 +47,8 @@
 		{ key: 'notes', header: 'Notes', stack: 'hidden', width: 200 },
 		{ key: 'id', header: 'Actions', stack: 'action', width: 110, cell: acts, ...(pinned ? { pinned: 'end' as const } : {}) }
 	];
-	let sort = $state<{ key: string; dir: 1 | -1 } | null>(null);
+	// svelte-ignore state_referenced_locally
+	let sort = $state<{ key: string; dir: 1 | -1 } | null>(initialSort ?? null);
 	let checked = $state<string[]>([]);
 	/** The row whose Edit is working: its button is soft disabled (loading + focusableWhenDisabled), so it keeps keyboard focus. */
 	let busy = $state<number>();
@@ -60,14 +65,14 @@
 <span data-testid="checked">{JSON.stringify(checked)}</span>
 <div data-testid="host" style="width:{hostW}px" {dir}>
 	{#if kind === 'table'}
-		<Table caption="Projects" {stackBelow} columns={[{ header: 'Name', stack: noTitle ? undefined : 'title' }, { header: 'Status', stackLabel: labelled }, { header: 'Owner', stackLabel: labelled }, 'Updated', { header: 'Notes', stack: 'hidden' }, { header: 'Actions', stack: 'action' }]}>
+		<Table caption="Projects" {stackBelow} {role} columns={[{ header: 'Name', stack: noTitle ? undefined : 'title' }, { header: 'Status', stackLabel: labelled }, { header: 'Owner', stackLabel: labelled }, ...(fewCols ? [] : ['Updated', { header: 'Notes', stack: 'hidden' as const }, { header: 'Actions', stack: 'action' as const }])]}>
 			{#each rows as r (r.id)}
 				<tr data-testid="row-{r.id}"><td>{r.name}</td><td>{r.status}</td><td>{r.owner}</td><td>{r.updated}</td><td>{r.notes}</td><td>{@render acts(r)}</td></tr>
 			{/each}
 		</Table>
 	{:else}
 		<DataTable
-			caption="Projects" {columns} {rows} rowKey={(r) => String(r.id)} {stackBelow} {selectable} {virtual} {pagination} pageSize={3} maxHeight="600px" {labels}
+			caption="Projects" class={pad ? 'padded' : undefined} {columns} {rows} rowKey={(r) => String(r.id)} {stackBelow} {selectable} {virtual} {pagination} pageSize={3} maxHeight="600px" {labels}
 			filterable={filterable ? 'row' : false} groupBy={group === 'none' ? undefined : 'team'} groupMode={group === 'span' ? 'span' : 'header'} {oncommit} bind:sort bind:checked
 		/>
 	{/if}
@@ -75,4 +80,5 @@
 
 <style>
 	.acts { display: inline-flex; gap: 2px; }
+	[data-testid='host'] :global(.padded) { box-sizing: border-box; padding: 16px; }
 </style>

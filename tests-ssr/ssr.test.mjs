@@ -432,6 +432,18 @@ describe('server output shape', () => {
 		assert.ok(t.includes('> table > tbody > tr > :nth-child(2)::before { content: "Status" / "";'), 'the Status label');
 		assert.ok(t.includes('> table > tbody > tr > :nth-child(6) { order: 1;') || /:nth-child\(6\) \{ order: 1;/.test(t), 'Actions ends the title line');
 		assert.doesNotMatch(t.slice(t.indexOf('class="wrap')), /\sstyle="/);
+		// the row group the Table renders carries its role on the server; app rows get theirs on hydration (documented)
+		assert.match(t, /<tbody role="rowgroup"[^>]*>/);
+		assert.match(t, /<thead role="rowgroup"[^>]*><tr role="row">/);
+		// DataTable body cells: role and headers in the server markup, before any script runs
+		assert.equal((root.match(/<td [^>]*role="gridcell"[^>]*headers="[^"]+"/g) ?? []).length, 24);
+		assert.equal((root.match(/<td class="chk[^"]*" role="gridcell"/g) ?? []).length, 4);
+		// an explicit role from the app is kept
+		assert.match(ssr(K.Table, { columns: ['A'], stackBelow: 300, role: 'grid' }).body, /<table role="grid"/);
+		assert.match(ssr(K.Table, { columns: ['A'], stackBelow: 300 }).body, /<table role="table"/);
+		// the probe that reports the query to the script exists only with stackBelow
+		assert.match(root, /<span class="stackprobe[^"]*" aria-hidden="true">/);
+		assert.doesNotMatch(virt, /stackprobe/);
 		// an invalid threshold renders nothing of it
 		for (const stackBelow of [0, -5, Number.NaN, Infinity]) assert.doesNotMatch(ssr(K.Table, { columns: ['A'], stackBelow }).body, /data-stack-id|@container|role="table"/, String(stackBelow));
 		// a header is escaped as a CSS string
