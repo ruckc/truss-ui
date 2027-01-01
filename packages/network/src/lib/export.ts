@@ -1,4 +1,5 @@
-import { endId, labelPlace, LINE_H } from './geometry.js';
+import { endId, labelPlace, LINE_H, type LinkGeom } from './geometry.js';
+import { segRect } from './layout.js';
 import type { Scene } from './scene.js';
 import { ColorCache, readPalette, type Palette } from './theme.js';
 import type { ExportOptions, Id, NetworkEntity, NetworkLink, Rect } from './types.js';
@@ -17,8 +18,8 @@ export type ExportSet = { rect: Rect; entities: NetworkEntity[]; links: NetworkL
 export function exportSet(scene: Scene, scope: ExportOptions['scope'], o: { hidden: (id: Id) => boolean; selection: ReadonlySet<Id>; view: Rect; labelWidth: (text: string) => number }): ExportSet {
 	if (scope === 'viewport') {
 		const entities = [...scene.visibleEntities(o.view, o.hidden)];
-		const shown = new Set(entities.map((e) => e.id));
-		const links = [...scene.visibleLinks(o.view, (l) => o.hidden(l.id) || !shown.has(endId(l.from)) || !shown.has(endId(l.to)))];
+		// a link whose path (or label) crosses the view is on screen, even with both ends off it
+		const links = scene.visibleLinks(o.view, (l) => o.hidden(l.id) || o.hidden(endId(l.from)) || o.hidden(endId(l.to))).filter((l) => crosses(scene.lg.get(l.id)!, o.view));
 		return { rect: o.view, entities, links };
 	}
 	const pick = scope === 'selection' ? (id: Id) => o.selection.has(id) && !o.hidden(id) : (id: Id) => !o.hidden(id);
@@ -57,6 +58,25 @@ export function exportSet(scene: Scene, scope: ExportOptions['scope'], o: { hidd
 	const rx = Math.floor(x0 - m);
 	const ry = Math.floor(y0 - m);
 	return { rect: { x: rx, y: ry, width: Math.ceil(x1 + m) - rx, height: Math.ceil(y1 + m) - ry }, entities, links };
+}
+
+const overlaps = (a: Rect, b: Rect) => a.x <= b.x + b.width && b.x <= a.x + a.width && a.y <= b.y + b.height && b.y <= a.y + a.height;
+
+/** Whether a link's drawn path, or its label, crosses a rectangle (with a little room for the stroke and arrowheads). */
+export function crosses(g: LinkGeom, r: Rect, pad = 12): boolean {
+	if (g.label && overlaps(g.label, r)) return true;
+	const [x0, y0, x1, y1] = [r.x - pad, r.y - pad, r.x + r.width + pad, r.y + r.height + pad];
+	for (let i = 1; i < g.path.length; i++) if (segRect(g.path[i - 1].x, g.path[i - 1].y, g.path[i].x, g.path[i].y, x0, y0, x1, y1)) return true;
+	return false;
+}
+
+/** The part of an export on one page: the entities whose box, and the links whose path or label, meet its rectangle (theme lines always). */
+export function cull(scene: Scene, set: ExportSet, r: Rect): ExportSet {
+	return {
+		rect: r,
+		entities: set.entities.filter((e) => e.kind === 'themeline' || overlaps(scene.eg.get(e.id)!.bounds, { x: r.x - 12, y: r.y - 12, width: r.width + 24, height: r.height + 24 })),
+		links: set.links.filter((l) => crosses(scene.lg.get(l.id)!, r, 24))
+	};
 }
 
 /* ───────────── theme ───────────── */
@@ -116,9 +136,9 @@ export function themed(root: HTMLElement, theme: ExportOptions['theme'], current
 
 /* ───────────── PNG ───────────── */
 
-/** Largest canvas side, and area, an export draws (what browsers allow, with room: Safari caps the area lower than Chromium). */
+/** Largest canvas side, and area, an export draws: what every browser allows (iOS Safari caps a canvas at 16,777,216 pixels). */
 export const MAX_SIDE = 16384;
-export const MAX_AREA = 64 * 1024 * 1024;
+export const MAX_AREA = 16_777_216;
 
 /** The scale a picture of `width` × `height` chart units can be drawn at: `scale`, lowered to fit the canvas limits (`capped` then). */
 export function pngScale(width: number, height: number, scale: number): { scale: number; capped: boolean } {
@@ -128,21 +148,58 @@ export function pngScale(width: number, height: number, scale: number): { scale:
 	return scale > fit ? { scale: fit, capped: true } : { scale, capped: false };
 }
 
-/** A canvas as a PNG blob (rejects when the canvas cannot be read, e.g. tainted by a picture from another origin). */
-export function toPng(canvas: HTMLCanvasElement): Promise<Blob> {
+/** A canvas as a PNG blob, or null when the browser could not encode it (too large for it); rejects when the canvas cannot be read. */
+export function toPng(canvas: HTMLCanvasElement): Promise<Blob | null> {
 	return new Promise((resolve, reject) => {
 		try {
-			canvas.toBlob((b) => (b ? resolve(b) : reject(new DOMException('truss-network: the PNG could not be encoded', 'EncodingError'))), 'image/png');
+			canvas.toBlob(resolve, 'image/png');
 		} catch (err) {
 			reject(err);
 		}
 	});
 }
 
+/** Whether a canvas can be read back (a picture from another origin without CORS taints it for good). */
+export function readable(ctx: CanvasRenderingContext2D): boolean {
+	try {
+		ctx.getImageData(0, 0, 1, 1);
+		return true;
+	} catch {
+		return false;
+	}
+}
+
 /* ───────────── pictures ───────────── */
 
 const RASTER = /^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/]+=*$/;
 const PICTURE_MAX = 1024;
+/** The most picture data (characters of data: URLs) one export embeds; past it, pictures are drawn as their icons. */
+export const PICTURE_BUDGET = 8 * 1024 * 1024;
+
+/**
+ * The pictures of one export: each URL turned into its data: URL once (`pictureData`), within a total budget (`over` once a picture was
+ * left out for it).
+ */
+export function pictureSource(loaded: (url: string) => HTMLImageElement | null, budget = PICTURE_BUDGET) {
+	const memo = new Map<string, string | null>();
+	let used = 0;
+	const src = {
+		over: false,
+		get(url: string): string | null {
+			let out = memo.get(url);
+			if (out !== undefined) return out;
+			out = pictureData(url, loaded);
+			if (out && used + out.length > budget) {
+				out = null;
+				src.over = true;
+			}
+			used += out?.length ?? 0;
+			memo.set(url, out);
+			return out;
+		}
+	};
+	return src;
+}
 
 /**
  * A picture as a `data:` URL an SVG can embed: a raster `data:` URL as it is; anything else (a URL, an SVG) as a PNG drawn from the loaded
@@ -170,10 +227,14 @@ export function pictureData(url: string, loaded: (url: string) => HTMLImageEleme
 
 export type PageSize = 'a4' | 'letter' | 'a3';
 export type Orientation = 'portrait' | 'landscape';
+/** `actual`: the chart at its own size; `page`: shrunk to one page; a number: shrunk to at most that many pages across. */
+export type PrintFit = 'actual' | 'page' | number;
 /** Paper sizes in millimetres, portrait. */
 const PAPER: Record<PageSize, [number, number]> = { a4: [210, 297], letter: [215.9, 279.4], a3: [297, 420] };
 /** The page margin (the print style sheet's `@page` rules use the same). */
 export const PAGE_MARGIN_MM = 10;
+/** The most pages a print makes: a larger chart is printed smaller, with a warning. */
+export const MAX_PAGES = 100;
 const MM_PER_UNIT = 25.4 / 96;
 
 export type PrintPlan = {
@@ -181,6 +242,10 @@ export type PrintPlan = {
 	orientation: Orientation;
 	cols: number;
 	rows: number;
+	/** Paper millimetres per CSS millimetre of the chart (1: its own size). */
+	scale: number;
+	/** Whether the page cap made it smaller than `fit` asked. */
+	capped: boolean;
 	/** The part of the chart on one page, in chart units, and its size on paper in millimetres. */
 	tile: { width: number; height: number };
 	paper: { width: number; height: number };
@@ -189,60 +254,120 @@ export type PrintPlan = {
 };
 
 /**
- * How a chart rectangle prints: at its own size (a chart unit is a CSS pixel, 1/96 in), cut into as many pages as it takes. Without an
- * orientation, the one that needs fewer pages (on a tie, landscape for a wide chart and portrait for a tall one).
+ * How a chart rectangle prints: at `fit` (default its own size, a chart unit being a CSS pixel, 1/96 in), cut into as many pages as it takes,
+ * at most MAX_PAGES (a larger chart prints smaller: \`capped\`). Without an orientation, the one that needs fewer pages, then the one that
+ * prints larger; on a tie, landscape for a wide chart and portrait for a tall one.
  */
-export function printPlan(rect: Rect, pageSize: PageSize = 'a4', orientation?: Orientation): PrintPlan {
+export function printPlan(rect: Rect, pageSize: PageSize = 'a4', orientation?: Orientation, fit: PrintFit = 'actual'): PrintPlan {
 	const size = PAPER[pageSize] ?? PAPER.a4;
+	const w = Math.max(1, rect.width);
+	const h = Math.max(1, rect.height);
 	const plan = (o: Orientation) => {
 		const [pw, ph] = o === 'portrait' ? size : [size[1], size[0]];
 		// a millimetre short of the printable area, so rounding never spills a page onto the next
 		const paper = { width: pw - 2 * PAGE_MARGIN_MM - 1, height: ph - 2 * PAGE_MARGIN_MM - 1 };
-		const tile = { width: paper.width / MM_PER_UNIT, height: paper.height / MM_PER_UNIT };
-		const cols = Math.max(1, Math.ceil(rect.width / tile.width - 1e-6));
-		const rows = Math.max(1, Math.ceil(rect.height / tile.height - 1e-6));
-		return { orientation: o, cols, rows, tile, paper };
+		const [tw, th] = [paper.width / MM_PER_UNIT, paper.height / MM_PER_UNIT];
+		let scale = fit === 'page' ? Math.min(1, tw / w, th / h) : typeof fit === 'number' && fit >= 1 ? Math.min(1, (Math.floor(fit) * tw) / w) : 1;
+		const count = (k: number) => [Math.max(1, Math.ceil((w * k) / tw - 1e-6)), Math.max(1, Math.ceil((h * k) / th - 1e-6))];
+		let [cols, rows] = count(scale);
+		let capped = false;
+		while (cols * rows > MAX_PAGES) {
+			scale *= Math.sqrt(MAX_PAGES / (cols * rows)) * 0.999;
+			[cols, rows] = count(scale);
+			capped = true;
+		}
+		return { orientation: o, cols, rows, scale, capped, tile: { width: tw / scale, height: th / scale }, paper };
 	};
 	let best = orientation === 'portrait' || orientation === 'landscape' ? plan(orientation) : null;
 	if (!best) {
 		const p = plan('portrait');
 		const l = plan('landscape');
-		const np = p.cols * p.rows;
-		const nl = l.cols * l.rows;
-		best = np < nl ? p : nl < np ? l : rect.width > rect.height ? l : p;
+		const d = p.cols * p.rows - l.cols * l.rows || l.scale - p.scale;
+		best = d < 0 ? p : d > 0 ? l : w > h ? l : p;
 	}
 	const pages: Rect[] = [];
 	for (let r = 0; r < best.rows; r++) for (let c = 0; c < best.cols; c++) pages.push({ x: rect.x + c * best.tile.width, y: rect.y + r * best.tile.height, width: best.tile.width, height: best.tile.height });
 	return { pageSize: PAPER[pageSize] ? pageSize : 'a4', ...best, pages };
 }
 
+/** How long a print waits for the dialog to be reported closed once `window.print()` has returned, before it cleans up anyway. */
+export const PRINT_SETTLE_MS = 60_000;
+/** Prints in progress, any chart: their settle functions. */
+const jobs = new Set<() => void>();
+/** How many prints have their pages in the document (`<html>` has `trn-printing` while any does). */
+let printing = 0;
+
 /**
- * Puts the pages of a print into the document: a print-only container (the component's print style sheet shows it, and hides the rest of
- * the page, while `<html>` has `trn-printing`), one SVG per page, each a copy of the chart's SVG with that page's viewBox and its own ids.
- * Attributes and classes only: no inline style or script (CSP). Returns the function that removes it all again.
+ * Prints pages: puts them in a print-only container (the component's print style sheet shows it, and hides the rest of the page, while
+ * \`<html>\` has \`trn-printing\`), one SVG document per page, opens the dialog and removes it all once the dialog is closed. Attributes and
+ * classes only: no inline style or script (CSP).
+ *
+ * The dialog counts as closed on \`afterprint\`, but only once \`window.print()\` has returned (Safari can fire it early). Where it never comes
+ * (a sandboxed frame without allow-modals, some WebViews), the first of a \`print\` media query turning false, focus, a pointer move or a key
+ * after \`print()\` has returned, or PRINT_SETTLE_MS, settles it. A new print, from any chart, settles the ones still pending first, so no
+ * stale pages are ever printed with it. \`done\` resolves when settled, and rejects when the dialog could not open.
  */
-export function mountPrint(svg: string, plan: PrintPlan, doc: Document = document): () => void {
-	const parsed = new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement;
+export function printPages(pages: readonly string[], plan: PrintPlan, win: Window = window): { done: Promise<void>; cancel: () => void } {
+	for (const other of [...jobs]) other();
+	const doc = win.document;
 	const box = doc.createElement('div');
 	box.className = 'trn-print';
 	box.setAttribute('aria-hidden', 'true');
-	plan.pages.forEach((r, i) => {
+	for (const svg of pages) {
 		const page = doc.createElement('div');
 		page.className = `trn-print-page trn-${plan.pageSize}-${plan.orientation}`;
-		const s = doc.importNode(parsed, true) as unknown as SVGSVGElement;
-		s.setAttribute('viewBox', `${r.x} ${r.y} ${r.width} ${r.height}`);
-		s.setAttribute('width', `${plan.paper.width}mm`);
-		s.setAttribute('height', `${plan.paper.height}mm`);
-		// each page its own ids (clip paths), and its references to them
-		for (const el of s.querySelectorAll('[id]')) el.id = `${el.id}-p${i}`;
-		for (const el of s.querySelectorAll('[clip-path]')) el.setAttribute('clip-path', el.getAttribute('clip-path')!.replace(/url\(#([^)]+)\)/, `url(#$1-p${i})`));
-		page.appendChild(s);
+		page.appendChild(doc.importNode(new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement, true));
 		box.appendChild(page);
-	});
+	}
 	doc.body.appendChild(box);
-	doc.documentElement.classList.add('trn-printing');
-	return () => {
+	if (printing++ === 0) doc.documentElement.classList.add('trn-printing');
+	let resolve!: () => void;
+	let reject!: (e: unknown) => void;
+	const done = new Promise<void>((res, rej) => ([resolve, reject] = [res, rej]));
+	const media = win.matchMedia('print');
+	let returned = false;
+	let after = false;
+	let settled = false;
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const BACK = ['focus', 'pointermove', 'keydown'] as const;
+	const cleanup = () => {
+		if (settled) return false;
+		settled = true;
+		jobs.delete(settle);
 		box.remove();
-		doc.documentElement.classList.remove('trn-printing');
+		if (--printing === 0) doc.documentElement.classList.remove('trn-printing');
+		win.removeEventListener('afterprint', onAfter);
+		media.removeEventListener('change', onMedia);
+		for (const t of BACK) win.removeEventListener(t, onBack);
+		clearTimeout(timer);
+		return true;
 	};
+	const settle = () => {
+		if (cleanup()) resolve();
+	};
+	const onAfter = () => {
+		after = true;
+		if (returned) settle();
+	};
+	const onMedia = (e: MediaQueryListEvent) => {
+		if (!e.matches) onAfter();
+	};
+	const onBack = () => settle();
+	jobs.add(settle);
+	win.addEventListener('afterprint', onAfter);
+	media.addEventListener('change', onMedia);
+	try {
+		win.print();
+	} catch (err) {
+		cleanup();
+		reject(err);
+		return { done, cancel: settle };
+	}
+	returned = true;
+	if (after) settle();
+	else {
+		for (const t of BACK) win.addEventListener(t, onBack);
+		timer = setTimeout(settle, PRINT_SETTLE_MS);
+	}
+	return { done, cancel: settle };
 }

@@ -28,10 +28,10 @@
 	import { Editor } from './editor.js';
 	import { draw, Layer, Pictures, viewRect } from './render.js';
 	import { buildSvg } from './export-svg.js';
-	import { exportSet, mountPrint, pictureData, pngScale, printPlan, themed, toPng, type ExportSet, type Orientation, type PageSize, type Themed } from './export.js';
+	import { cull, exportSet, MAX_PAGES, PICTURE_BUDGET, pictureSource, pngScale, printPages, printPlan, readable, themed, toPng, type ExportSet, type Orientation, type PageSize, type PrintFit } from './export.js';
 	import { readPalette, ColorCache, type Palette } from './theme.js';
 	import { GlyphCache } from './icons.js';
-	import { ATTR_FONT, endId, labelPlace, LINE_H } from './geometry.js';
+	import { ATTR_FONT, endId, LINE_H } from './geometry.js';
 	import { linksByEnd, revealView, zoomAround } from './nav.js';
 	import { LayoutRunner, abortError, layoutBase, layoutMoves, layoutRequest, type Moved } from './layout-client.js';
 	import type { ChangeOrigin, ContextMenuEvent, Emphasis, ExportOptions, GridOptions, HitTarget, Id, LayoutKind, LayoutOptions, Mode, NetworkChange, NetworkEntity, NetworkItem, NetworkLink, NetworkProps, Peer, Point, TimeAxis, Viewport } from './types.js';
@@ -485,7 +485,7 @@
 			layoutCtl?.abort();
 			finishAnimation();
 			runner?.destroy();
-			printing?.();
+			printJob?.cancel();
 			editor.destroy();
 		};
 	});
@@ -607,8 +607,7 @@
 			return { ...s, width: Math.max(80, r.width * k), size: Math.max(11, (g.label?.size ?? 12) * k), multiline: scene.entities.get(ed.id)!.kind === 'text' };
 		}
 		// over the label where it is drawn (beside a short link's line: labelPlace)
-		const label = scene.links.get(ed.id)?.label;
-		const b = label ? labelPlace(lg!, measure(label, ATTR_FONT)) : null;
+		const b = lg!.label;
 		const m = toScreen(b ? { x: b.x + b.width / 2, y: b.y + b.height / 2 } : lg!.mid);
 		return { x: m.x - 80, y: m.y - 12, width: 160, size: 12, multiline: false };
 	}
@@ -775,20 +774,35 @@
 	}
 	/* ───────────── export and print ───────────── */
 	const unmounted = (what: string) => new DOMException(`truss-network: ${what} needs a mounted chart`, 'InvalidStateError');
-	/** What an export shows, and its colours (dispose of them once everything is drawn). */
+	/** Counts exports, so the ids of two exports of one chart never collide when both are inlined in a page. */
+	let exports = 0;
+	/**
+	 * What an export shows, and its colours (dispose of them once everything is drawn). It shows the document: while a gesture or a layout
+	 * animation shows other positions, the export lays out the document afresh.
+	 */
 	function prepare(options: ExportOptions) {
-		const set = exportSet(scene, options.scope ?? 'all', { hidden: (id) => hidden.has(id), selection: selSet, view: viewRect(view, size.width, size.height), labelWidth: (t) => measure(t, ATTR_FONT) });
-		return { set, theme: themed(root, options.theme ?? 'current', { palette, colors }) };
+		let sc = scene;
+		if (scene.overrides.size) {
+			sc = new Scene(measure, formatDate);
+			sc.sync(entities, links);
+		}
+		const set = exportSet(sc, options.scope ?? 'all', { hidden: (id) => hidden.has(id), selection: selSet, view: viewRect(view, size.width, size.height), labelWidth: (t) => measure(t, ATTR_FONT) });
+		return { sc, set, theme: themed(root, options.theme ?? 'current', { palette, colors }), pics: pictureSource((u) => pictures.get(u)), id: `trn-${uid}-${++exports}` };
 	}
-	function svgOf(options: ExportOptions, set: ExportSet, theme: Themed): string {
+	type Prepared = ReturnType<typeof prepare>;
+	function svgOf(options: ExportOptions, p: Prepared, set: ExportSet = p.set, id = p.id, paper?: { width: string; height: string }): string {
 		return buildSvg({
-			scene, palette: theme.palette, colors: theme.colors, icons, measure, rect: set.rect, entities: set.entities, links: set.links, dimmed, highlighted,
+			scene: p.sc, palette: p.theme.palette, colors: p.theme.colors, icons, measure, rect: set.rect, entities: set.entities, links: set.links, dimmed, highlighted,
 			overlays: options.overlays ? { selection: selSet, peers } : null,
-			background: options.background === 'transparent' ? null : theme.palette.surface,
-			picture: (url) => pictureData(url, (u) => pictures.get(u)),
+			background: options.background === 'transparent' ? null : p.theme.palette.surface,
+			picture: (url) => p.pics.get(url),
 			title: label,
-			idPrefix: `trn-${uid}`
+			idPrefix: id,
+			size: paper
 		});
+	}
+	function warnPictures(p: Prepared, what: string) {
+		if (p.pics.over) console.warn(`[truss-network] ${what}: the pictures are over ${PICTURE_BUDGET / 1024 / 1024} MB; the rest are drawn as their icons.`);
 	}
 	/**
 	 * A standalone SVG document of the chart, built from the scene (not a screenshot): `scope` `all` (default), `selection` or `viewport`;
@@ -797,95 +811,96 @@
 	 */
 	export async function exportSvg(options: ExportOptions = {}): Promise<string> {
 		if (!alive) throw unmounted('exportSvg');
-		const { set, theme } = prepare(options);
+		const p = prepare(options);
 		try {
-			return svgOf(options, set, theme);
+			return svgOf(options, p);
 		} finally {
-			theme.dispose();
+			p.theme.dispose();
+			warnPictures(p, 'exportSvg');
 		}
 	}
 	/**
 	 * A PNG of the chart, drawn by the canvas renderer into a detached canvas at `scale` device pixels per chart unit (default the screen's
-	 * pixel ratio, at least 2), with the same options as `exportSvg`. Over the browser's canvas limits the scale is lowered, with a warning.
+	 * pixel ratio, at least 2), with the same options as `exportSvg`. Over the browser's canvas limits the scale is lowered, with a warning;
+	 * when the browser still cannot encode it, it tries again at half the scale (three times) before rejecting.
 	 */
 	export async function exportPng(options: ExportOptions & { scale?: number } = {}): Promise<Blob> {
 		if (!alive) throw unmounted('exportPng');
-		const { set, theme } = prepare(options);
-		const { rect } = set;
+		const p = prepare(options);
+		const { rect } = p.set;
 		const asked = typeof options.scale === 'number' && Number.isFinite(options.scale) && options.scale > 0 ? options.scale : Math.max(2, window.devicePixelRatio);
-		const { scale, capped } = pngScale(rect.width, rect.height, asked);
+		let { scale, capped } = pngScale(rect.width, rect.height, asked);
 		if (capped) console.warn(`[truss-network] exportPng: ${rect.width} × ${rect.height} at scale ${asked} is over the canvas limits; drawn at scale ${scale.toFixed(3)} instead.`);
-		const canvas = document.createElement('canvas');
-		canvas.width = Math.max(1, Math.round(rect.width * scale));
-		canvas.height = Math.max(1, Math.round(rect.height * scale));
-		const ctx = canvas.getContext('2d')!;
-		const keep = new Set<Id>([...set.entities.map((e) => e.id), ...set.links.map((l) => l.id)]);
-		const skip = new Set<Id>([...scene.entities.keys(), ...scene.links.keys()].filter((id) => !keep.has(id)));
-		const paint = (pics: Pictures) => {
-			draw(ctx, scene, {
+		// a viewport export keeps links to ends off screen (the view culls the rest); the others hide what is not in the set
+		const keep = new Set<Id>([...p.set.entities.map((e) => e.id), ...p.set.links.map((l) => l.id)]);
+		const skip = options.scope === 'viewport' ? hidden : new Set<Id>([...p.sc.entities.keys(), ...p.sc.links.keys()].filter((id) => !keep.has(id)));
+		const paint = (k: number, pics: Pictures) => {
+			const canvas = document.createElement('canvas');
+			canvas.width = Math.max(1, Math.round(rect.width * k));
+			canvas.height = Math.max(1, Math.round(rect.height * k));
+			const ctx = canvas.getContext('2d')!;
+			draw(ctx, p.sc, {
 				styleKey, layer: new Layer(), again: () => {},
-				palette: theme.palette, colors: theme.colors, glyphs, pictures: pics, view: { x: rect.x, y: rect.y, zoom: 1 }, width: rect.width, height: rect.height, dpr: scale,
+				palette: p.theme.palette, colors: p.theme.colors, glyphs, pictures: pics, view: { x: rect.x, y: rect.y, zoom: 1 }, width: rect.width, height: rect.height, dpr: k,
 				selection: options.overlays ? selSet : new Set(), focus: null, hidden: skip, dimmed, highlighted, peers: options.overlays ? peers : [], editing: null,
 				marquee: null, draft: null, grid: { size: 16, visible: false }, handles: null
 			});
-			if (options.background === 'transparent') return;
-			ctx.setTransform(1, 0, 0, 1, 0, 0);
-			ctx.globalCompositeOperation = 'destination-over';
-			ctx.fillStyle = theme.palette.surface;
-			ctx.fillRect(0, 0, canvas.width, canvas.height);
-			ctx.globalCompositeOperation = 'source-over';
+			if (options.background !== 'transparent') {
+				ctx.setTransform(1, 0, 0, 1, 0, 0);
+				ctx.globalCompositeOperation = 'destination-over';
+				ctx.fillStyle = p.theme.palette.surface;
+				ctx.fillRect(0, 0, canvas.width, canvas.height);
+			}
+			return { canvas, ctx };
 		};
+		const none = { get: () => null } as unknown as Pictures;
 		try {
-			paint(pictures);
-			try {
-				ctx.getImageData(0, 0, 1, 1);
-			} catch {
-				// a picture from another origin tainted the canvas: drawn again with the icons instead
-				console.warn('[truss-network] exportPng: a picture cannot be exported (another origin without CORS); its icon is drawn instead.');
-				paint({ get: () => null } as unknown as Pictures);
+			for (let attempt = 0; ; attempt++) {
+				let { canvas, ctx } = paint(scale, pictures);
+				if (!readable(ctx)) {
+					// a picture from another origin tainted the canvas, for good: a fresh canvas, with the icons instead
+					console.warn('[truss-network] exportPng: a picture cannot be exported (another origin without CORS); its icon is drawn instead.');
+					({ canvas } = paint(scale, none));
+				}
+				const blob = await toPng(canvas);
+				if (blob) return blob;
+				if (attempt === 3) throw new DOMException('truss-network: the PNG could not be encoded', 'EncodingError');
+				scale /= 2;
+				console.warn(`[truss-network] exportPng: the browser could not encode the PNG; trying again at scale ${scale.toFixed(3)}.`);
 			}
 		} finally {
-			theme.dispose();
+			p.theme.dispose();
 		}
-		return toPng(canvas);
 	}
-	let printing: (() => void) | null = null;
+	let printJob: { cancel: () => void } | null = null;
 	/**
-	 * Opens the browser's print dialog for the chart, at its own size cut into `pageSize` pages (a4, letter or a3; `orientation` chosen for the
-	 * fewest pages when omitted), with the export options (`theme` defaults to `light` here: paper). The pages are SVGs in a print-only
-	 * container, removed on `afterprint`, when the promise resolves.
+	 * Opens the browser's print dialog for the chart, cut into `pageSize` pages (a4, letter or a3; `orientation` chosen for the fewest pages
+	 * when omitted) at `fit` (`actual` size by default, `page`, or at most a number of pages across; never more than 100 pages), with the
+	 * export options (`theme` defaults to `light` here: paper). Each page is an SVG of just what is on it, in a print-only container that is
+	 * removed once the dialog is closed, when the promise resolves (see printPages for how that is told).
 	 */
-	export async function print(options: ExportOptions & { pageSize?: PageSize; orientation?: Orientation } = {}): Promise<void> {
+	export async function print(options: ExportOptions & { pageSize?: PageSize; orientation?: Orientation; fit?: PrintFit } = {}): Promise<void> {
 		if (!alive) throw unmounted('print');
-		printing?.();
+		printJob?.cancel();
 		const opts = { ...options, theme: options.theme ?? 'light' };
-		const { set, theme } = prepare(opts);
-		let svg: string;
+		const p = prepare(opts);
+		const plan = printPlan(p.set.rect, options.pageSize, options.orientation, options.fit);
+		if (plan.capped) console.warn(`[truss-network] print: the chart would take more than ${MAX_PAGES} pages; it prints at ${Math.round(plan.scale * 100)}% on ${plan.pages.length}.`);
+		let pages: string[];
 		try {
-			svg = svgOf(opts, set, theme);
+			const paper = { width: `${plan.paper.width}mm`, height: `${plan.paper.height}mm` };
+			pages = plan.pages.map((r, i) => svgOf(opts, p, cull(p.sc, p.set, r), `${p.id}-p${i}`, paper));
 		} finally {
-			theme.dispose();
+			p.theme.dispose();
+			warnPictures(p, 'print');
 		}
-		const remove = mountPrint(svg, printPlan(set.rect, options.pageSize, options.orientation));
-		return new Promise<void>((resolve, reject) => {
-			const cleanup = () => {
-				window.removeEventListener('afterprint', done);
-				remove();
-				if (printing === done) printing = null;
-			};
-			const done = () => {
-				cleanup();
-				resolve();
-			};
-			printing = done;
-			window.addEventListener('afterprint', done);
-			try {
-				window.print();
-			} catch (err) {
-				cleanup();
-				reject(err);
-			}
-		});
+		const job = printPages(pages, plan);
+		printJob = job;
+		try {
+			await job.done;
+		} finally {
+			if (printJob === job) printJob = null;
+		}
 	}
 </script>
 
@@ -1010,6 +1025,14 @@
 		display: none;
 	}
 	@media print {
+		/* an app shell that fixes its height and scrolls inside (height: 100%; overflow: hidden) would clip the pages to one */
+		:global(html.trn-printing),
+		:global(html.trn-printing body) {
+			height: auto !important;
+			min-height: 0 !important;
+			max-height: none !important;
+			overflow: visible !important;
+		}
 		:global(html.trn-printing body > :not(.trn-print)) {
 			display: none !important;
 		}
@@ -1045,7 +1068,11 @@
 			page: trn-a3-landscape;
 		}
 	}
-	/* the margin matches PAGE_MARGIN_MM in export.ts */
+	/* the margin matches PAGE_MARGIN_MM in export.ts; the unnamed rule is for browsers without named pages, whose pages are laid out
+	   for it too (it sets the margin of any printed page of the app, as most browsers' own default margin is about the same) */
+	@page {
+		margin: 10mm;
+	}
 	@page trn-a4-portrait {
 		size: A4 portrait;
 		margin: 10mm;

@@ -1,5 +1,5 @@
 import { test, expect, type Harness } from './fixtures';
-import { mountApp } from './network-helpers';
+import { client, mountApp } from './network-helpers';
 
 /**
  * #447 P2: exportSvg / exportPng / print on @ruckc/truss-network. The SVG is a standalone document built from the scene (every entity kind,
@@ -39,6 +39,8 @@ type Parsed = {
 	texts: string[];
 	scripts: number;
 	images: string[];
+	uses: number;
+	ids: string[];
 	background: string | null;
 	opacity: Record<string, string | null>;
 	paths: Record<string, string[]>;
@@ -69,6 +71,8 @@ const parse = (h: Harness, svg: string): Promise<Parsed> =>
 			texts: byId('text').map((t) => t.textContent ?? ''),
 			scripts: byId('script').length + all.filter((e) => [...e.attributes].some((a) => /^on/i.test(a.name))).length,
 			images: byId('image').map((i) => i.getAttribute('href') ?? ''),
+			uses: byId('use').length,
+			ids: byId('[id]').map((e) => e.id),
 			background: bg?.getAttribute('fill') ?? null,
 			opacity: Object.fromEntries(byId('[data-id]').map((g) => [g.getAttribute('data-id'), g.getAttribute('opacity')])),
 			paths: Object.fromEntries(byId('g[data-id]').map((g) => [g.getAttribute('data-id'), [...g.querySelectorAll('path')].map((p) => p.getAttribute('d') ?? '')])),
@@ -110,6 +114,8 @@ const EDGE = {
 		{ id: 'fwd', from: 'ev', to: 'evi', direction: 'forward', style: 'dotted', label: 'next' }
 	]
 };
+/** A 1 × 1 PNG. */
+const PNG_1PX = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 const ICONS = { 'app-good': 'M2 2h20v20H2z', 'app-bad': 'M0 0"/><script>alert(1)</script><path d="' };
 
 test.describe('exportSvg', () => {
@@ -141,11 +147,13 @@ test.describe('exportSvg', () => {
 		expect(p.texts.some((t) => /2026/.test(t))).toBe(true);
 		// icons inline as paths, pictures embedded as data URLs, frames drawn
 		expect(p.paths.p1.length).toBeGreaterThanOrEqual(2);
-		expect(p.images.length).toBe(3);
+		// three entities show one picture: it is embedded once and used three times
+		expect(p.images.length).toBe(1);
+		expect(p.uses).toBe(3);
 		for (const src of p.images) expect(src).toMatch(/^data:image\/png;base64,/);
 		// standalone: no script, no external reference, every colour resolved
 		expect(p.scripts).toBe(0);
-		expect(svg).not.toMatch(/https?:\/\/(?!www\.w3\.org\/2000\/svg)/);
+		expect(svg).not.toMatch(/https?:\/\/(?!www\.w3\.org\/(2000\/svg|1999\/xlink)")/);
 		expect(svg).not.toMatch(/var\(|light-dark\(|url\((?!#)/);
 	});
 
@@ -262,17 +270,19 @@ test.describe('exportSvg', () => {
 			if (named) await h.trussTheme(named);
 			await h.theme('light');
 			await mountApp(h, { sample: 'kinds' });
-			const light = await svgOf(h, { theme: 'light' });
-			const dark = await svgOf(h, { theme: 'dark' });
-			const current = await svgOf(h);
+			// every export numbers its ids afresh: compare without them
+			const svg = async (o: Record<string, unknown> = {}) => (await svgOf(h, o)).replace(/\btrn-[^"#)\s]+/g, 'ID');
+			const light = await svg({ theme: 'light' });
+			const dark = await svg({ theme: 'dark' });
+			const current = await svg();
 			expect(dark).not.toBe(light);
 			expect(current).toBe(light);
 			const [pl, pd] = [await parse(h, light), await parse(h, dark)];
 			expect(luminance(pd.background!)).toBeLessThan(luminance(pl.background!));
 			await h.theme('dark');
 			await h.page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-			expect(await svgOf(h)).toBe(dark);
-			expect(await svgOf(h, { theme: 'light' })).toBe(light);
+			expect(await svg()).toBe(dark);
+			expect(await svg({ theme: 'light' })).toBe(light);
 			// the probe leaves nothing behind
 			expect(await h.stage.locator('.trn > div[aria-hidden]').count()).toBe(0);
 		});
@@ -371,7 +381,9 @@ test.describe('exportPng', () => {
 		expect(png.type).toBe('image/png');
 		expect(png.width).toBeLessThanOrEqual(16384);
 		expect(png.height).toBeLessThanOrEqual(16384);
-		expect(png.width * png.height).toBeLessThanOrEqual(64 * 1024 * 1024);
+		// 16,777,216 pixels in all: the smallest area limit among current browsers
+		expect(png.width * png.height).toBeLessThanOrEqual(16_777_216);
+		expect(png.width * png.height).toBeGreaterThan(16_000_000);
 		expect(h.warnings.join('\n')).toMatch(/exportPng: .* is over the canvas limits; drawn at scale 0\.\d+ instead/);
 		h.warnings.length = 0;
 		const cap = await h.lib('networkExport.pngScale', 100, 100, 3);
@@ -380,27 +392,59 @@ test.describe('exportPng', () => {
 		expect((await h.lib('networkExport.pngScale', 0, 0, 2)).capped).toBe(false);
 	});
 
-	test('a picture that taints the canvas is drawn as its icon, with a warning; a canvas that cannot encode rejects', async ({ h }) => {
+	test('a picture from another origin without CORS taints the canvas: the PNG is drawn again, on a fresh canvas, with its icon, and a warning', async ({ h }) => {
+		// the page is on one origin; the picture comes from the other name of the same server (localhost / 127.0.0.1), with no CORS headers
+		const origin = await h.page.evaluate(() => location.origin);
+		const other = origin.includes('localhost') ? origin.replace('localhost', '127.0.0.1') : origin.replace('127.0.0.1', 'localhost');
+		const url = `${other}/__taint-${Date.now()}.png`;
+		await h.page.route(url, (r) => r.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from(PNG_1PX, 'base64') }));
+		try {
+			await mountApp(h);
+			await h.set('entities', [
+				{ id: 'a', kind: 'box', x: 0, y: 0, width: 120, height: 60, label: 'Tainted', picture: url },
+				{ id: 'b', kind: 'icon', icon: 'user', x: 300, y: 0 }
+			]);
+			await h.set('links', []);
+			// once the picture has loaded (and is drawn on the live canvas), the export canvas is tainted by it
+			await expect
+				.poll(async () => {
+					const r = (await call(h, 'exportPng')) as Settled<Png>;
+					expect(r.ok, r.ok ? '' : r.error).toBe(true);
+					return h.warnings.some((w) => w.includes('a picture cannot be exported'));
+				}, { timeout: 10_000 })
+				.toBe(true);
+			h.warnings.length = 0;
+			// the SVG draws it as its icon too
+			const p = await parse(h, await svgOf(h));
+			expect(p.images).toEqual([]);
+		} finally {
+			await h.page.unroute(url);
+		}
+	});
+
+	test('a canvas that cannot encode is tried again at half the scale (three times, with warnings), then rejects', async ({ h }) => {
 		await mountApp(h, { sample: 'kinds' });
+		const full = await pngOf(h, { scale: 2 });
+		// one failure: half the size, with a warning
 		await h.page.evaluate(() => {
-			const proto = CanvasRenderingContext2D.prototype as any;
-			const real = proto.getImageData;
+			const proto = HTMLCanvasElement.prototype as any;
+			proto.__toBlob ??= proto.toBlob;
 			let first = true;
-			proto.getImageData = function (...a: unknown[]) {
-				if (first) {
-					first = false;
-					throw new DOMException('tainted', 'SecurityError');
-				}
-				return real.apply(this, a);
+			proto.toBlob = function (cb: (b: Blob | null) => void, ...a: unknown[]) {
+				if (first) return ((first = false), cb(null));
+				return proto.__toBlob.call(this, cb, ...a);
 			};
-			(window as any).__restoreGID = () => (proto.getImageData = real);
 		});
 		try {
-			expect((await pngOf(h)).type).toBe('image/png');
+			const half = await pngOf(h, { scale: 2 });
+			expect([half.width, half.height]).toEqual([full.width / 2, full.height / 2]);
 		} finally {
-			await h.page.evaluate(() => (window as any).__restoreGID());
+			await h.page.evaluate(() => {
+				const proto = HTMLCanvasElement.prototype as any;
+				proto.toBlob = proto.__toBlob;
+			});
 		}
-		expect(h.warnings.join('\n')).toContain('a picture cannot be exported');
+		expect(h.warnings).toEqual([expect.stringMatching(/exportPng: the browser could not encode the PNG; trying again at scale 1\.000/)]);
 		h.warnings.length = 0;
 		for (const mode of ['null', 'throw']) {
 			await h.page.evaluate((m) => {
@@ -412,6 +456,9 @@ test.describe('exportPng', () => {
 				const r = (await call(h, 'exportPng')) as Settled<Png>;
 				expect(r.ok).toBe(false);
 				expect((r as { error: string }).error).toMatch(mode === 'null' ? /^EncodingError/ : /^SecurityError/);
+				// three smaller tries before giving up
+				expect(h.warnings).toHaveLength(mode === 'null' ? 3 : 0);
+				h.warnings.length = 0;
 			} finally {
 				await h.page.evaluate(() => {
 					const proto = HTMLCanvasElement.prototype as any;
@@ -488,10 +535,9 @@ test.describe('print', () => {
 				expect(shown[0]).toBe('block');
 				expect(new Set(shown[1])).toEqual(new Set(['none']));
 			} finally {
+				// the print media query turning false settles a print whose afterprint never comes
 				await h.page.emulateMedia({ media: null });
 			}
-			expect(await h.page.evaluate(() => getComputedStyle(document.querySelector('.trn-print')!).display)).toBe('none');
-			await h.page.evaluate(() => dispatchEvent(new Event('afterprint')));
 			expect(((await pending) as Settled<void>).ok).toBe(true);
 			expect(await leftovers(h)).toEqual([0, false]);
 			// the automatic orientation: fewest pages (this wide chart prints landscape)
@@ -580,5 +626,248 @@ test.describe('after unmount', () => {
 			'InvalidStateError: truss-network: exportPng needs a mounted chart',
 			'InvalidStateError: truss-network: print needs a mounted chart'
 		]);
+	});
+});
+
+test.describe('export review fixes', () => {
+	const GIF = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+
+	test('one picture shared by 300 entities is embedded once, in <defs>, and used 300 times (href and xlink:href); every export has its own ids', async ({ h }) => {
+		await mountApp(h);
+		await h.set('entities', Array.from({ length: 300 }, (_, i) => ({ id: `p${i}`, kind: 'icon', icon: 'user', x: (i % 20) * 80, y: Math.floor(i / 20) * 80, picture: GIF })));
+		await h.set('links', []);
+		const svg = await svgOf(h);
+		const p = await parse(h, svg);
+		expect(p.error).toBe(false);
+		expect(p.images).toEqual([GIF]);
+		expect(p.uses).toBe(300);
+		// one <image>, its URL in href and xlink:href
+		expect(svg.split('<image').length - 1).toBe(1);
+		expect(svg.split(GIF).length - 1).toBe(2);
+		const refs = await h.page.evaluate((src) => {
+			const d = new DOMParser().parseFromString(src, 'image/svg+xml');
+			const XL = 'http://www.w3.org/1999/xlink';
+			const use = d.querySelector('use')!;
+			const image = d.querySelector('defs image')!;
+			return { href: use.getAttribute('href'), xlink: use.getAttributeNS(XL, 'href'), image: image.getAttributeNS(XL, 'href') === image.getAttribute('href') };
+		}, svg);
+		expect(refs.href).toMatch(/^#trn-/);
+		expect(refs.xlink).toBe(refs.href);
+		expect(refs.image).toBe(true);
+		// a second export numbers its ids afresh: both can sit in one page
+		const q = await parse(h, await svgOf(h));
+		expect(p.ids.length).toBeGreaterThan(0);
+		expect(q.ids.filter((id) => p.ids.includes(id))).toEqual([]);
+	});
+
+	test('past the picture budget, the rest are drawn as their icons, with a warning', async ({ h }) => {
+		await mountApp(h);
+		// two 6 MB raster pictures (a 1-pixel PNG with bytes after its end, which decoders ignore): the second is over the 8 MB budget
+		await h.page.evaluate((png) => {
+			const head = atob(png);
+			const big = (n: number) => `data:image/png;base64,${btoa(head + String.fromCharCode(n).repeat(4_500_000))}`;
+			(window as any).__h.set('entities', [
+				{ id: 'a', kind: 'icon', icon: 'user', x: 0, y: 0, picture: big(1) },
+				{ id: 'b', kind: 'icon', icon: 'user', x: 100, y: 0, picture: big(2) }
+			]);
+			(window as any).__h.set('links', []);
+		}, PNG_1PX);
+		const p = await parse(h, await svgOf(h));
+		expect(p.images).toHaveLength(1);
+		expect(p.paths.b.length).toBeGreaterThan(0);
+		expect(h.warnings).toEqual([expect.stringMatching(/exportSvg: the pictures are over 8 MB; the rest are drawn as their icons/)]);
+		h.warnings.length = 0;
+		// the budget itself
+		const over = await h.page.evaluate(() => {
+			const { pictureSource } = (window as any).__h.lib.networkExport;
+			const src = pictureSource(() => null, 30);
+			const a = src.get('data:image/gif;base64,R0lGODlhAQABAAAAACw=');
+			const b = src.get('data:image/gif;base64,R0lGODlhAQABAAAAACw=');
+			const c = src.get('data:image/gif;base64,R0lGODlhAQABAIAAACw=');
+			return [a === b, c, src.over];
+		});
+		expect(over).toEqual([true, null, true]);
+	});
+
+	test('viewport: a link crossing the view with both ends off screen is kept', async ({ h }) => {
+		await mountApp(h);
+		await h.set('entities', [
+			{ id: 'w', kind: 'box', x: -2000, y: 100, width: 120, height: 40 },
+			{ id: 'e', kind: 'box', x: 3000, y: 100, width: 120, height: 40 },
+			{ id: 'far', kind: 'box', x: -2000, y: 2000, width: 120, height: 40 }
+		]);
+		await h.set('links', [{ id: 'across', from: 'w', to: 'e', label: 'across' }, { id: 'away', from: 'w', to: 'far' }]);
+		await h.set('viewport', { x: 0, y: 0, zoom: 1 });
+		const p = await parse(h, await svgOf(h, { scope: 'viewport' }));
+		expect(Object.keys(p.kinds)).toEqual([]);
+		expect(p.links).toEqual(['across']);
+		expect((await pngOf(h, { scope: 'viewport', scale: 1 })).type).toBe('image/png');
+	});
+
+	test('a box radius that is not a finite number draws the default corner (SVG and canvas), a negative one square', async ({ h }) => {
+		await mountApp(h);
+		await h.set('entities', [
+			{ id: 'nan', kind: 'box', x: 0, y: 0, width: 120, height: 40, radius: Number.NaN },
+			{ id: 'str', kind: 'box', x: 200, y: 0, width: 120, height: 40, radius: '8' },
+			{ id: 'neg', kind: 'box', x: 400, y: 0, width: 120, height: 40, radius: -5 }
+		]);
+		await h.set('links', []);
+		const svg = await svgOf(h);
+		expect(svg).not.toContain('NaN');
+		const p = await parse(h, svg);
+		expect(p.paths.nan[0]).toContain('A4 4');
+		expect(p.paths.str[0]).toContain('A4 4');
+		expect(p.paths.neg[0]).toContain('A0 0');
+		expect((await pngOf(h, { scale: 1 })).type).toBe('image/png');
+	});
+
+	test('an export during a drag uses the document positions, not the half-moved ones', async ({ h }) => {
+		await mountApp(h, { apply: 'none' });
+		await h.set('entities', [
+			{ id: 'a', kind: 'box', x: 0, y: 0, width: 120, height: 40 },
+			{ id: 'b', kind: 'box', x: 300, y: 0, width: 120, height: 40 }
+		]);
+		await h.set('links', [{ id: 'ab', from: 'a', to: 'b' }]);
+		const before = await parse(h, await svgOf(h));
+		const a = await client(h, { x: 360, y: 20 });
+		const b = await client(h, { x: 360, y: 320 });
+		await h.page.mouse.move(a.x, a.y);
+		await h.page.mouse.down();
+		for (let i = 1; i <= 4; i++) await h.page.mouse.move(a.x, a.y + ((b.y - a.y) * i) / 4);
+		try {
+			const during = await parse(h, await svgOf(h));
+			expect(during.viewBox).toEqual(before.viewBox);
+			expect(during.paths.ab).toEqual(before.paths.ab);
+			expect((await pngOf(h, { scale: 1 })).height).toBe(before.viewBox[3]);
+		} finally {
+			await h.page.mouse.up();
+		}
+		await h.settle(700);
+	});
+});
+
+test.describe('print review fixes', () => {
+	/** Stubs window.print, recording the entity ids on every page, then fires afterprint. */
+	const stub = (h: Harness) =>
+		h.page.evaluate(() => {
+			const w = window as any;
+			w.__realPrint ??= w.print;
+			w.__printed = [];
+			w.print = () => {
+				w.__printed.push([...document.querySelectorAll('body > .trn-print .trn-print-page')].map((p) => [...p.querySelectorAll('[data-kind]')].map((e) => e.getAttribute('data-id'))));
+				setTimeout(() => dispatchEvent(new Event('afterprint')), 10);
+			};
+		});
+	const unstub = (h: Harness) => h.page.evaluate(() => { const w = window as any; if (w.__realPrint) w.print = w.__realPrint; });
+	const printed = (h: Harness): Promise<string[][][]> => h.page.evaluate(() => (window as any).__printed);
+
+	test('each page holds only what shows on it; past 100 pages the chart shrinks to fit, with a warning; fit page and fit across', async ({ h }) => {
+		await mountApp(h);
+		await h.set('entities', [
+			{ id: 'a', kind: 'box', x: 0, y: 0, width: 120, height: 60, label: 'Left' },
+			{ id: 'z', kind: 'box', x: 2400, y: 0, width: 120, height: 60, label: 'Right' }
+		]);
+		await h.set('links', []);
+		await stub(h);
+		try {
+			expect(((await call(h, 'print', { orientation: 'portrait' })) as Settled<void>).ok).toBe(true);
+			const [pages] = await printed(h);
+			expect(pages.length).toBeGreaterThan(2);
+			expect(pages[0]).toEqual(['a']);
+			expect(pages.at(-1)).toEqual(['z']);
+			for (const p of pages.slice(1, -1)) expect(p).toEqual([]);
+			// fit: one page, or at most two pages across
+			await stub(h);
+			expect(((await call(h, 'print', { fit: 'page' })) as Settled<void>).ok).toBe(true);
+			expect(await printed(h)).toEqual([[['a', 'z']]]);
+			await stub(h);
+			expect(((await call(h, 'print', { fit: 2, orientation: 'portrait' })) as Settled<void>).ok).toBe(true);
+			expect((await printed(h))[0]).toHaveLength(2);
+			// a huge chart: 100 pages at most
+			await h.set('entities', [
+				{ id: 'a', kind: 'box', x: 0, y: 0, width: 120, height: 60 },
+				{ id: 'z', kind: 'box', x: 60000, y: 40000, width: 120, height: 60 }
+			]);
+			await stub(h);
+			expect(((await call(h, 'print')) as Settled<void>).ok).toBe(true);
+			const [huge] = await printed(h);
+			expect(huge.length).toBeLessThanOrEqual(100);
+			expect(huge.length).toBeGreaterThan(50);
+			expect(h.warnings).toEqual([expect.stringMatching(/print: the chart would take more than 100 pages; it prints at \d+% on \d+\./)]);
+			h.warnings.length = 0;
+		} finally {
+			await unstub(h);
+		}
+		const plan = (...a: unknown[]) => h.lib('networkExport.printPlan', { x: 0, y: 0, width: 5000, height: 300 }, ...a);
+		const across = await plan('a4', 'landscape', 3);
+		expect(across.cols).toBe(3);
+		expect(across.rows).toBe(1);
+		expect(across.scale).toBeLessThan(1);
+		expect((await plan('a4', 'landscape', 1000)).scale).toBe(1);
+		expect((await plan('a4', 'landscape', 'page')).pages).toHaveLength(1);
+		expect((await plan('a4', 'landscape', 0)).scale).toBe(1);
+	});
+
+	/** Runs printPages against a stand-in window: what the dialog does (`mode`), then what comes after it returns (`then`). */
+	const job = (h: Harness, mode: 'hold' | 'early', then: string[]) =>
+		h.page.evaluate(
+			async ([m, steps]) => {
+				const { printPages, printPlan } = (window as any).__h.lib.networkExport;
+				const et = new EventTarget();
+				const mql = Object.assign(new EventTarget(), { matches: false });
+				const seen: string[] = [];
+				const has = () => `${document.querySelectorAll('.trn-print').length}/${document.documentElement.classList.contains('trn-printing')}`;
+				const win = {
+					document,
+					addEventListener: et.addEventListener.bind(et),
+					removeEventListener: et.removeEventListener.bind(et),
+					matchMedia: () => mql,
+					print: () => {
+						if (m === 'early') et.dispatchEvent(new Event('afterprint'));
+						// Safari's early afterprint must not take the pages away before they print
+						seen.push(`print ${has()}`);
+					}
+				};
+				const tick = () => new Promise((r) => setTimeout(r, 0));
+				const page = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>';
+				const j = printPages([page], printPlan({ x: 0, y: 0, width: 100, height: 100 }), win);
+				let state = 'pending';
+				j.done.then(() => (state = 'done'));
+				for (const s of steps) {
+					await tick();
+					seen.push(`${state} ${has()}`);
+					if (s === 'media-on' || s === 'media-off') {
+						const e = Object.assign(new Event('change'), { matches: s === 'media-on' });
+						mql.dispatchEvent(e);
+					} else if (s === 'second') {
+						const k = printPages([page], printPlan({ x: 0, y: 0, width: 100, height: 100 }), win);
+						(window as any).__second = k;
+					} else if (s === 'end-second') (window as any).__second.cancel();
+					else if (s !== 'wait') et.dispatchEvent(new Event(s));
+				}
+				await tick();
+				seen.push(`${state} ${has()}`);
+				return seen;
+			},
+			[mode, then] as const
+		);
+
+	test('printPages settles when afterprint never comes: focus, a pointer move or a key after print() returns, or the print media query turning false', async ({ h }) => {
+		await mountApp(h);
+		for (const e of ['focus', 'pointermove', 'keydown'])
+			expect(await job(h, 'hold', ['wait', e]), e).toEqual(['print 1/true', 'pending 1/true', 'pending 1/true', 'done 0/false']);
+		expect(await job(h, 'hold', ['media-on', 'media-off'])).toEqual(['print 1/true', 'pending 1/true', 'pending 1/true', 'done 0/false']);
+		expect(await job(h, 'hold', ['afterprint'])).toEqual(['print 1/true', 'pending 1/true', 'done 0/false']);
+	});
+
+	test('printPages: an afterprint fired during print() (Safari) settles only once it returns, with the pages still there while it prints', async ({ h }) => {
+		await mountApp(h);
+		expect(await job(h, 'early', [])).toEqual(['print 1/true', 'done 0/false']);
+	});
+
+	test('printPages: a new print settles the pending one first (its pages never print with the new one); the html class is counted', async ({ h }) => {
+		await mountApp(h);
+		// the second job's own print sees one container; the first is done; the class stays until the second ends
+		expect(await job(h, 'hold', ['second', 'wait', 'end-second'])).toEqual(['print 1/true', 'pending 1/true', 'print 1/true', 'done 1/true', 'done 1/true', 'done 0/false']);
 	});
 });

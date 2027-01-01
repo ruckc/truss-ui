@@ -375,7 +375,14 @@ export interface NetworkApi {
 	/** An image/png of the chart, drawn by the canvas renderer at `scale` (default the pixel ratio, at least 2), lowered to fit canvas limits. */
 	exportPng(options?: ExportOptions & { scale?: number }): Promise<Blob>;
 	/** Opens the browser's print dialog for the chart, split into pages (orientation chosen for the fewest when omitted); resolves when it closes. */
-	print(options?: ExportOptions & { pageSize?: 'a4' | 'letter' | 'a3'; orientation?: 'portrait' | 'landscape' }): Promise<void>;
+	print(
+		options?: ExportOptions & {
+			pageSize?: 'a4' | 'letter' | 'a3';
+			orientation?: 'portrait' | 'landscape';
+			/** `actual` (default): the chart's own size; `page`: shrunk to one page; a number: shrunk to at most that many pages across. Never more than 100 pages. */
+			fit?: 'actual' | 'page' | number;
+		}
+	): Promise<void>;
 	/** Changes an entity's kind under the same id: reports a `replace` op (action `change-kind`, origin `api`); links, selection and focus stay on it. */
 	changeKind(id: Id, item: NetworkEntity): void;
 }

@@ -1,4 +1,4 @@
-import { ATTR_FONT, LINE_H, labelPlace, type EntityGeom, type LinkGeom, type Measure, type TextBlock } from './geometry.js';
+import { ATTR_FONT, LINE_H, finite, type EntityGeom, type LinkGeom, type Measure, type TextBlock } from './geometry.js';
 import { glyphData, type GlyphData } from './icons.js';
 import { DASH, LOD_ICON_PX, accent, linkStroke, onColor } from './render.js';
 import type { Scene } from './scene.js';
@@ -29,8 +29,10 @@ export type SvgInput = {
 	/** A picture URL as an embeddable `data:` URL, or null to draw the icon instead. */
 	picture: (url: string) => string | null;
 	title: string;
-	/** Prefix of the document's own ids (clip paths). */
+	/** Prefix of the document's own ids (clip paths, pictures): unique per export, so two inlined exports never collide. */
 	idPrefix?: string;
+	/** The document's size on paper (e.g. `190mm`), instead of the viewBox's size in pixels. */
+	size?: { width: string; height: string };
 };
 
 /** Distance from the top of a line's em box to its alphabetic baseline, as a share of the font size (the canvas draws with `top`). */
@@ -126,11 +128,22 @@ export function buildSvg(s: SvgInput): string {
 		return id;
 	}
 
-	/** The picture over a media box, clipped to its shape (cover-fitted); null when there is none to embed (the icon is drawn instead). */
+	/**
+	 * The picture over a media box, clipped to its shape (cover-fitted); null when there is none to embed (the icon is drawn instead). Each
+	 * picture is embedded once, as a symbol in the defs, and every entity that shows it refers to it.
+	 */
+	const pictures = new Map<string, string | null>();
 	function picture(url: string | undefined, r: Rect, kind: 'circle' | 'square' | 'rounded'): string | null {
-		const href = url ? s.picture(url) : null;
-		if (!href) return null;
-		return tag('image', { href, x: r.x, y: r.y, width: r.width, height: r.height, preserveAspectRatio: 'xMidYMid slice', 'clip-path': `url(#${clip(shape(r, kind, 4))})` });
+		if (!url) return null;
+		let id = pictures.get(url);
+		if (id === undefined) {
+			const href = s.picture(url);
+			id = href ? `${prefix}-pic${pictures.size}` : null;
+			if (href) defs += tag('symbol', { id }, tag('image', { href, 'xlink:href': href, width: '100%', height: '100%', preserveAspectRatio: 'xMidYMid slice' }));
+			pictures.set(url, id);
+		}
+		if (!id) return null;
+		return tag('g', { 'clip-path': `url(#${clip(shape(r, kind, 4))})` }, tag('use', { href: `#${id}`, 'xlink:href': `#${id}`, x: r.x, y: r.y, width: r.width, height: r.height }));
 	}
 
 	function labelAndRows(e: NetworkEntity, g: EntityGeom, halo: boolean): string {
@@ -178,7 +191,7 @@ export function buildSvg(s: SvgInput): string {
 			case 'box':
 			case 'event': {
 				const r = g.shape;
-				out += tag('path', { d: roundRect(r.x, r.y, r.width, r.height, e.kind === 'box' ? (e.radius ?? 4) : 4), fill: s.colors.get(e.fill) ?? p.container, stroke: e.kind === 'box' ? (col ?? p.outlineVariant) : p.outlineVariant, 'stroke-width': 1.5 });
+				out += tag('path', { d: roundRect(r.x, r.y, r.width, r.height, e.kind === 'box' ? Math.max(0, finite(e.radius, 4)) : 4), fill: s.colors.get(e.fill) ?? p.container, stroke: e.kind === 'box' ? (col ?? p.outlineVariant) : p.outlineVariant, 'stroke-width': 1.5 });
 				if (e.kind === 'event') {
 					out += tag('path', { d: roundRect(r.x, r.y, 4, r.height, [4, 0, 0, 4]), fill: col ?? p.primary });
 					out += text(g.date!, p.onSurfaceVariant, null);
@@ -227,8 +240,6 @@ export function buildSvg(s: SvgInput): string {
 		return tag('g', { 'data-id': e.id, 'data-kind': e.kind, opacity: s.dimmed.has(e.id) ? 0.25 : null }, out);
 	}
 
-	/** Where a link's label sits: over a gap in its line, or beside a line too short for one (labelPlace, as on the canvas). */
-	const labelBox = (l: NetworkLink, g: LinkGeom) => labelPlace(g, s.measure(l.label!, ATTR_FONT));
 
 	function links(): string {
 		let lines = '';
@@ -250,8 +261,8 @@ export function buildSvg(s: SvgInput): string {
 				if (dir === 'back' || dir === 'both') d += arrow(g.a, g.angA, size);
 				heads += tag('path', { 'data-arrow': l.id, d, fill: st.color, opacity: op });
 			}
-			if (l.label) {
-				const b = labelBox(l, g);
+			const b = g.label;
+			if (l.label && b) {
 				labels += tag(
 					'g',
 					{ 'data-label': l.id, 'data-gap': b.gap ? 'true' : 'false', opacity: op },
@@ -283,7 +294,7 @@ export function buildSvg(s: SvgInput): string {
 		if (!l || !lg || !drawn.has(id)) return null;
 		// the outline leaves the same gap at the label as the line itself
 		let cp: string | null = null;
-		const b = l.label ? labelBox(l, lg) : null;
+		const b = lg.label;
 		if (b?.gap) {
 			const big = roundRect(s.rect.x - 100, s.rect.y - 100, s.rect.width + 200, s.rect.height + 200, 0);
 			cp = `url(#${clip(big + roundRect(b.x, b.y, b.width, b.height, 0), true)})`;
@@ -335,8 +346,9 @@ export function buildSvg(s: SvgInput): string {
 	if (s.overlays) body += overlays(s.overlays);
 	const root = {
 		xmlns: 'http://www.w3.org/2000/svg',
-		width,
-		height,
+		'xmlns:xlink': 'http://www.w3.org/1999/xlink',
+		width: s.size?.width ?? width,
+		height: s.size?.height ?? height,
 		viewBox: `${num(x)} ${num(y)} ${num(width)} ${num(height)}`,
 		'font-family': p.font,
 		'xml:space': 'preserve'
