@@ -102,8 +102,9 @@ test.describe('the mapping', () => {
 				valid: [validTime(0), validTime(8.64e15), validTime(8.7e15), validTime('1'), validTime(NaN)]
 			};
 		}, [T0, DAY]);
-		expect(r.p).toEqual([[-1, 0, 0, 1, 2], ['e2', 'e3', 'e4', 'tl', 'l2']]);
-		expect(r.o).toEqual([[-1, 0, 0, 2], ['e2', 'e3', 'e4', 'tl', 'l2']]);
+		// an event without a start is simply untimed (it keeps its x): not reported
+		expect(r.p).toEqual([[-1, 0, 0, 1, 2], ['e2', 'e4', 'tl', 'l2']]);
+		expect(r.o).toEqual([[-1, 0, 0, 2], ['e2', 'e4', 'tl', 'l2']]);
 		expect(r.s).toEqual([true, 2000]);
 		expect(r.cent[0]).toBe(0);
 		expect(r.cent[1]).toBe(2000);
@@ -166,7 +167,7 @@ test.describe('time zones and ticks', () => {
 		expect(r.labels[2]).toBe('Jan 5');
 		expect(r.labels[3]).toBe('2026');
 		expect(r.labels[4]).toMatch(/44.*BC/);
-		expect(r.wall).toEqual([[44, 3, 15, 1, 2, 3, 4], [2026, 3, 3, 0, 0, 0, 0], [2025, 3, 1, 0, 0, 0, 0], [-100, 5, 31, 19, 3, 58, 0]]);
+		expect(r.wall).toEqual([[44, 3, 15, 1, 2, 3, 4], [2026, 2, 28, 0, 0, 0, 0], [2025, 2, 28, 0, 0, 0, 0], [-100, 5, 31, 19, 3, 58, 0]]);
 		expect(r.zones).toEqual(['UTC', undefined, 'America/New_York', true]);
 	});
 
@@ -372,7 +373,8 @@ const timeline = () => ({
 	links: [{ id: 'k', from: { id: 'L', t: T0 + DAY }, to: 'e2' }]
 });
 const axis = (extra: Record<string, unknown> = {}) => ({ mode: 'proportional', origin: T0, scale: 100 / DAY, ...extra });
-const mountTimed = (h: Harness, props: Record<string, unknown> = {}) => mountApp(h, {}, { ...timeline(), viewport: { x: -50, y: -80, zoom: 1 }, timeAxis: axis(), ...props });
+// pinned to UTC: ticks, snapping and labels do not follow the machine's zone
+const mountTimed = (h: Harness, props: Record<string, unknown> = {}) => mountApp(h, {}, { ...timeline(), viewport: { x: -50, y: -80, zoom: 1 }, timeAxis: axis(), timeZone: 'UTC', ...props });
 async function hold(h: Harness, from: Pt, to: Pt) {
 	const a = await client(h, from);
 	const b = await client(h, to);
@@ -558,20 +560,20 @@ test.describe('time editing', () => {
 		await drag(h, { x: 100, y: 300 }, { x: 437, y: 340 });
 		const c = await last(h);
 		expect(c.action).toBe('reconnect');
-		expect(c.ops).toEqual([{ op: 'set', id: 'k', type: 'link', patch: { from: { id: 'L', t: T0 + 4.37 * DAY } } }]);
+		expect(c.ops).toEqual([{ op: 'set', id: 'k', type: 'link', patch: { from: { id: 'L', x: 437, t: T0 + 4.37 * DAY } } }]);
 		// before the start of the line: held at its start
 		await drag(h, { x: 437, y: 300 }, { x: -40, y: 300 });
-		expect((await last(h)).ops[0].patch.from).toEqual({ id: 'L', t: T0 });
+		expect((await last(h)).ops[0].patch.from).toEqual({ id: 'L', x: 0, t: T0 });
 		// with the grid snapping, to the nearest tick (12 hours)
 		await h.set('grid', { snap: true, size: 20 });
 		await h.settle(30);
 		await drag(h, { x: 0, y: 300 }, { x: 240, y: 300 });
-		expect((await last(h)).ops[0].patch.from).toEqual({ id: 'L', t: T0 + 2.5 * DAY });
+		expect((await last(h)).ops[0].patch.from).toEqual({ id: 'L', x: 250, t: T0 + 2.5 * DAY });
 		// a cancel puts the end back
 		await hold(h, { x: 250, y: 300 }, { x: 600, y: 300 });
 		await h.page.keyboard.press('Escape');
 		await h.page.mouse.up();
-		expect((await last(h)).ops[0].patch.from).toEqual({ id: 'L', t: T0 + 2.5 * DAY });
+		expect((await last(h)).ops[0].patch.from).toEqual({ id: 'L', x: 250, t: T0 + 2.5 * DAY });
 		// the activate of a theme line says when
 		await h.set('selection', []);
 		const at = await client(h, { x: 700, y: 300 });
@@ -604,5 +606,298 @@ test.describe('layouts on a time axis', () => {
 		const d = await doc(h);
 		expect(d.entities.find((e) => e.id === 'e1')).toMatchObject({ start: T0, x: 500 });
 		expect(d.entities.find((e) => e.id === 'e2')).toMatchObject({ start: T0 + DAY, end: T0 + 3 * DAY, x: 500 });
+	});
+});
+
+test.describe('review: the ends of time, DST overlaps, calendar nudges', () => {
+	test('deep time: the ruler at the farthest zoom-out, panned to either end of a Date, in UTC and New York, gives finite ticks and never throws', async ({ h }) => {
+		await mountApp(h);
+		const r = await h.page.evaluate(() => {
+			const { timeScale, ruler, Zone, naive, wallOf, floorTime, addWall, boundaries, shiftTime, STEPS, TIME_MAX, YEAR_MIN, YEAR_MAX } = (window as any).__h.lib.networkTime;
+			const measure = (t: string) => t.length * 6;
+			const s = timeScale({ mode: 'proportional' }, [naive(-100000, 1), naive(2000, 1)]);
+			const out: unknown[] = [];
+			for (const name of ['UTC', 'America/New_York']) {
+				const z = new Zone(name);
+				for (const zoom of [1, 0.1, 0.02]) {
+					for (const t of [-TIME_MAX * 1.5, s.origin, TIME_MAX * 1.5]) {
+						const x = s.x(t) - 500 / zoom;
+						try {
+							const rr = ruler(s, z, { x, zoom, width: 1000 }, measure);
+							out.push([name, zoom, rr.ticks.length > 0 || t !== s.origin, rr.ticks.every((k: any) => Number.isFinite(k.t) && Math.abs(k.t) <= TIME_MAX && k.label.length > 0)]);
+						} catch (e) {
+							out.push([name, zoom, String(e)]);
+						}
+					}
+				}
+			}
+			const year = STEPS.find((st: any) => st.unit === 'year' && st.n === 100000);
+			const ny = new Zone('America/New_York');
+			return {
+				out,
+				naive: [Number.isNaN(naive(-300000, 1)), Number.isNaN(naive(300000, 1)), Number.isFinite(naive(YEAR_MIN, 1)), Number.isFinite(naive(YEAR_MAX, 12, 31))],
+				wall: [Number.isNaN(ny.wall(Number.NaN)), Number.isNaN(ny.wall(TIME_MAX * 2)), Number.isNaN(ny.wall(-TIME_MAX)), Number.isNaN(ny.instant(Number.NaN)), Number.isFinite(ny.wall(TIME_MAX))],
+				floor: [wallOf(floorTime(-TIME_MAX + 1e13, year, new Zone('UTC')))[0], Number.isNaN(addWall(naive(YEAR_MAX, 6), year, 1))],
+				edge: [boundaries(-TIME_MAX, -TIME_MAX + 1e15, year, ny, 400).every(Number.isFinite), boundaries(TIME_MAX - 1e15, TIME_MAX, STEPS.find((st: any) => st.unit === 'day'), ny, 5).every(Number.isFinite)],
+				// a nudge at either end of the range stays in it
+				shift: [shiftTime(-TIME_MAX, STEPS.find((st: any) => st.unit === 'day'), -1, ny), shiftTime(TIME_MAX, STEPS.find((st: any) => st.unit === 'year' && st.n === 1), 1, ny)]
+			};
+		});
+		for (const o of r.out as any[]) expect(o.slice(2), JSON.stringify(o)).toEqual([true, true]);
+		expect(r.naive).toEqual([true, true, true, true]);
+		expect(r.wall).toEqual([true, true, true, true, true]);
+		expect(r.floor).toEqual([-200000, true]);
+		expect(r.edge).toEqual([true, true]);
+		expect(r.shift).toEqual([-8.64e15, 8.64e15]);
+	});
+
+	test('a deep-time chart (an event at the first instant a Date holds, in New York) draws and exports at the farthest zoom-out; the SVG ticks carry exact times', async ({ h }) => {
+		const MAX = 8.64e15;
+		await mountApp(h, {}, {
+			entities: [
+				{ id: 'first', kind: 'event', x: 0, y: 0, width: 180, height: 60, start: -MAX, label: 'First instant' },
+				{ id: 'now', kind: 'event', x: 0, y: 100, width: 180, height: 60, start: Date.UTC(2026, 0, 1), label: 'Now' },
+				{ id: 'last', kind: 'event', x: 0, y: 200, width: 180, height: 60, start: MAX, label: 'Last instant' }
+			],
+			links: [],
+			viewport: { x: 0, y: -50, zoom: 1 },
+			timeAxis: { mode: 'proportional' },
+			timeZone: 'America/New_York'
+		});
+		for (const zoom of [0.02, 1]) {
+			await call(h, 'zoomTo', zoom, { x: 0, y: 0 });
+			for (const x of [-3000, 1000, 2000, 5000]) {
+				await h.set('viewport', { x, y: -50, zoom });
+				await h.settle(30);
+			}
+		}
+		await call(h, 'fit');
+		const svg = ((await call(h, 'exportSvg')) as any).value as string;
+		expect(svg).toContain('data-ruler="true"');
+		// every tick a year boundary in New York, to the millisecond: no rounding of large times
+		const ts = [...svg.matchAll(/data-t="(-?\d+)"/g)].map((m) => Number(m[1]));
+		expect(ts.length).toBeGreaterThan(1);
+		const walls = await h.page.evaluate((list) => {
+			const { Zone, wallOf } = (window as any).__h.lib.networkTime;
+			const z = new Zone('America/New_York');
+			return list.map((t: number) => wallOf(z.wall(t)).slice(1).join(','));
+		}, ts);
+		for (const w of walls) expect(w).toBe('1,1,0,0,0,0');
+		expect(((await call(h, 'exportPng')) as any).ok).toBe(true);
+	});
+
+	test('DST fall-back and half-hour changes: no tick goes missing, a repeated hour has its own ticks, snapping and nudges stay in instants', async ({ h }) => {
+		await mountApp(h);
+		const r = await h.page.evaluate(() => {
+			const { Zone, boundaries, snapTime, shiftTime, tickLabel, ruler, timeScale, STEPS } = (window as any).__h.lib.networkTime;
+			const st = (u: string, n: number) => STEPS.find((s: any) => s.unit === u && s.n === n);
+			const iso = (t: number) => new Date(t).toISOString().slice(11, 16);
+			const ny = new Zone('America/New_York');
+			const lh = new Zone('Australia/Lord_Howe');
+			const at = (h: number, m = 0) => Date.UTC(2026, 10, 1, h, m);
+			// a view of 06:05Z to 06:55Z (01:05 to 01:55 EST, the repeated hour) at a minute a unit
+			const s = timeScale({ mode: 'proportional', origin: at(6, 5), scale: 1 / 60_000 }, []);
+			const view = ruler(s, ny, { x: 0, zoom: 20, width: 1000 }, (t: string) => t.length * 6);
+			return {
+				hours: boundaries(at(4), at(8), st('hour', 1), ny).map(iso),
+				threes: boundaries(at(3), at(12), st('hour', 3), ny).map((t: number) => tickLabel(t, st('hour', 3), ny)),
+				repeated: boundaries(at(6, 5), at(6, 55), st('minute', 5), ny).map(iso),
+				view: [view.step.unit, view.ticks.length, view.ticks[0] && iso(view.ticks[0].t)],
+				snap: [iso(snapTime(at(6, 12), st('minute', 5), ny)), iso(snapTime(at(5, 40), st('hour', 1), ny)), iso(snapTime(at(6, 20), st('hour', 1), ny))],
+				nudge: [iso(shiftTime(at(5, 30), st('hour', 1), 1, ny)), iso(shiftTime(at(6, 30), st('hour', 1), -1, ny)), iso(shiftTime(at(5, 30), st('minute', 15), 2, ny))],
+				lordHowe: boundaries(Date.UTC(2026, 3, 4, 14), Date.UTC(2026, 3, 4, 15, 30), st('minute', 15), lh).map((t: number) => `${iso(t)} ${tickLabel(t, st('minute', 15), lh)}`),
+				lordHoweHours: boundaries(Date.UTC(2026, 3, 4, 13), Date.UTC(2026, 3, 4, 17), st('hour', 1), lh).map((t: number) => tickLabel(t, st('hour', 1), lh))
+			};
+		});
+		// 01:00 EDT (05Z) and 01:00 EST (06Z) both tick
+		expect(r.hours).toEqual(['04:00', '05:00', '06:00', '07:00', '08:00', '09:00']);
+		// three-hour ticks on the wall clock, though 00:00 to 03:00 that night is four hours
+		expect(r.threes).toEqual(['21:00', 'Nov 1', '03:00', '06:00', '09:00']);
+		expect(r.repeated).toEqual(['06:05', '06:10', '06:15', '06:20', '06:25', '06:30', '06:35', '06:40', '06:45', '06:50', '06:55', '07:00']);
+		expect(r.view[0]).toBe('minute');
+		expect(r.view[1]).toBeGreaterThan(3);
+		expect(r.view[2]).toBe('06:05');
+		expect(r.snap).toEqual(['06:10', '06:00', '06:00']);
+		expect(r.nudge).toEqual(['06:30', '05:30', '06:00']);
+		// 02:00 daylight time becomes 01:30 standard time at 15:00Z: quarter hours on both sides, each once
+		expect(r.lordHowe).toEqual(['14:00 01:00', '14:15 01:15', '14:30 01:30', '14:45 01:45', '15:00 01:30', '15:15 01:45', '15:30 02:00', '15:45 02:15']);
+		expect(r.lordHoweHours).toEqual(['Apr 5', '01:00', '02:00', '03:00', '04:00']);
+	});
+
+	test('month and year steps keep the day within the month; the ordered break rule uses the lower median; the label-width memo can be cleared', async ({ h }) => {
+		await mountApp(h);
+		const r = await h.page.evaluate(() => {
+			const { Zone, shiftTime, STEPS, timeScale, rulerStep, clearRulerWidths } = (window as any).__h.lib.networkTime;
+			const st = (u: string, n: number) => STEPS.find((s: any) => s.unit === u && s.n === n);
+			const u = new Zone('UTC');
+			const day = (t: number) => new Date(t).toISOString().slice(0, 10);
+			let t = Date.UTC(2026, 0, 31, 9);
+			const months: string[] = [];
+			for (let i = 0; i < 3; i++) months.push(day((t = shiftTime(t, st('month', 1), 1, u))));
+			const D = 86_400_000;
+			let calls = 0;
+			const measure = (s: string) => (calls++, s.length * 6);
+			const sc = timeScale({ mode: 'proportional' }, [0, D]);
+			rulerStep(sc, u, 1, measure);
+			const first = calls;
+			rulerStep(sc, u, 1, measure);
+			const again = calls;
+			clearRulerWidths();
+			rulerStep(sc, u, 1, measure);
+			return {
+				months,
+				back: day(shiftTime(Date.UTC(2026, 2, 31), st('month', 1), -1, u)),
+				quarter: day(shiftTime(Date.UTC(2025, 10, 30), st('month', 3), 1, u)),
+				leap: [day(shiftTime(Date.UTC(2024, 1, 29), st('year', 1), 1, u)), day(shiftTime(Date.UTC(2024, 1, 29), st('year', 1), 4, u))],
+				breaks: [timeScale({ mode: 'ordered' }, [0, D, 1000 * D]).breaks, timeScale({ mode: 'ordered' }, [0, D, 2 * D, 1000 * D]).breaks, timeScale({ mode: 'ordered' }, [0, D, 2 * D]).breaks],
+				memo: [first > 0, again === first, calls > again]
+			};
+		});
+		expect(r.months).toEqual(['2026-02-28', '2026-03-28', '2026-04-28']);
+		expect(r.back).toBe('2026-02-28');
+		expect(r.quarter).toBe('2026-02-28');
+		expect(r.leap).toEqual(['2025-02-28', '2028-02-29']);
+		expect(r.breaks).toEqual([[1], [2], []]);
+		expect(r.memo).toEqual([true, true, true]);
+	});
+});
+
+test.describe('review: the chart on a time axis', () => {
+	test('a bounded theme line off screen: focus brings it into view, and Shift+F10 opens its context menu', async ({ h }) => {
+		const chart = timeline();
+		chart.entities.push({ id: 'M', kind: 'themeline', x: 0, y: 400, start: T0 + 30 * DAY, end: T0 + 31 * DAY, label: 'Short' } as any);
+		await mountTimed(h, chart);
+		await call(h, 'focusItem', 'M');
+		await h.settle(60);
+		const box = await h.stage.locator('canvas').boundingBox();
+		const at = await client(h, { x: 3000, y: 400 });
+		expect(at.x).toBeGreaterThan(box!.x);
+		expect(at.x).toBeLessThan(box!.x + box!.width);
+		await h.page.keyboard.press('Shift+F10');
+		const menu = (await h.events('contextmenu')).at(-1)!.args[0] as any;
+		expect(menu.target).toMatchObject({ type: 'themeline', id: 'M' });
+	});
+
+	test('the ruler band takes no clicks on what is under it, and a focused item is revealed below it', async ({ h }) => {
+		await mountTimed(h, { viewport: { x: -50, y: 0, zoom: 1 } });
+		await h.settle(30);
+		// e1 spans y 0..60: its top 28 pixels are under the band
+		const under = await client(h, { x: 90, y: 10 });
+		await h.page.mouse.click(under.x, under.y);
+		expect(await h.val('selection')).toEqual([]);
+		const below = await client(h, { x: 90, y: 45 });
+		await h.page.mouse.click(below.x, below.y);
+		expect(await h.val('selection')).toEqual(['e1']);
+		await h.set('selection', []);
+		// focus: e1 is moved clear of the band (its top at least the band plus the 24-pixel margin down)
+		await h.set('viewport', { x: -50, y: 10, zoom: 1 });
+		await h.settle(30);
+		await call(h, 'focusItem', 'e1');
+		await h.settle(60);
+		const box = await h.stage.locator('canvas').boundingBox();
+		const top = await client(h, { x: 0, y: 0 });
+		expect(top.y - box!.y).toBeGreaterThanOrEqual(28 + 24 - 0.5);
+		// without a ruler, the usual margin
+		await h.set('timeAxis', axis({ ruler: false }));
+		await h.set('viewport', { x: -50, y: 10, zoom: 1 });
+		await h.settle(30);
+		await call(h, 'focusItem', 'e2');
+		await call(h, 'focusItem', 'e1');
+		await h.settle(60);
+		const top2 = await client(h, { x: 0, y: 0 });
+		expect(top2.y - box!.y).toBeCloseTo(24, 0);
+	});
+
+	test('a link end: x and t agree, the snapped time stays within the line, and removing the axis mid-drag cancels the gesture', async ({ h }) => {
+		const chart = timeline();
+		chart.entities[2] = { ...chart.entities[2], end: T0 + 9.9 * DAY } as any;
+		await mountTimed(h, { ...chart, timeEditable: true, grid: { snap: true, size: 20 }, viewport: { x: 400, y: -80, zoom: 1 } });
+		await h.set('selection', ['k']);
+		await h.settle(30);
+		// a day in is at x 100: off screen here, so bring the end to 600 first (snapping to 12-hour ticks)
+		await h.set('viewport', { x: -50, y: -80, zoom: 1 });
+		await h.settle(30);
+		await drag(h, { x: 100, y: 300 }, { x: 598, y: 300 });
+		expect((await last(h)).ops[0].patch.from).toEqual({ id: 'L', x: 600, t: T0 + 6 * DAY });
+		await h.set('viewport', { x: 400, y: -80, zoom: 1 });
+		await h.settle(30);
+		// 9.85 days snaps to 10, past the line end at 9.9: held at the end
+		await drag(h, { x: 600, y: 300 }, { x: 985, y: 300 });
+		expect((await last(h)).ops[0].patch.from).toEqual({ id: 'L', x: 990, t: T0 + 9.9 * DAY });
+		// the axis goes while the end is held: cancelled, with the end it began with
+		await hold(h, { x: 990, y: 300 }, { x: 700, y: 300 });
+		await h.set('timeAxis', null);
+		await h.settle(30);
+		const p = await client(h, { x: 650, y: 300 });
+		await h.page.mouse.move(p.x, p.y);
+		await h.page.mouse.up();
+		const c = await last(h);
+		expect(c.phase).toBe('cancel');
+		expect(c.ops).toEqual([{ op: 'set', id: 'k', type: 'link', patch: { from: { id: 'L', x: 990, t: T0 + 9.9 * DAY } } }]);
+		// (timeEditable without an axis says so)
+		expect(h.warnings.join('|')).toContain('needs a `timeAxis`');
+		h.warnings.length = 0;
+	});
+
+	test('exports fit a bounded theme line label; an event without a start keeps its x and its resize handles (no warning)', async ({ h }) => {
+		const chart = timeline();
+		chart.entities.push(
+			{ id: 'N', kind: 'themeline', x: 0, y: 420, start: T0 + 5 * DAY, end: T0 + 5.1 * DAY, label: 'A theme line whose label runs on well past its end' } as any,
+			{ id: 'u', kind: 'event', x: 640, y: 0, width: 100, height: 50, label: 'Undated' } as any
+		);
+		await mountTimed(h, chart);
+		const svg = ((await call(h, 'exportSvg', { scope: 'selection' })) as any).value as string;
+		expect(svg).toBeDefined();
+		await h.set('selection', ['N']);
+		const one = ((await call(h, 'exportSvg', { scope: 'selection' })) as any).value as string;
+		const [vx, , vw] = /viewBox="(-?[\d.]+) (-?[\d.]+) ([\d.]+)/.exec(one)!.slice(1).map(Number);
+		expect(vx + vw).toBeGreaterThan(500 + 8 + 250);
+		// the undated event is where its x puts it, and resizes
+		await h.set('selection', ['u']);
+		await h.settle(30);
+		await drag(h, { x: 740, y: 50 }, { x: 780, y: 70 });
+		const c = await last(h);
+		expect(c.action).toBe('resize');
+	});
+
+	test('the mapping is rebuilt only when a time changes; the screen-reader range is not held back by remote edits that place nothing differently', async ({ h }) => {
+		await mountTimed(h);
+		const r = await h.page.evaluate(([t0, day]) => {
+			const lib = (window as any).__h.lib;
+			const sc = new lib.networkScene.Scene((t: string, s: number) => t.length * s * 0.5, () => 'date');
+			sc.setAxis({ mode: 'ordered' });
+			const a = [{ id: 'e', kind: 'event', x: 0, y: 0, width: 100, height: 40, start: t0, label: 'E' }, { id: 'f', kind: 'event', x: 0, y: 0, width: 100, height: 40, start: t0 + day, label: 'F' }, { id: 'b', kind: 'box', x: 0, y: 0, width: 10, height: 10 }];
+			sc.sync(a, []);
+			const first = sc.time;
+			const v0 = sc.timeVersion;
+			// a label, a box moved, a box added: the same mapping object
+			sc.sync([{ ...a[0], label: 'Renamed' }, a[1], { ...a[2], x: 5 }, { id: 'c', kind: 'box', x: 0, y: 0, width: 10, height: 10 }], []);
+			const same = [sc.time === first, sc.timeVersion === v0];
+			// a time moved, an event removed, a link end given a time: rebuilt each time
+			sc.sync([{ ...a[0], start: t0 - day }, a[1]], []);
+			const moved = sc.timeVersion;
+			sc.sync([a[1]], []);
+			const removed = sc.timeVersion;
+			sc.sync([a[1]], [{ id: 'k', from: { id: 'f', t: t0 + 5 * day }, to: 'f' }]);
+			return { same, changes: [moved > v0, removed > moved, sc.timeVersion > removed] };
+		}, [T0, DAY]);
+		expect(r.same).toEqual([true, true]);
+		expect(r.changes).toEqual([true, true, true]);
+		// remote label edits every 50 ms, faster than the 120 ms the range text waits for: it still follows a zoom
+		const group = h.stage.getByRole('group', { name: 'Time axis' });
+		await expect(group).toHaveText(/2026/);
+		const before = await group.textContent();
+		await call(h, 'zoomTo', 40, { x: 0, y: 0 });
+		const texts = await h.page.evaluate(async () => {
+			const w = window as any;
+			const out: string[] = [];
+			for (let i = 0; i < 16; i++) {
+				w.__h.set('remote', [{ op: 'set', id: 'e1', type: 'entity', patch: { label: `Edit ${i}` } }]);
+				await new Promise((r) => setTimeout(r, 50));
+				out.push(document.querySelector('#stage [role="group"]')!.textContent!);
+			}
+			return out;
+		});
+		expect(texts.at(-1)).not.toBe(before);
 	});
 });
