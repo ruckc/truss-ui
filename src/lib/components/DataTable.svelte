@@ -199,6 +199,16 @@
 		cutCancelled: 'Cut cancelled',
 		moveCancelled: 'Move cancelled'
 	};
+
+	/** What `DataTable`'s `onexport` reports after a copy or download from the Copy / Export menu. */
+	export type DataTableExportEvent = {
+		/** `'csv'`, `'tsv'` or `'json'` for the built-in formats; a custom exporter's `label`. */
+		format: string;
+		/** How many rows were exported. */
+		rows: number;
+		/** Copied to the clipboard, or downloaded as a file. */
+		action: 'copy' | 'download';
+	};
 </script>
 
 <script lang="ts" generics="T extends Record<string, any>">
@@ -295,6 +305,7 @@
 		headerMenu,
 		exporters,
 		formulaGuard = true,
+		onexport,
 		// column filtering / sorting
 		filterable = false,
 		filters = $bindable({}),
@@ -528,6 +539,11 @@
 		 * (an exporter can call `guardFormula` itself).
 		 */
 		formulaGuard?: boolean;
+		/**
+		 * Called after a successful copy or download from the Copy / Export menu (custom `exporters` included), e.g. to keep an audit
+		 * record. Not called when the clipboard refused, nor for Control+C on a row or a `copyRows` call from the app.
+		 */
+		onexport?: (e: DataTableExportEvent) => void;
 
 		/** Show a filter row; columns opt in with `filter`. */
 		/**
@@ -1551,29 +1567,40 @@
 	export function exportRows(format: ExportFormat | ExportSerializer<T>, opts: { scope?: 'auto' | 'all'; header?: boolean } = {}): string {
 		return serializeRows(rowsFor(opts.scope ?? 'auto'), cols, format, { header: opts.header, locale, formulaGuard });
 	}
-	/** Copy rows to the clipboard (TSV by default) and confirm with a toast. Returns whether it worked. */
-	export async function copyRows(format: ExportFormat | ExportSerializer<T> = 'tsv', opts: { scope?: 'auto' | 'all'; header?: boolean; focus?: T } = {}): Promise<boolean> {
+	/** Copies rows and toasts the outcome; resolves how many rows were copied, or null when the clipboard refused. */
+	async function copyPicked(format: ExportFormat | ExportSerializer<T>, opts: { scope?: 'auto' | 'all'; header?: boolean; focus?: T }): Promise<number | null> {
 		const picked = rowsFor(opts.scope ?? 'auto', opts.focus);
 		const ok = await writeClipboard(serializeRows(picked, cols, format, { header: opts.header, locale, formulaGuard }));
 		const name = typeof format === 'string' ? format.toUpperCase() : L.customFormat;
 		if (ok) toasts.success(L.copied(picked.length, fmt(picked.length), name));
 		else toasts.danger(L.copyFailed);
-		return ok;
+		return ok ? picked.length : null;
+	}
+	/** Copy rows to the clipboard (TSV by default) and confirm with a toast. Returns whether it worked. */
+	export async function copyRows(format: ExportFormat | ExportSerializer<T> = 'tsv', opts: { scope?: 'auto' | 'all'; header?: boolean; focus?: T } = {}): Promise<boolean> {
+		return (await copyPicked(format, opts)) != null;
+	}
+	/** The menu's copy entries: copy, then tell `onexport` (only when it worked). */
+	async function menuCopy(format: ExportFormat | ExportSerializer<T>, name: string) {
+		const rows = await copyPicked(format, {});
+		if (rows != null) onexport?.({ format: name, rows, action: 'copy' });
 	}
 	function download(format: 'csv' | 'json') {
-		const text = serializeRows(rowsFor('auto'), cols, format, { locale, formulaGuard });
+		const picked = rowsFor('auto');
+		const text = serializeRows(picked, cols, format, { locale, formulaGuard });
 		const url = URL.createObjectURL(new Blob([text], { type: format === 'csv' ? 'text/csv;charset=utf-8' : 'application/json' }));
 		const a = document.createElement('a');
 		a.href = url; a.download = `${caption.replace(/[^\w-]+/g, '-').replace(/^-|-$/g, '') || 'table'}.${format}`;
 		a.click();
 		setTimeout(() => URL.revokeObjectURL(url), 1000);
+		onexport?.({ format, rows: picked.length, action: 'download' });
 	}
 	let copyOpen = $state(false);
 	const copyItems = $derived<MenuEntry[]>([
-		{ label: L.copyAs('TSV'), icon: 'copy', onselect: () => void copyRows('tsv') },
-		{ label: L.copyAs('CSV'), icon: 'copy', onselect: () => void copyRows('csv') },
-		{ label: L.copyAs('JSON'), icon: 'copy', onselect: () => void copyRows('json') },
-		...(exporters?.length ? [{ divider: true } as const, ...exporters.map((x) => ({ label: L.copyAs(x.label), icon: 'copy' as const, onselect: () => void copyRows(x.serialize) }))] : []),
+		{ label: L.copyAs('TSV'), icon: 'copy', onselect: () => void menuCopy('tsv', 'tsv') },
+		{ label: L.copyAs('CSV'), icon: 'copy', onselect: () => void menuCopy('csv', 'csv') },
+		{ label: L.copyAs('JSON'), icon: 'copy', onselect: () => void menuCopy('json', 'json') },
+		...(exporters?.length ? [{ divider: true } as const, ...exporters.map((x) => ({ label: L.copyAs(x.label), icon: 'copy' as const, onselect: () => void menuCopy(x.serialize, x.label) }))] : []),
 		{ divider: true },
 		{ label: L.download('CSV'), icon: 'download', onselect: () => download('csv') },
 		{ label: L.download('JSON'), icon: 'download', onselect: () => download('json') }

@@ -19147,6 +19147,15 @@
 				"doc": "CSV and TSV (copy, download, `exportRows`, `copyRows`) prefix text that a spreadsheet would run as a formula (it starts with `=`, `+`, `-`, `@`, TAB or CR, or one of the first four after leading spaces) with `'`; plain numbers stay numbers. Default true. Set false only for exports read by programs that are not spreadsheets. JSON and custom `exporters` are never changed (an exporter can call `guardFormula` itself)."
 			},
 			{
+				"name": "onexport",
+				"type": "(e: DataTableExportEvent) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called after a successful copy or download from the Copy / Export menu (custom `exporters` included), e.g. to keep an audit record. Not called when the clipboard refused, nor for Control+C on a row or a `copyRows` call from the app."
+			},
+			{
 				"name": "filterable",
 				"type": "boolean | 'row' | 'menu' | 'both'",
 				"required": false,

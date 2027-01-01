@@ -172,7 +172,7 @@ export type { KanbanBoardLabels } from './components/KanbanBoard.svelte';
 export { default as EventCalendar } from './components/EventCalendar.svelte';
 export type { EventCalendarLabels } from './components/EventCalendar.svelte';
 export { default as DataTable } from './components/DataTable.svelte';
-export type { DataTableLabels } from './components/DataTable.svelte';
+export type { DataTableLabels, DataTableExportEvent } from './components/DataTable.svelte';
 export { default as Pagination } from './components/Pagination.svelte';
 export type { PaginationLabels } from './components/Pagination.svelte';
 export { default as SearchField } from './components/SearchField.svelte';
