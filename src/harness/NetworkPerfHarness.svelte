@@ -2,13 +2,13 @@
 	// #447: the performance fixture wired as an app with a large document would wire it: the arrays are raw state (immutable items, new
 	// arrays from applyOps), not deep proxies, so what is timed is the chart. `touchAll` hands it a document in which every item changed.
 	import { untrack } from 'svelte';
-	import { Network, applyOps, type NetworkChange, type NetworkEntity, type NetworkLink, type Id, type LayoutKind, type LayoutOptions } from '@ruckc/truss-network';
+	import { Network, applyOps, type NetworkChange, type NetworkEntity, type NetworkLink, type Id, type LayoutKind, type LayoutOptions, type TimeAxis } from '@ruckc/truss-network';
 	import { large, timedLarge } from './network-fixtures';
 
 	// `timed`: the time-axis fixture instead (events placed by time on a proportional axis, n events and m links)
 	let { n = 5000, m = 10000, timed = false, selection = $bindable([]) }: { n?: number; m?: number; timed?: boolean; selection?: Id[] } = $props();
 	const doc = untrack(() => (timed ? timedLarge(n, m) : large(n, m)));
-	const timeAxis = 'scale' in doc ? { mode: 'proportional' as const, scale: doc.scale } : null;
+	const timeAxis: TimeAxis | null = 'scale' in doc ? { mode: 'proportional', scale: doc.scale as number } : null;
 	let entities = $state.raw<NetworkEntity[]>(doc.entities);
 	let links = $state.raw<NetworkLink[]>(doc.links);
 	let net = $state<ReturnType<typeof Network>>();

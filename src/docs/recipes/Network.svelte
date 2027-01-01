@@ -56,6 +56,35 @@
 		status = '';
 	}
 
+	// 4. a time axis: events placed by their start (spans by their end), theme lines from start to end, a link end at a time
+	const H = 3_600_000;
+	const T = Date.UTC(2026, 2, 7, 13);
+	let tEntities = $state<NetworkEntity[]>([
+		{ id: 'ada', kind: 'themeline', x: 0, y: 40, label: 'Ada Brook', icon: 'user', intent: 'primary', start: T - 6 * H, end: T + 60 * H },
+		{ id: 'boat', kind: 'themeline', x: 0, y: 260, label: 'Vessel', style: 'dashed', start: T + 6 * H, end: T + 72 * H },
+		{ id: 'call', kind: 'event', x: 0, y: 90, width: 160, height: 56, start: T, label: 'Phone call', icon: 'phone' },
+		{ id: 'meet', kind: 'event', x: 0, y: 150, width: 160, height: 56, start: T + 20 * H, end: T + 30 * H, label: 'Meeting at the docks', icon: 'calendar' },
+		{ id: 'sail', kind: 'event', x: 0, y: 300, width: 160, height: 56, start: T + 48 * H, label: 'Departure', icon: 'map-pin' }
+	]);
+	let tLinks = $state<NetworkLink[]>([
+		{ id: 'tl1', from: { id: 'ada', t: T }, to: 'call', direction: 'forward' },
+		{ id: 'tl2', from: { id: 'ada', t: T + 20 * H }, to: 'meet', direction: 'forward', label: 'attended' },
+		{ id: 'tl3', from: { id: 'boat', t: T + 48 * H }, to: 'sail' }
+	]);
+	let axisMode = $state<'proportional' | 'ordered'>('proportional');
+	function onTimeChange(c: NetworkChange) {
+		({ entities: tEntities, links: tLinks } = applyOps({ entities: tEntities, links: tLinks }, c.ops));
+	}
+	const timeUsage = `<Network
+  label="Timeline"
+  {entities}
+  {links}
+  timeAxis={{ mode: 'proportional' }}   // or 'ordered'; scale, origin and ruler: false are optional
+  timeZone="America/New_York"           // ruler ticks and event dates, in this zone
+  timeEditable                          // sideways drags and Ctrl/⌘+arrows set start and end; link ends slide along a line, setting t
+  {onchange}
+/>`;
+
 	// 2. presence: our own cursor, as another user would receive it, and the sample peers
 	const team: Peer[] = samplePeers.slice(0, 2);
 	let mine = $state<Point | null>(null);
@@ -149,6 +178,21 @@ await chart.layout('hierarchical', { roots: ['ceo'], direction: 'down', animate:
 </div>
 <pre><code>{layoutUsage}</code></pre>
 
+<h2>Recipe: a time axis</h2>
+<p>
+	With <code>timeAxis</code>, events sit at their <code>start</code> (on a proportional axis as wide as their span to <code>end</code>), theme lines run from
+	<code>start</code> to <code>end</code>, and a link end with <code>t</code> meets its theme line at that time. The ruler along the top follows pan and zoom, with
+	ticks from years down to milliseconds, in <code>timeZone</code>. An ordered axis spaces the distinct times evenly and marks the gaps it closes. With
+	<code>timeEditable</code>, drag an event sideways or press Ctrl/⌘ and an arrow to change its time; select a link and slide its end along a theme line.
+</p>
+<div class="bar">
+	<SegmentedControl label="Axis" size="sm" options={[{ value: 'proportional', label: 'Proportional' }, { value: 'ordered', label: 'Ordered' }]} bind:value={axisMode} />
+</div>
+<div class="demo">
+	<Network label="Timeline" entities={tEntities} links={tLinks} timeAxis={{ mode: axisMode, scale: axisMode === 'proportional' ? 14 / H : 180 }} timeZone="America/New_York" timeEditable onchange={onTimeChange} />
+</div>
+<pre><code>{timeUsage}</code></pre>
+
 <h2>Recipe: presence</h2>
 <p>
 	Pass the other users as <code>peers</code>: their cursors and selections draw in their colour with their name, and the screen-reader list says who selected what. Colours go
@@ -164,10 +208,9 @@ await chart.layout('hierarchical', { roots: ['ceo'], direction: 'down', animate:
 <ul>
 	<li><code>renderer="webgl"</code> is accepted and falls back to the canvas renderer for now; <code>data-renderer</code> on the chart says which one runs.</li>
 	<li>Each frame is recorded as a User Timing measure named <code>truss-network:frame</code> (cleared at once, so watch it with a <code>PerformanceObserver</code>).</li>
-	<li>The time axis itself (the ruler, placing items by time), export and print are planned for a later release (P2): <code>exportSvg()</code>,
-		<code>exportPng()</code> and <code>print()</code> reject with a <code>NotSupportedError</code> until then. Without
-		<code>timeAxis</code>, events move like any other item; with it, they drag vertically only (their moves carry no <code>x</code>). No gesture ever changes
-		<code>start</code>, <code>end</code> or a link end's <code>t</code>: <code>timeEditable: true</code> arrives with the axis and only logs a warning for now.</li>
+	<li>Without <code>timeAxis</code>, events move like any other item. With it and without <code>timeEditable</code>, they drag vertically only (their moves carry
+		no <code>x</code>) and no gesture changes <code>start</code>, <code>end</code> or a link end's <code>t</code>. <code>timeEditable</code> without a time axis does nothing
+		and logs a warning. Read-only wins.</li>
 	<li>Layouts: the change is reported at the start of the animation, with the final positions, so the document holds the result from the first frame; the promise
 		resolves when the animation ends. With reduced motion, <code>animate: false</code> or more than 400 entities moving, the result shows at once. A new layout
 		cancels a running one. Read-only, <code>layout()</code> resolves without computing or reporting anything, as other editing calls do. The worker is a same-origin

@@ -54,7 +54,7 @@ await chart.layout('force', { ids: pathIds, signal: ctl.signal }); // only the p
 ```
 
 - Kinds: `force`, `circular`, `hierarchical` (`roots`, `direction`), `grouped` (`groupOf`: a cluster around a hub per group), `minimize-crossings` and `themeline-order` (orders theme lines top to bottom so fewer links cross them; theme lines only, `y` only, in the heights they already had: only lines that shared a height are spread apart).
-- Only `ids` move: by default the selected entities, else every visible one. Every other entity, locked ones and hidden ones stay where they are; visible ones are obstacles. Theme lines move only in `themeline-order`. With `timeAxis` set, events move vertically only, and their moves carry no `x`.
+- Only `ids` move: by default the selected entities, else every visible one. Every other entity, locked ones and hidden ones stay where they are; visible ones are obstacles. Theme lines move only in `themeline-order`. With `timeAxis` set, events with a `start` keep their place in time: they move vertically only, and their moves carry no `x`. A theme-line end with `t` counts where its time puts it.
 - `force` and `minimize-crossings` lay out connected parts separately. A part linked to a fixed entity or a theme line runs with the fixed chart, as a whole chart would. A part with no such link stays by where it was and keeps the spacing from the other parts: with up to 16 such parts and 64 entities in them, each part is laid out on its own and then put back where it was, or at the nearest spot from there where it overlaps nothing; with more, parts that already read well stay, single entities go to the nearest free spot, and the rest run in one pass, each pulled towards where its part started. Running the layout again on its own result moves nothing.
 - The result is one `onchange` batch: `phase: 'once'`, `origin: 'layout'`, `action: 'layout'`, with absolute, whole-unit `move` ops for the entities that moved (no batch when nothing moved).
 - It is reported at the **start** of the animation, with the final positions, so the document holds the result from the first frame and peers never see intermediate positions. The promise resolves when the animation ends. With reduced motion, `animate: false` or more than 400 entities moving, the result shows at once.
@@ -82,6 +82,29 @@ await chart.print({ pageSize: 'letter', fit: 'page' }); // resolves when the pri
 - `print` cuts the chart, at its own size (a chart unit is 1/96 in), into `pageSize` pages (`a4` default, `letter` or `a3`) with 10 mm margins. Without `orientation` it takes the one that needs fewer pages. `fit` is `actual` (default: the chart's own size), `page` (shrunk to one page, never enlarged) or a number of pages across (shrunk to that width). Past 100 pages it shrinks the chart to fit in 100, with a console warning. Each page holds only what shows on it. `theme` defaults to `light` here (paper). The pages are SVGs in a print-only container added to `<body>`; the component's stylesheet hides the rest of the page while printing (`@media print`, named `@page` rules). While printing, `<html>` and `<body>` get `height: auto` and `overflow: visible`, so an app shell that scrolls inside a fixed height does not clip the pages. For browsers without named pages, an unnamed `@page { margin: 10mm }` rule is added only while a chart print is pending, as a constructed style sheet on `document.adoptedStyleSheets` (CSP-safe), and removed when it ends, so the app's own printing keeps its margins; where constructed style sheets are not supported it is left out. There are no inline styles or scripts, so a strict CSP allows it. The container goes, and the promise resolves, on `afterprint`, counted only once `window.print()` has returned (Safari can fire it early). Where `afterprint` never comes (a sandboxed frame, some WebViews), the first of the `print` media query turning false, focus, a pointer move or a key press after `print()` has returned, or 60 seconds, ends it. A new `print()` from any chart ends the pending ones first, so no stale pages print with it, as does unmounting. If the dialog cannot open, the promise rejects and the container is removed.
 - All three work read-only, and reject with an `InvalidStateError` once the chart is unmounted (or before it mounts, as on the server).
 
+## Time axis
+
+```svelte
+<Network label="Timeline" {entities} {links} timeAxis={{ mode: 'proportional' }} timeZone="America/New_York" timeEditable {onchange} />
+```
+
+- `timeAxis: { mode, scale?, origin?, ruler? }` places items by time, in epoch milliseconds. An event sits at its `start`. On a `proportional` axis it is as wide as its span to `end`, and never narrower than its own `width`. A theme line runs from `start` to `end`, either left open. A link end `{ id, t }` meets its theme line at time `t`: on a time axis `t` wins over `x`, and with neither the end takes the point nearest the other end. Other kinds, events without a `start` and theme-line ends without `t` keep their own `x`. Without a time axis nothing changes.
+- `proportional`: x = (t − origin) × scale. `origin` defaults to the earliest time in the chart. `scale` (units per millisecond) defaults to fitting the chart's span into about 2,000 units.
+- `ordered`: the distinct times, in order, `scale` units apart (default 120). A time between two of them is interpolated. Where the gap between neighbours is more than three times the median gap, a break marker shows on the ruler, with a faint dashed line across the chart.
+- A time that is not a finite number of milliseconds (within ±8.64e15) is ignored: the item is placed as untimed, after one console warning. Duplicate times, a single time and times across centuries are all handled.
+- The ruler is a band along the top. It stays put vertically and follows horizontal pan and zoom. Its ticks step through the calendar by zoom, from 100,000 years down to milliseconds: years, months, weeks (from Monday), days, hours, minutes, seconds and milliseconds. Labels never overlap, and dates before year 1 show their era. Ticks and labels are computed in `timeZone` (an IANA name; the browser's zone by default) with `Intl`, so local midnights and hours stay right across daylight-saving changes. The work is bounded by the ticks in view. `ruler: false` hides it. Its colours come from the theme tokens.
+- For screen readers, the ruler has a visually hidden equivalent: a group named by `labels.timeAxis` ("Time axis") giving the visible range, brought up to date shortly after the view settles.
+- `exportSvg`, `exportPng` and `print` include the ruler, above the content for `all` and `selection` and at the top for `viewport`. Printed, only the top row of pages carries it. In the SVG it is a `<g data-ruler="true">` whose labels carry `data-t`, their time.
+- Event frames show their date with the event's `dateFormat` (Intl options) in its own `dateFormat.timeZone`, else in `timeZone`.
+- `timeEditable` (on a time axis, when not read-only) lets gestures change times:
+  - A sideways drag of an event sets its `start`, and its `end` by the same amount, in a `set` op. It sits in the same change as the `move` of its `y`. A selection of events moves together.
+  - Select a link, and drag the diamond handle of an end on a theme line along the line: this sets that end's `t` (action `reconnect`). The end is held within the line's span.
+  - Ctrl/⌘ with the left or right arrow moves the selected events' times by one ruler tick (a calendar step in `timeZone`). On an ordered axis it moves them to the neighbouring time.
+  - When the grid snaps, times snap to the ruler's ticks instead of the grid.
+  - While a time is dragged, the mapping stays as it was, even if a new earliest time would shift it.
+  - Without `timeEditable`, events drag vertically only and no gesture changes `start`, `end` or `t`. Without a time axis, `timeEditable` does nothing and logs a warning once.
+- A hit on a theme line (`onactivate`, `oncontextmenu`) gives `at: { x, t }`, the time where it was hit.
+
 ## Keyboard
 
 - The arrow keys move between entities. Shift extends the selection and Space toggles it.
@@ -89,11 +112,9 @@ await chart.print({ pageSize: 'letter', fit: 'page' }); // resolves when the pri
 - Enter activates, F2 edits the label, and Delete removes the selection.
 - Ctrl+A (⌘A on a Mac) selects every visible entity and link, instead of the page's text.
 - L starts a link: the arrows pick the other end and Enter adds it.
-- Ctrl and the arrows nudge, plus and minus zoom, 0 fits, and Escape cancels.
+- Ctrl and the arrows nudge (with Shift, by a grid cell; with `timeEditable`, left and right move an event's time by a ruler tick), plus and minus zoom, 0 fits, and Escape cancels.
 - A visually hidden list mirrors the chart for screen readers. Changes made by other users are announced politely.
 
 ## Not yet
 
-- The time axis itself (the ruler, placing items by time) arrives in a later release.
-- With `timeAxis` set, events already drag vertically only. No gesture ever changes `start`, `end` or `t`.
 - `renderer="webgl"` falls back to the canvas renderer.
