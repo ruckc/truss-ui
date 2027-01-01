@@ -599,17 +599,113 @@ function buckets(s: State, ids: number[], cell: number): Map<number, number[]> {
 }
 
 /**
- * A spring-electrical layout (Fruchterman-Reingold). Movable nodes repel each other (all pairs when there are few; within a cut-off, through a
- * grid, when there are many); fixed nodes repel only nearby movable ones (a whole chart held fixed would otherwise push a few movable nodes
- * far away) and pull them through their links.
+ * The force layout, part by part. The movable nodes split into connected parts (over links between movable nodes). A part that is held
+ * (a link to a fixed entity or a theme line, or a node that moves vertically only) keeps its place through those links: every held part
+ * runs in one spring-electrical pass with the fixed entities, as a whole chart would. Every free part runs on its own, then the free parts
+ * (single nodes too) are packed side by side, `spacing` apart, into a roughly square block at the centre of where the movable nodes were,
+ * and that block goes where it meets the fixed entities and the held parts least (`place`). Repulsion alone would push unlinked parts
+ * apart without bound, and gravity strong enough to hold them would squash the linked ones (#447).
  */
-function force(s: State, iterations?: number) {
+function force(s: State) {
 	const M = s.movable.filter((i) => !s.line[i]);
 	if (!M.length) return;
-	const K = s.r0 * 2 + s.spacing;
-	const k2 = K * K;
+	const at = centreOf(s, M);
 	const isM = new Uint8Array(s.n);
 	for (const i of M) isM[i] = 1;
+	// connected parts, each listed from its first node in the canonical order
+	const part = new Int32Array(s.n).fill(-1);
+	const held: number[] = [];
+	const free: number[][] = [];
+	for (const i of M) {
+		if (part[i] >= 0) continue;
+		const list = [i];
+		part[i] = i;
+		let anchored = false;
+		for (let h = 0; h < list.length; h++) {
+			const a = list[h];
+			if (s.nodes[a].move !== 1) anchored = true;
+			for (const k of s.inc[a]) {
+				const e = s.edges[k];
+				const b = e.a === a ? e.b : e.a;
+				if (!isM[b]) anchored = true;
+				else if (part[b] < 0) {
+					part[b] = i;
+					list.push(b);
+				}
+			}
+		}
+		if (anchored) held.push(...list);
+		else free.push(list);
+	}
+	const fixedIds: number[] = [];
+	for (let i = 0; i < s.n; i++) if (!isM[i] && !s.line[i]) fixedIds.push(i);
+	const run = new Uint8Array(s.n);
+	const dx = new Float64Array(s.n);
+	const dy = new Float64Array(s.n);
+	// held parts feel the fixed entities, and drift only when there are none (a little gravity then, as before)
+	if (held.length) spring(s, held, fixedIds, !fixedIds.length, run, dx, dy);
+	for (const p of free) if (p.length > 1) spring(s, p, [], true, run, dx, dy);
+	const obstacles = fixedIds.length > 0 || held.length > 0;
+	// one free part and nothing else: it stays where its own run left it
+	if (!free.length || (free.length === 1 && !obstacles)) return;
+	place(s, ...pack(s, free), at, obstacles);
+}
+
+/**
+ * Shelf packing: the parts, tallest first (then widest, then by their first node), left to right in rows about as wide as the block is
+ * tall, `spacing` apart between their boxes (the nodes' whole extents). Returns the nodes and where each goes, centred on 0.
+ */
+function pack(s: State, parts: number[][]): [number[], number[], number[]] {
+	const sp = s.spacing;
+	const units = parts.map((p) => {
+		let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+		for (const i of p) {
+			x0 = Math.min(x0, s.X[i] + s.L[i]);
+			y0 = Math.min(y0, s.Y[i] + s.T[i]);
+			x1 = Math.max(x1, s.X[i] + s.R[i]);
+			y1 = Math.max(y1, s.Y[i] + s.B[i]);
+		}
+		return { p, x0, y0, w: x1 - x0, h: y1 - y0 };
+	});
+	units.sort((u, v) => v.h - u.h || v.w - u.w || u.p[0] - v.p[0]);
+	let area = 0;
+	let widest = 0;
+	for (const u of units) {
+		area += (u.w + sp) * (u.h + sp);
+		widest = Math.max(widest, u.w);
+	}
+	const width = Math.max(widest, Math.sqrt(area));
+	const M: number[] = [];
+	const lx: number[] = [];
+	const ly: number[] = [];
+	let [x, y, row, right] = [0, 0, 0, 0];
+	for (const u of units) {
+		if (x > 0 && x + u.w > width) [x, y, row] = [0, y + row + sp, 0];
+		for (const i of u.p) {
+			M.push(i);
+			lx.push(s.X[i] + x - u.x0);
+			ly.push(s.Y[i] + y - u.y0);
+		}
+		right = Math.max(right, x + u.w);
+		row = Math.max(row, u.h);
+		x += u.w + sp;
+	}
+	for (let k = 0; k < M.length; k++) {
+		lx[k] -= right / 2;
+		ly[k] -= (y + row) / 2;
+	}
+	return [M, lx, ly];
+}
+
+/**
+ * A spring-electrical pass (Fruchterman-Reingold) over the nodes of M. They repel each other (all pairs when there are few; within a
+ * cut-off, through a grid, when there are many); the fixed nodes repel only nearby ones (a whole chart held fixed would otherwise push a few
+ * movable nodes far away) and pull them through their links. `run`, `dx` and `dy` are scratch arrays shared between passes.
+ */
+function spring(s: State, M: number[], fixedIds: number[], gravity: boolean, run: Uint8Array, dx: Float64Array, dy: Float64Array) {
+	const K = s.r0 * 2 + s.spacing;
+	const k2 = K * K;
+	for (const i of M) run[i] = 1;
 	// start from where things are; stacked nodes (new ones at one spot) get a seeded nudge apart
 	const spread = new Set<string>();
 	for (const i of M) {
@@ -617,23 +713,18 @@ function force(s: State, iterations?: number) {
 		if (spread.has(k)) s.set(i, s.X[i] + (s.rand() - 0.5) * K, s.Y[i] + (s.rand() - 0.5) * K);
 		spread.add(k);
 	}
-	let cx = 0;
-	let cy = 0;
-	for (const i of M) {
-		cx += s.X[i];
-		cy += s.Y[i];
-	}
-	cx /= M.length;
-	cy /= M.length;
+	const [cx, cy] = centreOf(s, M);
 	const cut = K * 2.5;
-	const fixedIds: number[] = [];
-	for (let i = 0; i < s.n; i++) if (!isM[i] && !s.line[i]) fixedIds.push(i);
 	const fixed = buckets(s, fixedIds, cut);
-	const springs = s.edges.map((_, k) => k).filter((k) => isM[s.edges[k].a] || isM[s.edges[k].b]);
+	// each link of the pass once: from its `a` end, or from its `b` end when `a` is not in the pass
+	const springs: number[] = [];
+	for (const i of M)
+		for (const k of s.inc[i]) {
+			const e = s.edges[k];
+			if (e.a === i || !run[e.a]) springs.push(k);
+		}
 	const n = M.length;
-	const iters = iterations ?? (n > 2000 ? 80 : n > GLOBAL_MAX ? 120 : 200);
-	const dx = new Float64Array(s.n);
-	const dy = new Float64Array(s.n);
+	const iters = n > 2000 ? 80 : n > GLOBAL_MAX ? 120 : 200;
 	const X = s.X;
 	const Y = s.Y;
 	let temp = K * 2;
@@ -706,18 +797,18 @@ function force(s: State, iterations?: number) {
 			const ex = s.ax - s.bx;
 			const ey = s.ay - s.by;
 			const pull = Math.sqrt(ex * ex + ey * ey) / K;
-			if (isM[e.a]) {
+			if (run[e.a]) {
 				dx[e.a] -= ex * pull;
 				dy[e.a] -= ey * pull;
 			}
-			if (isM[e.b]) {
+			if (run[e.b]) {
 				dx[e.b] += ex * pull;
 				dy[e.b] += ey * pull;
 			}
 		}
-		if (!fixedIds.length)
+		if (gravity)
 			for (const i of M) {
-				// a little gravity keeps unconnected parts from drifting away
+				// a little gravity keeps the pass from drifting
 				dx[i] -= (X[i] - cx) * 0.02;
 				dy[i] -= (Y[i] - cy) * 0.02;
 			}
@@ -730,6 +821,7 @@ function force(s: State, iterations?: number) {
 		}
 		temp *= cool;
 	}
+	for (const i of M) run[i] = 0;
 }
 
 /**
@@ -821,14 +913,13 @@ function centreOf(s: State, M: number[]): [number, number] {
 }
 
 /**
- * Places a block laid out in local coordinates (lx, ly per node of M, centred on 0) in the chart: at the movable nodes' centre, or, with
- * fixed entities around, at the nearest offset where it overlaps and crosses them least.
+ * Places a block laid out in local coordinates (lx, ly per node of M, centred on 0) in the chart: at `mid` (by default the movable nodes'
+ * centre), or, with obstacles around (by default: fixed entities), at the nearest offset where it overlaps and crosses them least.
  */
-function place(s: State, M: number[], lx: number[], ly: number[]) {
-	const [cx, cy] = centreOf(s, M);
+function place(s: State, M: number[], lx: number[], ly: number[], mid = centreOf(s, M), others = s.nodes.some((p) => !p.line && !p.move)) {
+	const [cx, cy] = mid;
 	const apply = (ox: number, oy: number) => M.forEach((i, k) => s.set(i, ox + lx[k], oy + ly[k]));
 	apply(cx, cy);
-	const others = s.nodes.some((p) => !p.line && !p.move);
 	if (!others) return;
 	const tidy = new Tidy(s);
 	const score = () => M.reduce((t, i) => t + tidy.cost(i, s.X[i], s.Y[i]), 0);
