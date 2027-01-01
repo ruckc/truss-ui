@@ -169,3 +169,36 @@ test('a force layout of 5,000 entities and 10,000 links runs off the main thread
 		expect(r.small.ms, '40 entities among 5,000').toBeLessThan(1000);
 	}
 });
+
+/**
+ * #447 P2 review: the strict timing checks for layouts (the functional specs in network-layout.spec.ts use generous bounds). A five-entity
+ * find-path layout among the fixed chart stays well under 200 ms once the worker runs; themeline-order on 40 lines and 3,000 links stays
+ * under 300 ms (its swap search is incremental and bounded).
+ */
+test('layout timing: a five-entity selection, and themeline-order on 40 lines with 3,000 links', async ({ h }) => {
+	await h.stage.evaluate((el) => { (el as HTMLElement).style.height = '600px'; });
+	await h.mount('NetworkApp', { sample: 'findPath' });
+	const r = await h.page.evaluate(async () => {
+		const w = window as any;
+		const path = ['p0', 'p1', 'p2', 'p3', 'p4'];
+		await w.__h.call('layout', 'force', { ids: path, animate: false });
+		const small: number[] = [];
+		for (const kind of ['force', 'circular', 'hierarchical', 'grouped', 'minimize-crossings']) small.push((await w.__h.call('layout', kind, { ids: path, animate: false, roots: ['p0'] })).ms);
+		const { computeLayout } = w.__h.lib.networkLayout;
+		let seed = 5;
+		const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+		const lines = Array.from({ length: 40 }, (_, i) => ({ id: `L${i}`, x: 0, y: i * 50, l: 0, t: 0, r: 0, b: 0, move: 2, line: true }));
+		const evs = Array.from({ length: 200 }, (_, i) => ({ id: `E${i}`, x: i * 30, y: rand() * 2000, l: -20, t: -15, r: 20, b: 15, move: 0 }));
+		const edges = Array.from({ length: 3000 }, () => (rand() < 0.5 ? { a: Math.floor(rand() * 40), b: Math.floor(rand() * 40) } : { a: Math.floor(rand() * 40), b: 40 + Math.floor(rand() * 200) }));
+		const req = { kind: 'themeline-order', nodes: [...lines, ...evs], edges };
+		computeLayout(req);
+		const t0 = performance.now();
+		const res = computeLayout(req);
+		return { small, lines: performance.now() - t0, inWorker: res.ms };
+	});
+	console.log(`layout timing: five entities ${r.small.map((x: number) => x.toFixed(0)).join(', ')} ms; themeline-order 40 lines / 3,000 links ${r.lines.toFixed(0)} ms`);
+	if (process.env.COVERAGE !== '1') {
+		for (const ms of r.small) expect(ms, 'a five-entity layout').toBeLessThan(200);
+		expect(r.lines, 'themeline-order, 40 lines and 3,000 links').toBeLessThan(300);
+	}
+});
