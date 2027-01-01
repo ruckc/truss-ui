@@ -6,9 +6,10 @@
 	import { large, timedLarge } from './network-fixtures';
 
 	// `timed`: the time-axis fixture instead (events placed by time on a proportional axis, n events and m links)
-	let { n = 5000, m = 10000, timed = false, selection = $bindable([]) }: { n?: number; m?: number; timed?: boolean; selection?: Id[] } = $props();
+	let { n = 5000, m = 10000, timed = false, mode = 'proportional', timeZone, selection = $bindable([]) }: { n?: number; m?: number; timed?: boolean; mode?: 'proportional' | 'ordered'; timeZone?: string; selection?: Id[] } = $props();
 	const doc = untrack(() => (timed ? timedLarge(n, m) : large(n, m)));
-	const timeAxis: TimeAxis | null = 'scale' in doc ? { mode: 'proportional', scale: doc.scale as number } : null;
+	// ordered: the default spacing between distinct times
+	const timeAxis: TimeAxis | null = 'scale' in doc ? (untrack(() => mode) === 'ordered' ? { mode: 'ordered' } : { mode: 'proportional', scale: doc.scale as number }) : null;
 	let entities = $state.raw<NetworkEntity[]>(doc.entities);
 	let links = $state.raw<NetworkLink[]>(doc.links);
 	let net = $state<ReturnType<typeof Network>>();
@@ -36,4 +37,4 @@
 	}
 </script>
 
-<Network bind:this={net} label="Large chart" {entities} {links} {timeAxis} bind:selection viewport={{ x: 0, y: 0, zoom: 1 }} {onchange} />
+<Network bind:this={net} label="Large chart" {entities} {links} {timeAxis} {timeZone} bind:selection viewport={{ x: 0, y: 0, zoom: 1 }} {onchange} />
