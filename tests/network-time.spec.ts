@@ -846,14 +846,18 @@ test.describe('review: the chart on a time axis', () => {
 			{ id: 'u', kind: 'event', x: 640, y: 0, width: 100, height: 50, label: 'Undated' } as any
 		);
 		await mountTimed(h, chart);
-		const svg = ((await call(h, 'exportSvg', { scope: 'selection' })) as any).value as string;
-		expect(svg).toBeDefined();
-		await h.set('selection', ['N']);
+		// with e1 (at x 0) in the picture, the content's left edge is not the line's start: the label is counted from the line
+		await h.set('selection', ['e1', 'N']);
 		const one = ((await call(h, 'exportSvg', { scope: 'selection' })) as any).value as string;
 		const [vx, , vw] = /viewBox="(-?[\d.]+) (-?[\d.]+) ([\d.]+)/.exec(one)!.slice(1).map(Number);
 		expect(vx + vw).toBeGreaterThan(500 + 8 + 250);
-		// the undated event is where its x puts it, and resizes
-		await h.set('selection', ['u']);
+		// the undated event is where its x puts it (a click there selects it), with no warning, and resizes
+		expect(h.warnings).toEqual([]);
+		await h.set('selection', []);
+		await h.settle(30);
+		const at = await client(h, { x: 690, y: 25 });
+		await h.page.mouse.click(at.x, at.y);
+		expect(await h.val('selection')).toEqual(['u']);
 		await h.settle(30);
 		await drag(h, { x: 740, y: 50 }, { x: 780, y: 70 });
 		const c = await last(h);
@@ -938,5 +942,76 @@ test.describe('review: time helpers at their edges', () => {
 		expect(r.shift).toEqual([8.64e15, 8.64e15 - 1000, 7_200_000]);
 		expect(r.week).toBe('Jan 1, 2024');
 		expect(r.empty).toBe(5000 + 86_400_000);
+	});
+});
+
+test.describe('review: local mean time, tick nudges, Shift+F10 above the view', () => {
+	test('local mean time with odd seconds (New York before 18 November 1883, Monrovia before 1972): ticks are contiguous and on the wall clock, and quick', async ({ h }) => {
+		await mountApp(h);
+		const r = await h.page.evaluate(() => {
+			const { Zone, boundaries, STEPS, wallOf } = (window as any).__h.lib.networkTime;
+			const st = (u: string, n: number) => STEPS.find((s: any) => s.unit === u && s.n === n);
+			const check = (zone: any, a: number, b: number, s: any) => {
+				const t0 = performance.now();
+				const ticks: number[] = boundaries(a, b, s, zone);
+				const ms = performance.now() - t0;
+				const len = s.n * (s.unit === 'hour' ? 3_600_000 : s.unit === 'minute' ? 60_000 : 1000);
+				const walls = ticks.map((t) => wallOf(zone.wall(t)));
+				const onWall = walls.every(([, , , hh, mi, sec, msec]: number[]) => msec === 0 && (s.unit === 'second' ? sec % s.n === 0 : sec === 0 && (s.unit === 'minute' ? mi % s.n === 0 : mi === 0)));
+				// no gap wider than a step plus the change itself (Monrovia skipped 44.5 minutes; clocks set back make one shorter)
+				const widest = Math.max(...ticks.slice(1).map((t, i) => t - ticks[i]));
+				return { n: ticks.length, onWall, contiguous: widest <= len + 45 * 60_000, covers: ticks[0] <= a && ticks[ticks.length - 1] > b, ms };
+			};
+			const ny = new Zone('America/New_York');
+			const mo = new Zone('Africa/Monrovia');
+			const at = (hh: number, mi = 0) => Date.UTC(1883, 10, 18, hh, mi);
+			return [
+				check(ny, at(14), at(20), st('hour', 1)),
+				check(ny, at(16, 30), at(17, 30), st('minute', 1)),
+				check(ny, at(16, 58), at(17, 2), st('second', 5)),
+				check(mo, Date.UTC(1972, 0, 6, 23, 30), Date.UTC(1972, 0, 7, 1), st('minute', 5))
+			];
+		});
+		for (const c of r) {
+			expect(c.onWall).toBe(true);
+			expect(c.contiguous).toBe(true);
+			expect(c.covers).toBe(true);
+			expect(c.ms).toBeLessThan(100);
+		}
+	});
+
+	test('an hour-step nudge from a tick lands on a tick across the March DST change in New York (3, 6 and 12 hours)', async ({ h }) => {
+		await mountApp(h);
+		const r = await h.page.evaluate(() => {
+			const { Zone, shiftTime, tickLabel, STEPS } = (window as any).__h.lib.networkTime;
+			const st = (n: number) => STEPS.find((s: any) => s.unit === 'hour' && s.n === n);
+			const ny = new Zone('America/New_York');
+			const midnight = Date.UTC(2026, 2, 8, 5);
+			const label = (t: number) => tickLabel(t, st(1), ny);
+			const noon = shiftTime(midnight, st(12), 1, ny);
+			return {
+				up: [3, 6, 12].map((n) => label(shiftTime(midnight, st(n), 1, ny))),
+				twice: label(shiftTime(midnight, st(6), 2, ny)),
+				back: [label(shiftTime(noon, st(6), -1, ny)), label(shiftTime(noon, st(12), -1, ny))],
+				// off a tick: instants
+				off: (shiftTime(midnight + 60_000, st(3), 1, ny) - midnight) / 60_000
+			};
+		});
+		expect(r.up).toEqual(['03:00', '06:00', '12:00']);
+		expect(r.twice).toBe('12:00');
+		expect(r.back).toEqual(['06:00', 'Mar 8']);
+		expect(r.off).toBe(181);
+	});
+
+	test('Shift+F10 on a focused item scrolled above the view opens its menu (only the band itself takes points as background)', async ({ h }) => {
+		await mountTimed(h);
+		await call(h, 'focusItem', 'e2');
+		await h.settle(60);
+		// e2 (y 120..180) scrolled up out of the view
+		await h.set('viewport', { x: -50, y: 400, zoom: 1 });
+		await h.settle(60);
+		await h.page.keyboard.press('Shift+F10');
+		const menu = (await h.events('contextmenu')).at(-1)!.args[0] as any;
+		expect(menu.target).toMatchObject({ type: 'entity', id: 'e2' });
 	});
 });

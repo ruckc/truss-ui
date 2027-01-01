@@ -323,7 +323,15 @@ export function addWall(w: number, s: Step, k: number): number {
 /** `t` moved by `k` steps in the zone (a keyboard nudge; held within a Date's range): clock units in instants, days and longer on the wall clock (a month later is the same day and time next month). */
 export function shiftTime(t: number, s: Step, k: number, zone: Zone): number {
 	const c = clockMs(s.unit);
-	const out = c ? t + k * s.n * c : zone.instant(addWall(zone.wall(t), s, k));
+	let out: number;
+	if (c && s.unit !== 'ms' && k && aligned(t, s, zone)) {
+		// on a tick: to the k-th tick from it (six hours from midnight is 06:00, whatever DST did in between)
+		const len = s.n * c;
+		const reach = (Math.abs(k) + 1) * len + 2 * HOUR;
+		const ticks = k > 0 ? boundaries(t, t + reach, s, zone) : boundaries(t - reach, t, s, zone);
+		const i = ticks.indexOf(t);
+		out = ticks[i + k] ?? t + k * len;
+	} else out = c ? t + k * s.n * c : zone.instant(addWall(zone.wall(t), s, k));
 	// at the ends of a Date's range (where the zone's wall clock may be beyond it): as far as it goes
 	return validTime(out) ? out : Math.max(-TIME_MAX, Math.min(TIME_MAX, Number.isFinite(out) ? out : t));
 }
@@ -351,14 +359,17 @@ export function boundaries(a: number, b: number, s: Step, zone: Zone, cap = 2000
 		return out;
 	}
 	if (c) {
-		// a step later, else (an offset changed) the first boundary probing a quarter hour at a time: every zone offset is whole quarter hours
+		// a step later, else (the offset changed: DST, or a local mean time with odd seconds) the boundary at or before a step later, or two
 		const len = s.n * c;
-		const probe = Math.min(len, 15 * MINUTE);
 		for (let t = first; out.length < cap; ) {
 			out.push(t);
 			if (t > b) break;
 			let next = t + len;
-			if (!aligned(next, s, zone)) for (next = t + probe; next < t + len + 2 * HOUR && !aligned(next, s, zone); ) next += probe;
+			if (!aligned(next, s, zone)) {
+				const a1 = floorTime(t + len, s, zone);
+				// (in a gap the floor can be a wall time that never showed: then the one a step further)
+				next = a1 > t && aligned(a1, s, zone) ? a1 : floorTime(t + 2 * len, s, zone);
+			}
 			t = next;
 		}
 		return out;

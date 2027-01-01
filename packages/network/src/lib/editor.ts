@@ -153,7 +153,9 @@ export class Editor {
 	}
 	/** Whether a chart point is under the ruler band (which takes pointer input as background: a pan). */
 	private underRuler(p: Point): boolean {
-		return this.p.rulerH > 0 && (p.y - this.h.view().y) * this.zoom < this.p.rulerH;
+		// the band's own rows only: a point above the view (a focused item scrolled out, for Shift+F10) is not under it
+		const dy = (p.y - this.h.view().y) * this.zoom;
+		return this.p.rulerH > 0 && dy >= 0 && dy < this.p.rulerH;
 	}
 
 	/** The handle under a chart point, on the item that shows handles. */
