@@ -1,7 +1,7 @@
 // The main-thread side of `layout()` (#447): builds a layout request from the scene, runs it in a worker (cancellable), and turns the result
 // into absolute `move` ops.
 //
-// The worker is a Vite `?worker` import of layout-worker.ts: a same-origin script file in every build (no blob: URL, no eval), so a CSP needs
+// The worker is a Vite `?worker` import of layout-worker.js: a same-origin script file in every build (no blob: URL, no eval), so a CSP needs
 // only `worker-src 'self'` (or `script-src 'self'` where worker-src is unset). `external=.marko` keeps a consuming app's dev-time dependency
 // optimizer, which knows no `?worker`, off the import: the dev server then serves it through Vite's worker plugin (see truss-pdf's pdfjs.ts,
 // #391; tests-ssr/optimize-deps-391.test.mjs covers this loader too). Where no worker can start (another bundler, a CSP without worker-src
@@ -17,24 +17,49 @@ const viteWorker: WorkerFactory = async () => new (await import('./layout-worker
 
 export const abortError = () => new DOMException('truss-network: layout cancelled', 'AbortError');
 
-/** Runs layouts for one chart: one worker, started on first use and kept; a cancelled run terminates it (the next run starts a new one). */
+/**
+ * Runs layouts for one chart: one worker, started on first use and kept; a cancelled run terminates it (the next run starts a new one).
+ * Runs that start while the worker is loading share that one load; a worker that arrives after `stop()` or `destroy()` is terminated at once.
+ */
 export class LayoutRunner {
 	private worker: Worker | null = null;
+	/** The worker being loaded, shared by every run that waits for it. */
+	private starting: Promise<void> | null = null;
+	/** Bumped by `stop()`: a load started before it is not wanted any more. */
+	private gen = 0;
+	private dead = false;
 	private seq = 0;
 	/** The worker could not start: layouts run on the main thread. */
 	local = false;
 	constructor(private factory: WorkerFactory = viteWorker) {}
 
-	async run(req: LayoutRequest, signal?: AbortSignal): Promise<LayoutResult> {
-		if (signal?.aborted) throw abortError();
-		if (!this.local && !this.worker) {
+	private start(): Promise<void> {
+		if (this.starting) return this.starting;
+		const gen = this.gen;
+		const p = (async () => {
+			let w: Worker;
 			try {
-				this.worker = await this.factory();
+				w = await this.factory();
 			} catch (e) {
-				this.fallback(e);
+				if (gen === this.gen) this.fallback(e);
+				return;
 			}
+			if (gen !== this.gen || this.dead) w.terminate();
+			else this.worker = w;
+		})().finally(() => {
+			if (this.starting === p) this.starting = null;
+		});
+		this.starting = p;
+		return p;
+	}
+
+	async run(req: LayoutRequest, signal?: AbortSignal): Promise<LayoutResult> {
+		if (signal?.aborted || this.dead) throw abortError();
+		// a load that was stopped (another run cancelled) ends without a worker: this run loads again
+		while (!this.local && !this.worker) {
+			await this.start();
+			if (signal?.aborted || this.dead) throw abortError();
 		}
-		if (signal?.aborted) throw abortError();
 		if (!this.worker) return this.inline(req, signal);
 		const w = this.worker;
 		const id = ++this.seq;
@@ -84,10 +109,18 @@ export class LayoutRunner {
 		return out.res!;
 	}
 
-	/** Terminates the worker (a cancelled run, or teardown). */
+	/** Terminates the worker (a cancelled run); one still loading is terminated when it arrives. */
 	stop() {
+		this.gen++;
+		this.starting = null;
 		this.worker?.terminate();
 		this.worker = null;
+	}
+
+	/** Teardown: stops, and every later run rejects with an `AbortError`. */
+	destroy() {
+		this.dead = true;
+		this.stop();
 	}
 }
 
@@ -136,24 +169,52 @@ export function layoutRequest(scene: Scene, kind: LayoutKind, options: LayoutOpt
 	return req;
 }
 
-/** A moved entity's new position: the document's top-left, shifted as its anchor moved, rounded to whole units. */
+/** A moved entity: where it was shown when the layout started, and its new position (the top-left, rounded to whole units). */
 export type Moved = { id: Id; from: { x: number; y: number }; to: { x: number; y: number } };
 
+/** Where each movable entity was shown when the request was built (its top-left): the base its result is measured from. */
+export type LayoutBase = Map<Id, { x: number; y: number }>;
+
+export function layoutBase(scene: Scene, req: LayoutRequest): LayoutBase {
+	const out: LayoutBase = new Map();
+	for (const n of req.nodes) {
+		const e = n.move ? scene.shown(n.id) : undefined;
+		if (e) out.set(n.id, { x: e.x, y: e.y });
+	}
+	return out;
+}
+
+/** What may have changed while the layout ran: hidden items, and items a gesture holds. */
+export type MoveContext = { hidden: (id: Id) => boolean; busy: (id: Id) => boolean };
+
+/** Ignores float noise: a result this close to where a node was is no move. */
+const EPS = 1e-6;
+
 /**
- * The absolute `move` ops for the nodes that moved by at least half a unit: `y` alone for those that move vertically only (theme lines, and
- * timed items on a time axis: the P1 time-axis rule), `x` and `y` for the rest.
+ * The absolute `move` ops for the layout's result, checked against the chart as it is when the result arrives: an entity that was removed,
+ * hidden or locked meanwhile, that a gesture holds, or that moved since the request (here or at a peer) is left alone. The rest go to the
+ * layout's target: the base position shifted as its anchor moved, rounded to whole units; nothing for a node the layout did not move.
+ * `y` alone for those that move vertically only (theme lines, and timed items on a time axis: the P1 time-axis rule), `x` and `y` for
+ * the rest.
  */
-export function layoutMoves(scene: Scene, req: LayoutRequest, res: LayoutResult): { ops: NetworkOp[]; moved: Moved[] } {
+export function layoutMoves(scene: Scene, req: LayoutRequest, res: LayoutResult, base: LayoutBase, ctx: MoveContext): { ops: NetworkOp[]; moved: Moved[] } {
 	const ops: NetworkOp[] = [];
 	const moved: Moved[] = [];
 	req.nodes.forEach((n, i) => {
-		const e = n.move ? scene.shown(n.id) : undefined;
-		if (!e) return;
+		const was = n.move ? base.get(n.id) : undefined;
+		const doc = scene.entities.get(n.id);
+		if (!was || !doc || doc.locked || ctx.hidden(n.id) || ctx.busy(n.id)) return;
+		const now = scene.shown(n.id)!;
+		if (!Object.is(now.x, was.x) || !Object.is(now.y, was.y)) return;
 		const yOnly = n.move === 2;
-		const [ex, ey] = [finite(e.x), finite(e.y)];
-		const x = yOnly ? ex : Math.round(ex + res.x[i] - n.x);
-		const y = Math.round(ey + res.y[i] - n.y);
-		if (x === e.x && y === e.y) return;
+		const shift = (v: number) => (Number.isFinite(v) && Math.abs(v) > EPS ? v : 0);
+		const dx = yOnly ? 0 : shift(res.x[i] - n.x);
+		const dy = shift(res.y[i] - n.y);
+		if (!dx && !dy) return;
+		const [ex, ey] = [finite(was.x), finite(was.y)];
+		const x = dx ? Math.round(ex + dx) : ex;
+		const y = dy ? Math.round(ey + dy) : ey;
+		if (x === was.x && y === was.y) return;
 		ops.push(yOnly ? { op: 'move', id: n.id, y } : { op: 'move', id: n.id, x, y });
 		moved.push({ id: n.id, from: { x: ex, y: ey }, to: { x, y } });
 	});

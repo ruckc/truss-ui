@@ -31,7 +31,7 @@
 	import { GlyphCache } from './icons.js';
 	import { endId, LINE_H } from './geometry.js';
 	import { linksByEnd, revealView, zoomAround } from './nav.js';
-	import { LayoutRunner, abortError, layoutMoves, layoutRequest, type Moved } from './layout-client.js';
+	import { LayoutRunner, abortError, layoutBase, layoutMoves, layoutRequest, type Moved } from './layout-client.js';
 	import type { ChangeOrigin, ContextMenuEvent, Emphasis, ExportOptions, GridOptions, HitTarget, Id, LayoutKind, LayoutOptions, Mode, NetworkChange, NetworkEntity, NetworkItem, NetworkLink, NetworkProps, Peer, Point, TimeAxis, Viewport } from './types.js';
 
 	type OwnProps = {
@@ -398,6 +398,7 @@
 		untrack(() => {
 			const res = syncScene(e, l);
 			editor.sync(res.removed);
+			layoutSynced();
 			if (editing && !(scene.entities.has(editing.id) || scene.links.has(editing.id))) editing = null;
 			if (pendingEdit && Date.now() < pendingEdit.until && (scene.entities.has(pendingEdit.id) || scene.links.has(pendingEdit.id))) startEdit(pendingEdit.id);
 			const remote = (ids: Id[]) => ids.filter((id) => !editor.recent.has(id)).length;
@@ -481,7 +482,7 @@
 			clearTimeout(againTimer);
 			layoutCtl?.abort();
 			finishAnimation();
-			runner?.stop();
+			runner?.destroy();
 			editor.destroy();
 		};
 	});
@@ -659,8 +660,31 @@
 	/* ───────────── layout ───────────── */
 	let runner: LayoutRunner | undefined;
 	let layoutCtl: AbortController | null = null;
+	/** An animating entity, with the document object it had when the result was reported (a different one is the echo or a newer value). */
+	type Animated = Moved & { doc: NetworkEntity | undefined };
 	/** The running layout animation: what moves, and how to end it (jump to the end and hand the result to the editor's settling). */
-	let anim: { moved: Moved[]; raf: number; done: () => void } | null = null;
+	let anim: { moved: Animated[]; raf: number; done: () => void } | null = null;
+	const at = (e: NetworkEntity | undefined, p: { x: number; y: number }) => !!e && e.x === p.x && e.y === p.y;
+
+	/**
+	 * A new document arrived while the layout animates: an entity whose value is not the layout's own (a peer moved, locked or removed it)
+	 * stops animating and shows the document at once. The echo of the layout's own change animates on.
+	 */
+	function layoutSynced() {
+		const a = anim;
+		if (!a) return;
+		a.moved = a.moved.filter((m) => {
+			const doc = scene.entities.get(m.id);
+			if (doc === m.doc) return true;
+			if (at(doc, m.to) && !doc!.locked) {
+				m.doc = doc;
+				return true;
+			}
+			if (doc) scene.override(m.id, null);
+			return false;
+		});
+		invalidate();
+	}
 	/** More entities than this move without animation (a frame would have to lay out every one of them and their links). */
 	const ANIMATE_MAX = 400;
 	const ANIMATE_MS = 400;
@@ -671,13 +695,23 @@
 		if (!a) return;
 		anim = null;
 		cancelAnimationFrame(a.raf);
-		for (const m of a.moved) if (scene.entities.has(m.id)) scene.override(m.id, m.to);
-		editor.settle(a.moved.map((m) => m.id));
+		// only what still waits for the layout's echo keeps showing the result (settling): the echo itself, or a newer value, shows as it is
+		const busy = editor.busy();
+		const waiting: Id[] = [];
+		for (const m of a.moved) {
+			const doc = scene.entities.get(m.id);
+			if (!doc || busy.has(m.id)) continue;
+			if (doc === m.doc && !at(doc, m.to)) {
+				scene.override(m.id, m.to);
+				waiting.push(m.id);
+			} else scene.override(m.id, null);
+		}
+		editor.settle(waiting);
 		invalidate();
 		a.done();
 	}
 
-	function animate(moved: Moved[]): Promise<void> {
+	function animate(moved: Animated[]): Promise<void> {
 		return new Promise((done) => {
 			const t0 = performance.now();
 			const a = { moved, raf: 0, done };
@@ -687,7 +721,10 @@
 				const k = Math.min(1, (t - t0) / ANIMATE_MS);
 				if (k >= 1) return finishAnimation();
 				const ease = 1 - (1 - k) ** 3;
-				for (const m of moved) if (scene.entities.has(m.id)) scene.override(m.id, { x: m.from.x + (m.to.x - m.from.x) * ease, y: m.from.y + (m.to.y - m.from.y) * ease });
+				// a gesture that took an entity owns it from then on
+				const busy = editor.busy();
+				if (busy.size) a.moved = a.moved.filter((m) => !busy.has(m.id));
+				for (const m of a.moved) scene.override(m.id, { x: m.from.x + (m.to.x - m.from.x) * ease, y: m.from.y + (m.to.y - m.from.y) * ease });
 				invalidate();
 				a.raf = requestAnimationFrame(step);
 			};
@@ -712,16 +749,20 @@
 		options.signal?.addEventListener('abort', stop, { once: true });
 		try {
 			const req = layoutRequest(scene, kind, options, { selection, hidden: (id) => hidden.has(id), timeAxis: !!timeAxis });
+			const base = layoutBase(scene, req);
 			runner ??= new LayoutRunner();
 			const res = await runner.run(req, ctl.signal);
 			if (ctl.signal.aborted) throw abortError();
 			if (!alive || readonly) return;
-			const { ops, moved } = layoutMoves(scene, req, res);
+			// checked against the chart as it is now: what was locked, hidden, removed, moved or taken by a gesture meanwhile stays
+			const busy = editor.busy();
+			const { ops, moved } = layoutMoves(scene, req, res, base, { hidden: (id) => hidden.has(id), busy: (id) => busy.has(id) });
+			const docs = moved.map((m): Animated => ({ ...m, doc: scene.entities.get(m.id) }));
 			if (!editor.layoutResult(ops)) return;
 			// cancelled after the result was reported: the change stands, the animation jumps to its end
 			ctl.signal.addEventListener('abort', finishAnimation, { once: true });
 			const motion = (options.animate ?? true) && !prefersReducedMotion() && moved.length <= ANIMATE_MAX;
-			if (motion) await animate(moved);
+			if (motion) await animate(docs);
 		} finally {
 			options.signal?.removeEventListener('abort', stop);
 			if (layoutCtl === ctl) layoutCtl = null;

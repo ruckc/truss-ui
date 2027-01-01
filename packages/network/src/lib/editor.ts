@@ -407,8 +407,8 @@ export class Editor {
 		if (ids.length) this.h.invalidate();
 	}
 
-	/** Ids a running gesture shows overrides for: its own, whatever else settles. */
-	private busy(): Set<Id> {
+	/** Ids a running gesture shows overrides for (its own, whatever else settles); a layout leaves them alone. */
+	busy(): Set<Id> {
 		const g = this.g;
 		if (g?.kind === 'drag') return new Set(g.start.keys());
 		if (g?.kind === 'resize' || g?.kind === 'bend') return new Set([g.id]);
