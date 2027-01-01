@@ -70,3 +70,28 @@ describe('the @ruckc/truss-network package', () => {
 		assert.match(readFileSync('scripts/set-version.mjs', 'utf8'), /'packages\/network'/);
 	});
 });
+
+describe('the layout worker in the built package (#447 P2)', () => {
+	test('svelte-package ships the worker as a plain script next to its loader, imported through Vite `?worker` (no blob:, no eval)', async () => {
+		const { execFileSync } = await import('node:child_process');
+		const { readFileSync, rmSync, existsSync } = await import('node:fs');
+		const { join } = await import('node:path');
+		// inside the package (svelte-package writes its declarations relative to it), removed afterwards
+		const out = `.pkg-test-${process.pid}`;
+		try {
+			execFileSync('npx', ['svelte-package', '-i', 'src/lib', '-o', out], { cwd: 'packages/network', stdio: 'pipe' });
+			const src = join('packages/network', out, 'src');
+			const dir = existsSync(src) ? src : join('packages/network', out);
+			const worker = readFileSync(join(dir, 'layout-worker.js'), 'utf8');
+			const client = readFileSync(join(dir, 'layout-client.js'), 'utf8');
+			assert.match(worker, /from '\.\/layout\.js'/);
+			assert.match(worker, /self\.onmessage/);
+			assert.match(client, /import\('\.\/layout-worker\.js\?worker&external=\.marko'\)/);
+			assert.ok(existsSync(join(dir, 'layout.js')));
+			const code = (worker + client + readFileSync(join(dir, 'layout.js'), 'utf8')).replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+			assert.doesNotMatch(code, /blob:|\beval\(|new Function\(/);
+		} finally {
+			rmSync(join('packages/network', out), { recursive: true, force: true });
+		}
+	});
+});

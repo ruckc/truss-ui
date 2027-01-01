@@ -2,7 +2,7 @@
 	// #447: the performance fixture wired as an app with a large document would wire it: the arrays are raw state (immutable items, new
 	// arrays from applyOps), not deep proxies, so what is timed is the chart. `touchAll` hands it a document in which every item changed.
 	import { untrack } from 'svelte';
-	import { Network, applyOps, type NetworkChange, type NetworkEntity, type NetworkLink, type Id } from '@ruckc/truss-network';
+	import { Network, applyOps, type NetworkChange, type NetworkEntity, type NetworkLink, type Id, type LayoutKind, type LayoutOptions } from '@ruckc/truss-network';
 	import { large } from './network-fixtures';
 
 	let { n = 5000, m = 10000, selection = $bindable([]) }: { n?: number; m?: number; selection?: Id[] } = $props();
@@ -11,8 +11,16 @@
 	let links = $state.raw<NetworkLink[]>(doc.links);
 	let net = $state<ReturnType<typeof Network>>();
 
+	let moved = 0;
 	function onchange(c: NetworkChange) {
+		if (c.origin === 'layout') moved = c.ops.length;
 		({ entities, links } = applyOps({ entities, links }, c.ops));
+	}
+	/** Runs a layout: resolves to how long it took (ms) and how many entities it moved. */
+	export async function layout(kind: LayoutKind, options: LayoutOptions = {}) {
+		const t0 = performance.now();
+		await net!.layout(kind, options);
+		return { ms: performance.now() - t0, moved };
 	}
 	export const fit = (...a: Parameters<ReturnType<typeof Network>['fit']>) => net!.fit(...a);
 	export const zoomTo = (...a: Parameters<ReturnType<typeof Network>['zoomTo']>) => net!.zoomTo(...a);

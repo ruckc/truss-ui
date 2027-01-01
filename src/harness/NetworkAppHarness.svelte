@@ -2,8 +2,11 @@
 	// #447: a Network wired like an app would wire it: the document lives here, every change is applied with applyOps (all batches, only the
 	// committed ones, or none), and `remote` (a bound prop tests write) applies a batch "from another user" to the current document.
 	import { untrack } from 'svelte';
-	import { Network, applyOps, type NetworkEntity, type NetworkLink, type NetworkChange, type NetworkOp, type NetworkItem, type ChangeOrigin, type Id, type Mode, type Viewport } from '@ruckc/truss-network';
+	import { Network, applyOps, type NetworkEntity, type NetworkLink, type NetworkChange, type NetworkOp, type NetworkItem, type ChangeOrigin, type Id, type Mode, type Viewport, type LayoutKind, type LayoutOptions } from '@ruckc/truss-network';
 	import { hs } from './state.svelte';
+	import { Scene } from '../../packages/network/src/lib/scene';
+	import { layoutRequest } from '../../packages/network/src/lib/layout-client';
+	import { readability } from '../../packages/network/src/lib/layout';
 
 	let {
 		entities = $bindable([]),
@@ -43,8 +46,38 @@
 	export const toClient = (p: { x: number; y: number }) => net!.toClient(p);
 	export const toChart = (p: { x: number; y: number }) => net!.toChart(p);
 	export const changeKind = (id: Id, item: NetworkEntity) => net!.changeKind(id, item);
-	export const later = (what: 'layout' | 'exportSvg' | 'exportPng' | 'print') =>
-		(what === 'layout' ? net!.layout('force') : net![what]()).then(() => 'ok', (e: DOMException) => `${e.name}: ${e.message}`);
+	export const later = (what: 'exportSvg' | 'exportPng' | 'print') => net![what]().then(() => 'ok', (e: DOMException) => `${e.name}: ${e.message}`);
+	/** Runs a layout; `abortAfter` (ms, or 0 for at once) cancels it through a signal. Resolves to 'ok' or the error's name, with the time taken. */
+	export async function layout(kind: LayoutKind, options: LayoutOptions & { abortAfter?: number; groups?: Record<string, string> } = {}) {
+		const { abortAfter, groups, ...opts } = options;
+		const ctl = new AbortController();
+		if (abortAfter === 0) ctl.abort();
+		else if (abortAfter !== undefined) setTimeout(() => ctl.abort(), abortAfter);
+		const t0 = performance.now();
+		const run = net!.layout(kind, { ...opts, signal: ctl.signal, groupOf: groups ? (id) => groups[id] : undefined });
+		return run.then(() => ({ result: 'ok', ms: performance.now() - t0 }), (e: Error) => ({ result: e.name, ms: performance.now() - t0 }));
+	}
+	/** Starts a layout without waiting, so a test can start another (which cancels it) or read the animation. */
+	export function startLayout(kind: LayoutKind, options: LayoutOptions = {}) {
+		pending = net!.layout(kind, options).then(() => 'ok', (e: Error) => e.name);
+	}
+	let pending: Promise<string> | null = null;
+	export const pendingResult = () => pending;
+	/** The readability metric (layout.ts) of the current document: links behind entities, link crossings, overlapping entities. */
+	export function metrics(clearance = 0) {
+		const measure = (() => {
+			const ctx = document.createElement('canvas').getContext('2d')!;
+			const font = getComputedStyle(document.querySelector('.trn')!).fontFamily;
+			return (text: string, size: number, bold = false) => {
+				ctx.font = `${bold ? '600 ' : ''}${size}px ${font}`;
+				return ctx.measureText(text).width;
+			};
+		})();
+		const scene = new Scene(measure, () => '');
+		scene.sync(entities, links);
+		const req = layoutRequest(scene, 'force', { ids: [] }, { selection: [], hidden: () => false, timeAxis: false });
+		return readability(req.nodes, req.edges, clearance);
+	}
 </script>
 
 <Network bind:this={net} label="Case chart" {entities} {links} bind:selection bind:mode bind:viewport {onchange} {oncreate} {...rest} />

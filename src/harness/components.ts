@@ -939,7 +939,7 @@ export const builders: Record<string, Builder> = {
 	NetworkApp: {
 		component: NetworkAppHarness,
 		props: (c) => {
-			const doc = c.sample === 'kinds' ? netFx.kinds() : netFx.small();
+			const doc = c.sample === 'kinds' ? netFx.kinds() : c.sample === 'findPath' ? netFx.findPath() : c.sample === 'themelines' ? netFx.themelines() : netFx.small();
 			const p: Record<string, any> = clean({ apply: c.apply, reid: c.reid, veto: c.veto, onselect: fn('select'), onactivate: fn('activate'), oncontextmenu: fn('contextmenu'), onviewport: fn('viewport') });
 			bind(p, 'entities', doc.entities); bind(p, 'links', doc.links); bind(p, 'selection', []); bind(p, 'mode', 'select'); bind(p, 'remote', []); bind(p, 'viewport', { x: -50, y: -50, zoom: 1 });
 			return p;

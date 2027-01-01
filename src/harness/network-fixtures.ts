@@ -96,3 +96,47 @@ export function large(n = 5000, m = 10000): { entities: NetworkEntity[]; links: 
 	}
 	return { entities, links };
 }
+
+/**
+ * A find-path chart (#447 P2): a fixed background of 15 entities on a 5×3 grid, linked to their neighbours, and a path of five new entities
+ * (`path`) from the top-left entity to the top-right one, all dropped in a row across the middle of the grid, where their links run behind
+ * the background and the background's links behind them. `layout(kind, { ids: path })` has to lay the path out readably around it.
+ */
+export function findPath(): { entities: NetworkEntity[]; links: NetworkLink[]; path: string[] } {
+	const entities: NetworkEntity[] = [];
+	const links: NetworkLink[] = [];
+	for (let i = 0; i < 15; i++) {
+		const [c, r] = [i % 5, Math.floor(i / 5)];
+		const x = c * 220;
+		const y = r * 180;
+		entities.push(i % 2 ? { id: `g${i}`, kind: 'box', x, y, width: 120, height: 48, label: `Company ${i}` } : { id: `g${i}`, kind: 'icon', icon: 'user', x: x + 36, y, label: `Person ${i}` });
+		if (c < 4) links.push({ id: `gh${i}`, from: `g${i}`, to: `g${i + 1}` });
+		if (r < 2) links.push({ id: `gv${i}`, from: `g${i}`, to: `g${i + 5}` });
+	}
+	const path = ['p0', 'p1', 'p2', 'p3', 'p4'];
+	path.forEach((id, k) => entities.push({ id, kind: 'circle', size: 40, x: 40 + k * 200, y: 190, label: `Step ${k}` }));
+	links.push({ id: 'pa', from: 'g0', to: 'p0', direction: 'forward' });
+	for (let k = 0; k < 4; k++) links.push({ id: `pp${k}`, from: path[k], to: path[k + 1], direction: 'forward' });
+	links.push({ id: 'pz', from: 'p4', to: 'g4', direction: 'forward' });
+	return { entities, links, path };
+}
+
+/** Theme lines in a poor order: each event links to the lines two apart, so the links cross the line between them. */
+export function themelines(): { entities: NetworkEntity[]; links: NetworkLink[] } {
+	const entities: NetworkEntity[] = [
+		{ id: 'tA', kind: 'themeline', x: 0, y: 0, label: 'A' },
+		{ id: 'tB', kind: 'themeline', x: 0, y: 100, label: 'B' },
+		{ id: 'tC', kind: 'themeline', x: 0, y: 200, label: 'C' },
+		{ id: 'tD', kind: 'themeline', x: 0, y: 300, label: 'D' },
+		{ id: 'ev1', kind: 'event', x: 100, y: 340, width: 120, height: 48, start: Date.UTC(2026, 0, 1), label: 'One', dateFormat: { dateStyle: 'short', timeZone: 'UTC' } },
+		{ id: 'ev2', kind: 'event', x: 400, y: 340, width: 120, height: 48, start: Date.UTC(2026, 0, 2), label: 'Two', dateFormat: { dateStyle: 'short', timeZone: 'UTC' } }
+	];
+	const links: NetworkLink[] = [
+		{ id: 'x1', from: { id: 'tA', x: 160 }, to: { id: 'tC', x: 160 } },
+		{ id: 'x2', from: { id: 'tB', x: 460 }, to: { id: 'tD', x: 460 } },
+		{ id: 'x3', from: { id: 'tA', x: 300 }, to: { id: 'tC', x: 300 } },
+		{ id: 'x4', from: { id: 'tC', x: 160 }, to: 'ev1' },
+		{ id: 'x5', from: { id: 'tD', x: 460 }, to: 'ev2' }
+	];
+	return { entities, links };
+}

@@ -630,8 +630,8 @@ test.describe('view', () => {
 		expect((await h.val('viewport')).zoom).toBeCloseTo(z0 * 0.8);
 		await h.page.keyboard.press('0');
 		expect((await h.val('viewport')).zoom).toBeCloseTo(z0, 1);
-		// the P2 methods reject with NotSupportedError
-		for (const m of ['layout', 'exportSvg', 'exportPng', 'print']) expect(await h.page.evaluate((x) => (window as any).__h.call('later', x), m)).toMatch(/^NotSupportedError: truss-network: \w+ is not available yet/);
+		// the P2 methods still to come reject with NotSupportedError
+		for (const m of ['exportSvg', 'exportPng', 'print']) expect(await h.page.evaluate((x) => (window as any).__h.call('later', x), m)).toMatch(/^NotSupportedError: truss-network: \w+ is not available yet/);
 	});
 
 	test('a fast background drag keeps gliding after release; with reduced motion it stops at once', async ({ h }) => {
