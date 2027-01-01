@@ -200,7 +200,7 @@
 		moveCancelled: 'Move cancelled'
 	};
 
-	/** What `DataTable`'s `onexport` reports after a copy or download from the Copy / Export menu. */
+	/** What `DataTable`'s `onexport` reports after a copy or download from the Copy / Export menu, or a Control+C copy of rows. */
 	export type DataTableExportEvent = {
 		/** `'csv'`, `'tsv'` or `'json'` for the built-in formats; a custom exporter's `label`. */
 		format: string;
@@ -208,6 +208,8 @@
 		rows: number;
 		/** Copied to the clipboard, or downloaded as a file. */
 		action: 'copy' | 'download';
+		/** The Copy / Export menu, or Control+C (Cmd+C) on a row (always `'tsv'`, the checked rows or that row). */
+		source: 'menu' | 'keyboard';
 	};
 </script>
 
@@ -542,8 +544,9 @@
 		 */
 		formulaGuard?: boolean;
 		/**
-		 * Called after a successful copy or download from the Copy / Export menu (custom `exporters` included), e.g. to keep an audit
-		 * record. Not called when the clipboard refused, nor for Control+C on a row or a `copyRows` call from the app.
+		 * Called after a successful copy or download from the Copy / Export menu (custom `exporters` included, `source: 'menu'`) and
+		 * after a Control+C (Cmd+C) copy of rows (`source: 'keyboard'`), e.g. to keep an audit record. Not called when the clipboard
+		 * refused, nor for a `copyRows` or `exportRows` call from the app, which knows about those itself.
 		 */
 		onexport?: (e: DataTableExportEvent) => void;
 
@@ -1393,7 +1396,7 @@
 		else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'c') {
 			if (getSelection()?.toString()) return; // let the browser copy highlighted text
 			e.preventDefault();
-			copyRows('tsv', { focus: f.row, header: false });
+			void copyPicked('tsv', { focus: f.row, header: false }).then((rows) => { if (rows != null) onexport?.({ format: 'tsv', rows, action: 'copy', source: 'keyboard' }); });
 		}
 		else if (dragRows && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'x') { e.preventDefault(); cutRows(f.row); }
 		else if (ondroprow && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v' && peekCut()) { e.preventDefault(); pasteOnRow(f.row); }
@@ -1585,7 +1588,7 @@
 	/** The menu's copy entries: copy, then tell `onexport` (only when it worked). */
 	async function menuCopy(format: ExportFormat | ExportSerializer<T>, name: string) {
 		const rows = await copyPicked(format, {});
-		if (rows != null) onexport?.({ format: name, rows, action: 'copy' });
+		if (rows != null) onexport?.({ format: name, rows, action: 'copy', source: 'menu' });
 	}
 	function download(format: 'csv' | 'json') {
 		const picked = rowsFor('auto');
@@ -1595,7 +1598,7 @@
 		a.href = url; a.download = `${caption.replace(/[^\w-]+/g, '-').replace(/^-|-$/g, '') || 'table'}.${format}`;
 		a.click();
 		setTimeout(() => URL.revokeObjectURL(url), 1000);
-		onexport?.({ format, rows: picked.length, action: 'download' });
+		onexport?.({ format, rows: picked.length, action: 'download', source: 'menu' });
 	}
 	let copyOpen = $state(false);
 	const copyItems = $derived<MenuEntry[]>([

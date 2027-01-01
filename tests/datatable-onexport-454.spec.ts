@@ -2,7 +2,8 @@ import { test, expect } from './fixtures';
 import type { Harness } from './fixtures';
 
 // #454: DataTable's onexport reports each successful copy or download from the Copy / Export menu (format, row count, action),
-// custom exporters included (format = the exporter's label), for audit records. A refused clipboard write reports nothing.
+// custom exporters included (format = the exporter's label), and each Control+C copy of rows (source 'keyboard'), for audit
+// records. A refused clipboard write reports nothing.
 
 const columns = [{ key: 'id', header: '#', type: 'number' }, { key: 'name', header: 'Name' }];
 const rows = Array.from({ length: 5 }, (_, i) => ({ id: i + 1, name: `row-${i + 1}` }));
@@ -22,17 +23,17 @@ test.describe('DataTable onexport (#454)', () => {
 		await mount(h);
 		for (const item of ['TSV', 'CSV', 'JSON', 'SQL']) await pick(h, `Copy as ${item}`);
 		await expect.poll(() => reported(h)).toEqual([
-			{ format: 'tsv', rows: 5, action: 'copy' },
-			{ format: 'csv', rows: 5, action: 'copy' },
-			{ format: 'json', rows: 5, action: 'copy' },
-			{ format: 'SQL', rows: 5, action: 'copy' }
+			{ format: 'tsv', rows: 5, action: 'copy', source: 'menu' },
+			{ format: 'csv', rows: 5, action: 'copy', source: 'menu' },
+			{ format: 'json', rows: 5, action: 'copy', source: 'menu' },
+			{ format: 'SQL', rows: 5, action: 'copy', source: 'menu' }
 		]);
 		expect(await h.page.evaluate(() => navigator.clipboard.readText())).toBe('5 rows');
 		// the count follows the rows the copy covered (checked rows here)
 		await h.stage.locator('tbody tr[data-index="0"] input[type="checkbox"]').click();
 		await h.stage.locator('tbody tr[data-index="3"] input[type="checkbox"]').click();
 		await pick(h, 'Copy as CSV');
-		await expect.poll(async () => (await reported(h)).at(-1)).toEqual({ format: 'csv', rows: 2, action: 'copy' });
+		await expect.poll(async () => (await reported(h)).at(-1)).toEqual({ format: 'csv', rows: 2, action: 'copy', source: 'menu' });
 	});
 
 	test('download CSV and JSON report the download', async ({ h }) => {
@@ -41,10 +42,10 @@ test.describe('DataTable onexport (#454)', () => {
 			const [dl] = await Promise.all([h.page.waitForEvent('download'), pick(h, item)]);
 			expect(dl.suggestedFilename()).toBe(item.endsWith('CSV') ? 'Table.csv' : 'Table.json');
 		}
-		expect(await reported(h)).toEqual([{ format: 'csv', rows: 5, action: 'download' }, { format: 'json', rows: 5, action: 'download' }]);
+		expect(await reported(h)).toEqual([{ format: 'csv', rows: 5, action: 'download', source: 'menu' }, { format: 'json', rows: 5, action: 'download', source: 'menu' }]);
 	});
 
-	test('a refused clipboard write reports nothing; Control+C on a row (not the menu) reports nothing', async ({ h }) => {
+	test('a refused clipboard write reports nothing (menu or Control+C); a Control+C copy reports with source keyboard', async ({ h }) => {
 		await h.page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
 		await mount(h);
 		// the page is shared between tests: always put the real clipboard back, even if an assertion fails
@@ -54,6 +55,9 @@ test.describe('DataTable onexport (#454)', () => {
 				await pick(h, item);
 				await expect.poll(() => h.page.evaluate(() => (window as any).__refused454)).toBe(i + 1); // the write was tried, and refused
 			}
+			await h.stage.locator('tbody tr[data-index="0"]').focus();
+			await h.page.keyboard.press('Control+c');
+			await expect.poll(() => h.page.evaluate(() => (window as any).__refused454)).toBe(4);
 			await h.page.evaluate(() => new Promise((r) => setTimeout(r, 50)));
 			expect(await reported(h)).toEqual([]);
 		} finally {
@@ -62,7 +66,13 @@ test.describe('DataTable onexport (#454)', () => {
 		await h.stage.locator('tbody tr[data-index="0"]').focus();
 		await h.page.keyboard.press('Control+c');
 		await expect.poll(() => h.page.evaluate(() => navigator.clipboard.readText())).toBe('1\trow-1');
-		expect(await reported(h)).toEqual([]);
+		await expect.poll(() => reported(h)).toEqual([{ format: 'tsv', rows: 1, action: 'copy', source: 'keyboard' }]);
+		// with rows checked, Control+C copies (and reports) those
+		await h.stage.locator('tbody tr[data-index="1"] input[type="checkbox"]').click();
+		await h.stage.locator('tbody tr[data-index="2"] input[type="checkbox"]').click();
+		await h.stage.locator('tbody tr[data-index="1"]').focus();
+		await h.page.keyboard.press('Control+c');
+		await expect.poll(async () => (await reported(h)).at(-1)).toEqual({ format: 'tsv', rows: 2, action: 'copy', source: 'keyboard' });
 	});
 
 	test('without onexport the menu still copies and downloads', async ({ h }) => {

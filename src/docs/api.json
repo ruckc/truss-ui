@@ -19153,7 +19153,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": true,
-				"doc": "Called after a successful copy or download from the Copy / Export menu (custom `exporters` included), e.g. to keep an audit record. Not called when the clipboard refused, nor for Control+C on a row or a `copyRows` call from the app."
+				"doc": "Called after a successful copy or download from the Copy / Export menu (custom `exporters` included, `source: 'menu'`) and after a Control+C (Cmd+C) copy of rows (`source: 'keyboard'`), e.g. to keep an audit record. Not called when the clipboard refused, nor for a `copyRows` or `exportRows` call from the app, which knows about those itself."
 			},
 			{
 				"name": "filterable",
