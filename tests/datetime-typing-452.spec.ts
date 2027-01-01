@@ -246,6 +246,39 @@ test.describe('DateTimeRangePicker typed text (#452)', () => {
 		expect(await said()).toHaveLength(1);
 	});
 
+	test('end before start is only reported when focus leaves the group, not when tabbing from start to end', async ({ h }) => {
+		await h.mount('DateTimeRangePicker', { value: { start: '2026-03-10T00:00', end: '2026-03-12T23:59' } });
+		const said = await listen(h);
+		const start = h.stage.getByLabel('Start date and time');
+		const end = h.stage.getByLabel('End date and time');
+		const msg = h.stage.locator('.tr-hint[data-error="true"]');
+		await start.fill('2026-03-20 10:00'); // later than the end, about to be fixed
+		await start.press('Tab');
+		await expect(end).toBeFocused();
+		await h.page.evaluate(() => new Promise((r) => setTimeout(r, 50)));
+		await expect(start).not.toHaveAttribute('aria-invalid');
+		await expect(msg).toHaveCount(0);
+		expect(await said()).toEqual([]);
+		expect(await h.val('value')).toEqual({ start: '2026-03-10T00:00', end: '2026-03-12T23:59' });
+		// fixing the end within the group commits both
+		await end.fill('2026-03-21 09:00');
+		await end.press('Tab'); // to the calendar button, still in the group
+		expect(await h.val('value')).toEqual({ start: '2026-03-20T10:00', end: '2026-03-21T09:00' });
+		// wrong order again, then focus leaves the whole group: now it is reported, once
+		await end.fill('2026-03-01 09:00');
+		await end.press('Tab');
+		await expect(msg).toHaveCount(0);
+		await h.stage.getByRole('button', { name: 'Choose date and time range' }).blur();
+		await expect(msg).toBeVisible();
+		await expect(end).toHaveAttribute('aria-invalid', 'true');
+		await expect.poll(said).toHaveLength(1);
+		expect(await h.val('value')).toEqual({ start: '2026-03-20T10:00', end: '2026-03-21T09:00' });
+		// Enter still checks the order at once
+		await end.fill('2026-03-02 09:00');
+		await end.press('Enter');
+		await expect.poll(said).toHaveLength(2);
+	});
+
 	test('after a form reset the range fields are valid again and show the value', async ({ h }) => {
 		await h.mount('DateTimeRangePicker', { value: { start: '2026-03-10T00:00', end: '2026-03-12T23:59' } });
 		await inForm(h, async () => {

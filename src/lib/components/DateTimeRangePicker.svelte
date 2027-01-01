@@ -155,10 +155,17 @@
 	}
 	const outOfBounds = (v: string) => (!!min && v.slice(0, 10) < min) || (!!max && v.slice(0, 10) > max);
 
-	function commitText() {
+	/**
+	 * Commits the typed range. `checkOrder` is false while focus moves between the two fields (#452): an end before the start may be
+	 * half-way through an edit (a later start typed first), so it is only reported once focus leaves the group, or on Enter.
+	 */
+	function commitText(checkOrder = true) {
 		const s = a.trim() ? parseDT(a, '00:00') : undefined;
 		const e = b.trim() ? parseDT(b, '23:59') : undefined;
-		const invalid = (a.trim() && !s) || (b.trim() && !e) || (s && e && e <= s) || [s, e].some((x) => x && outOfBounds(x));
+		const unreadable = (a.trim() && !s) || (b.trim() && !e) || [s, e].some((x) => x && outOfBounds(x));
+		const misordered = !!s && !!e && e <= s;
+		if (!unreadable && misordered && !checkOrder) { bad = false; return; }
+		const invalid = unreadable || misordered;
 		bad = !!invalid;
 		if (invalid) announce(L.invalid); // each failed commit is announced (#452)
 		else value = { start: s ?? undefined, end: e ?? undefined };
@@ -205,12 +212,13 @@
 <div class="tr-field">
 	{#if label}<span class="tr-label" id="{id}-label">{label}</span>{/if}
 	<div class="tr-anchor">
-		<div class="tr-control" data-trail="true" data-invalid={invalid} data-disabled={disabled} role="group" aria-labelledby={label ? `${id}-label` : undefined}>
+		<div class="tr-control" data-trail="true" data-invalid={invalid} data-disabled={disabled} role="group" aria-labelledby={label ? `${id}-label` : undefined}
+			onfocusout={(e) => { const leaving = !e.currentTarget.contains(e.relatedTarget as Node | null); if (leaving || e.target instanceof HTMLInputElement) commitText(leaving); }}>
 			<input class="tr-bare" bind:this={startInput} bind:value={a} placeholder={hour12 ? L.startPlaceholder12 : L.startPlaceholder24} aria-label={L.startDateTime} {disabled} autocomplete="off" aria-invalid={invalid || undefined} aria-describedby={msg ? `${id}-msg` : undefined}
-				onblur={commitText} onkeydown={(e) => e.key === 'Enter' && commitText()} />
+				onkeydown={(e) => e.key === 'Enter' && commitText()} />
 			<Icon name="chevron-right" />
 			<input class="tr-bare" bind:this={endInput} bind:value={b} placeholder={hour12 ? L.endPlaceholder12 : L.endPlaceholder24} aria-label={L.endDateTime} {disabled} autocomplete="off" aria-invalid={invalid || undefined} aria-describedby={msg ? `${id}-msg` : undefined}
-				onblur={commitText} onkeydown={(e) => e.key === 'Enter' && commitText()} />
+				onkeydown={(e) => e.key === 'Enter' && commitText()} />
 			<Button variant="minimal" intent="neutral" size="sm" icon="calendar" aria-label={L.chooseRange} aria-haspopup="dialog" aria-expanded={open} {disabled} onclick={toggle} />
 		</div>
 		<Popover bind:open fitContent onclose={(r) => r && startInput.focus()}>
