@@ -64,6 +64,10 @@ export function stackCss({ id, below, table, cells, extra = '', coarse = '' }: R
 	const rule = (sel: string, decl: string) => (sel ? `${sel} { ${decl} }` : '');
 	return [
 		`${S} { container: ${name} / inline-size; }`,
+		// in every mode (table or blocks, any density): small buttons in the action cells stay at least 24px (WCAG 2.5.8), as in Tree (#443).
+		// --_sm holds the row's token as resolved on the row (44px under the coarse stacked rule below), so this is not a self-reference.
+		`${R} { --_sm: var(--tr-control-h-sm, 24px); }`,
+		rule(cells.action.map((c) => `${R} > ${c}`).join(', '), '--tr-control-h-sm: max(24px, var(--_sm));'),
 		`@container ${name} not (min-width: ${below}px) {`,
 		`${T}, ${T} > tbody { display: block; width: 100%; min-width: 0; }`,
 		`${T} > caption { display: block; }`,
