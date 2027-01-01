@@ -10,8 +10,10 @@ export type ExportOptions = {
 	/** Locale for the default display formatters. Defaults to the runtime locale. */
 	locale?: string;
 	/**
-	 * Guard CSV / TSV text against spreadsheet formula injection (CWE-1236) with `guardFormula`. Default true; set false only
-	 * when the file goes to a program that is not a spreadsheet and must see the text exactly. JSON is never changed.
+	 * Guard CSV / TSV text against spreadsheet formula injection (CWE-1236) with `guardFormula`. In CSV, each piece after a `;` is
+	 * guarded as well (`x;=cmd` becomes `x;'=cmd`) and fields holding `;` are quoted, because Excel in locales whose list separator
+	 * is `;` (German, French, Dutch...) splits fields there. Default true; set false only when the file goes to a program that is not
+	 * a spreadsheet and must see the text exactly. JSON is never changed.
 	 */
 	formulaGuard?: boolean;
 };
@@ -133,16 +135,25 @@ function exportText<T>(row: T, c: Column<T>, guard: boolean): string {
 	return g(String(v));
 }
 
-/** RFC 4180: quote a field holding a quote, delimiter, CR or LF; double embedded quotes. */
-function field(s: string, delim: string) {
-	return s.includes('"') || s.includes(delim) || s.includes('\n') || s.includes('\r') ? `"${s.replaceAll('"', '""')}"` : s;
+/** RFC 4180: quote a field holding a quote, delimiter, CR or LF (or `extra`); double embedded quotes. */
+function field(s: string, delim: string, extra?: string) {
+	return s.includes('"') || s.includes(delim) || s.includes('\n') || s.includes('\r') || (!!extra && s.includes(extra)) ? `"${s.replaceAll('"', '""')}"` : s;
 }
+
+/**
+ * Excel in locales whose list separator is `;` (German, French, Dutch...) splits an unquoted CSV field at `;`, so `x;=cmd` opens
+ * as two cells and the second runs. Each piece after a `;` is guarded like a field of its own (`x;'=cmd`).
+ */
+const guardPieces = (s: string) => (s.includes(';') ? s.split(';').map((p, i) => (i ? guardFormula(p) : p)).join(';') : s);
 
 function delimited<T>(rows: T[], columns: Column<T>[], delim: string, eol: string, opts: ExportOptions) {
 	const guard = opts.formulaGuard !== false;
+	// CSV only: TSV is never split at `;`. Fields holding `;` are quoted too, so such an Excel keeps them whole.
+	const semi = guard && delim === ',';
+	const cell = (s: string) => field(semi ? guardPieces(s) : s, delim, semi ? ';' : undefined);
 	const lines: string[] = [];
-	if (opts.header !== false) lines.push(columns.map((c) => field(guard ? guardFormula(c.header) : c.header, delim)).join(delim));
-	for (const r of rows) lines.push(columns.map((c) => field(exportText(r, c, guard), delim)).join(delim));
+	if (opts.header !== false) lines.push(columns.map((c) => cell(guard ? guardFormula(c.header) : c.header)).join(delim));
+	for (const r of rows) lines.push(columns.map((c) => cell(exportText(r, c, guard))).join(delim));
 	return lines.join(eol);
 }
 

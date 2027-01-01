@@ -534,7 +534,9 @@
 		exporters?: { label: string; serialize: ExportSerializer<T> }[];
 		/**
 		 * CSV and TSV (copy, download, `exportRows`, `copyRows`) prefix text that a spreadsheet would run as a formula (it starts with
-		 * `=`, `+`, `-`, `@`, TAB or CR, or one of the first four after leading spaces) with `'`; plain numbers stay numbers. Default true.
+		 * `=`, `+`, `-`, `@`, TAB or CR, or one of the first four after leading spaces) with `'`; numbers, formatted ones too, stay numbers.
+		 * In CSV each piece after a `;` is guarded as well and fields holding `;` are quoted (Excel in German, French or Dutch splits
+		 * fields at `;`). Default true.
 		 * Set false only for exports read by programs that are not spreadsheets. JSON and custom `exporters` are never changed
 		 * (an exporter can call `guardFormula` itself).
 		 */

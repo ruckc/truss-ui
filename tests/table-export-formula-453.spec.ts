@@ -84,6 +84,26 @@ test.describe('table-export formula guard (#453)', () => {
 		expect(out[2]).toBe('V,F\r\n-1000,"-$1,000"'); // a column's formatted negative amount stays a number (quoted for its comma)
 	});
 
+	test('CSV: a ";" followed by a trigger gets the apostrophe after it, and fields holding ";" are quoted (de/fr/nl Excel splits on ";")', async ({ h }) => {
+		const out = await run<string[]>(h, (m) => {
+			const cols = [{ key: 't', header: 'A;=B' }];
+			const rows = [{ t: "x;=cmd|' /C calc'!A0" }, { t: 'a; @SUM(1)' }, { t: 'a;b' }, { t: '1;-2' }, { t: '=a;=b' }, { t: 'a;\t=1' }, { t: 'a;-1+1' }];
+			return [m.toCsv(rows, cols), m.toTsv(rows.slice(0, 1), cols), m.toCsv(rows.slice(0, 1), cols, { formulaGuard: false })];
+		});
+		expect(out[0].split('\r\n')).toEqual([
+			`"A;'=B"`,
+			`"x;'=cmd|' /C calc'!A0"`,
+			`"a;' @SUM(1)"`,
+			'"a;b"', // quoted, nothing to guard
+			'"1;-2"', // a number after the ";" stays a number
+			`"'=a;'=b"`,
+			`"a;'\t=1"`,
+			`"a;'-1+1"`
+		]);
+		expect(out[1]).toBe("A;=B\nx;=cmd|' /C calc'!A0"); // TSV: ";" is not a separator there
+		expect(out[2]).toBe("A;=B\r\nx;=cmd|' /C calc'!A0"); // opt-out: as before
+	});
+
 	test('DataTable: TSV copy is guarded; formulaGuard={false} copies the text as it is', async ({ h }) => {
 		await h.page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
 		const columns = [{ key: 'id', header: '#', type: 'number' }, { key: 'name', header: 'Name' }, { key: 'delta', header: 'Delta', type: 'number' }];
