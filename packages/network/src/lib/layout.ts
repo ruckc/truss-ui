@@ -599,17 +599,22 @@ function buckets(s: State, ids: number[], cell: number): Map<number, number[]> {
 }
 
 /**
- * The force layout, part by part. The movable nodes split into connected parts (over links between movable nodes). A part that is held
- * (a link to a fixed entity or a theme line, or a node that moves vertically only) keeps its place through those links: every held part
- * runs in one spring-electrical pass with the fixed entities, as a whole chart would. Every free part runs on its own, then the free parts
- * (single nodes too) are packed side by side, `spacing` apart, into a roughly square block at the centre of where the movable nodes were,
- * and that block goes where it meets the fixed entities and the held parts least (`place`). Repulsion alone would push unlinked parts
- * apart without bound, and gravity strong enough to hold them would squash the linked ones (#447).
+ * The force layout, part by part (#447). The movable nodes split into connected parts (over links between movable nodes). A part that is
+ * held (a link to a fixed entity or a theme line, or a node that moves vertically only) keeps its place through those links: every held
+ * part runs in one spring-electrical pass with the fixed entities, as a whole chart would. A lone free part with nothing else around is a
+ * whole chart too. Otherwise the free parts, whose only pull is each other:
+ * - a few small ones (single nodes too): each runs on its own, then goes back to where it was, or to the nearest spot from there where it
+ *   meets nothing (`place`), one after another in the canonical order. Unlinked entities stay by where they were instead of being pushed
+ *   apart (or pulled together), and a second run moves nothing;
+ * - more: one pass over them all, with repulsion cut off at a distance (the fixed entities and held parts repel them too) and a little
+ *   gravity towards their centre, which holds them close without squashing the linked ones.
+ * Free parts never feel all-pairs repulsion among themselves: without a cut-off it pushes unlinked parts thousands of units apart.
+ * Re-running the layout on its own result moves nothing: a small part takes damped steps (it settles where its forces balance), and many
+ * parts that are already readable, in no more room than their pass takes, stay where they are.
  */
 function force(s: State) {
 	const M = s.movable.filter((i) => !s.line[i]);
 	if (!M.length) return;
-	const at = centreOf(s, M);
 	const isM = new Uint8Array(s.n);
 	for (const i of M) isM[i] = 1;
 	// connected parts, each in the canonical order, listed by their first node
@@ -644,67 +649,62 @@ function force(s: State) {
 	const run = new Uint8Array(s.n);
 	const dx = new Float64Array(s.n);
 	const dy = new Float64Array(s.n);
-	// held parts feel the fixed entities, and drift only when there are none (a little gravity then, as before)
-	if (held.length) spring(s, held, fixedIds, !fixedIds.length, run, dx, dy);
-	for (const p of free) if (p.length > 1) spring(s, p, [], true, run, dx, dy);
+	// held parts feel the fixed entities, and drift only when there are none (a little gravity then)
+	if (held.length) spring(s, held, fixedIds, !fixedIds.length, false, 1, run, dx, dy);
 	const obstacles = fixedIds.length > 0 || held.length > 0;
-	// one free part and nothing else: it stays where its own run left it
-	if (!free.length || (free.length === 1 && !obstacles)) return;
-	place(s, ...pack(s, free), at, obstacles);
+	if (!free.length) return;
+	if (free.length === 1 && !obstacles) {
+		if (free[0].length > 1) spring(s, free[0], [], true, false, 1, run, dx, dy);
+		return;
+	}
+	if (free.length > FEW || free.reduce((t, p) => t + p.length, 0) > FEW_NODES) {
+		// many: one pass over them all, repelled by what stays (within the cut-off) and held together by a little gravity
+		const all = free.flat().sort((x, y) => x - y);
+		// already readable where they are (nothing overlaps, nothing runs behind anything) and in no more room than the pass takes: they stay,
+		// so a second run moves nothing
+		const tidy = new Tidy(s);
+		const kept = all.every((i) => !tidy.cost(i, s.X[i], s.Y[i])) ? all.map((i) => [s.X[i], s.Y[i]]) : null;
+		const span = () => spanOf(s, all);
+		const was = kept && span();
+		spring(s, all, obstacles ? [...fixedIds, ...held].sort((x, y) => x - y) : [], true, true, 1, run, dx, dy);
+		const now = span();
+		if (was && was[0] <= now[0] * 1.2 && was[1] <= now[1] * 1.2) all.forEach((i, k) => s.set(i, kept![k][0], kept![k][1]));
+		return;
+	}
+	const was = free.map((p) => centreOf(s, p));
+	// damped steps: a small part settles where its forces balance instead of swinging about them, so re-running it moves nothing
+	for (const p of free) if (p.length > 1) spring(s, p, [], true, true, 0.3, run, dx, dy);
+	// a fine spiral (half an entity or half the spacing a step): a single entity lands about as close as the readability pass would put it
+	const step = Math.min(s.r0, s.spacing) / 2;
+	free.forEach((p, k) => {
+		const [cx, cy] = centreOf(s, p);
+		place(s, p, p.map((i) => s.X[i] - cx), p.map((i) => s.Y[i] - cy), was[k], true, step * Math.sqrt(p.length), 2000, 8000);
+	});
 }
 
-/**
- * Shelf packing: the parts, tallest first (then widest, then by their first node), left to right in rows about as wide as the block is
- * tall, `spacing` apart between their boxes (the nodes' whole extents). Returns the nodes and where each goes, centred on 0.
- */
-function pack(s: State, parts: number[][]): [number[], number[], number[]] {
-	const sp = s.spacing;
-	const units = parts.map((p) => {
-		let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
-		for (const i of p) {
-			x0 = Math.min(x0, s.X[i] + s.L[i]);
-			y0 = Math.min(y0, s.Y[i] + s.T[i]);
-			x1 = Math.max(x1, s.X[i] + s.R[i]);
-			y1 = Math.max(y1, s.Y[i] + s.B[i]);
-		}
-		return { p, x0, y0, w: x1 - x0, h: y1 - y0 };
-	});
-	units.sort((u, v) => v.h - u.h || v.w - u.w || u.p[0] - v.p[0]);
-	let area = 0;
-	let widest = 0;
-	for (const u of units) {
-		area += (u.w + sp) * (u.h + sp);
-		widest = Math.max(widest, u.w);
+/** The width and height of the nodes' boxes. */
+function spanOf(s: State, ids: number[]): [number, number] {
+	let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+	for (const i of ids) {
+		x0 = Math.min(x0, s.X[i] + s.L[i]);
+		y0 = Math.min(y0, s.Y[i] + s.T[i]);
+		x1 = Math.max(x1, s.X[i] + s.R[i]);
+		y1 = Math.max(y1, s.Y[i] + s.B[i]);
 	}
-	const width = Math.max(widest, Math.sqrt(area));
-	const M: number[] = [];
-	const lx: number[] = [];
-	const ly: number[] = [];
-	let [x, y, row, right] = [0, 0, 0, 0];
-	for (const u of units) {
-		if (x > 0 && x + u.w > width) [x, y, row] = [0, y + row + sp, 0];
-		for (const i of u.p) {
-			M.push(i);
-			lx.push(s.X[i] + x - u.x0);
-			ly.push(s.Y[i] + y - u.y0);
-		}
-		right = Math.max(right, x + u.w);
-		row = Math.max(row, u.h);
-		x += u.w + sp;
-	}
-	for (let k = 0; k < M.length; k++) {
-		lx[k] -= right / 2;
-		ly[k] -= (y + row) / 2;
-	}
-	return [M, lx, ly];
+	return [x1 - x0, y1 - y0];
 }
+
+/** Up to this many free parts, with up to `FEW_NODES` nodes in all, are placed one by one where they were; more run together. */
+const FEW = 16;
+const FEW_NODES = 64;
 
 /**
  * A spring-electrical pass (Fruchterman-Reingold) over the nodes of M. They repel each other (all pairs when there are few; within a
- * cut-off, through a grid, when there are many); the fixed nodes repel only nearby ones (a whole chart held fixed would otherwise push a few
- * movable nodes far away) and pull them through their links. `run`, `dx` and `dy` are scratch arrays shared between passes.
+ * cut-off, through a grid, when there are many or the pass is `local`); the fixed nodes repel only nearby ones (a whole chart held fixed
+ * would otherwise push a few movable nodes far away) and pull them through their links. A step is `gain` times the net force, at most the temperature (1: the
+ * classic steps; less: damped ones, which settle where the forces balance). `run`, `dx` and `dy` are scratch arrays shared between passes.
  */
-function spring(s: State, M: number[], fixedIds: number[], gravity: boolean, run: Uint8Array, dx: Float64Array, dy: Float64Array) {
+function spring(s: State, M: number[], fixedIds: number[], gravity: boolean, local: boolean, gain: number, run: Uint8Array, dx: Float64Array, dy: Float64Array) {
 	const K = s.r0 * 2 + s.spacing;
 	const k2 = K * K;
 	for (const i of M) run[i] = 1;
@@ -732,6 +732,9 @@ function spring(s: State, M: number[], fixedIds: number[], gravity: boolean, run
 	const Y = s.Y;
 	let temp = K * 2;
 	const cool = Math.pow(0.02, 1 / iters);
+	const step = gain < 1 ? new Float64Array(n).fill(gain) : null;
+	const px = new Float64Array(step ? n : 0);
+	const py = new Float64Array(step ? n : 0);
 	/** Adds the repulsion between i (movable) and j to i, and to j when it moves too (strength k2 / d, scaled). */
 	const push = (i: number, j: number, scale: number, both: boolean) => {
 		let ex = X[i] - X[j];
@@ -763,7 +766,7 @@ function spring(s: State, M: number[], fixedIds: number[], gravity: boolean, run
 	};
 	for (let it = 0; it < iters; it++) {
 		for (const i of M) dx[i] = dy[i] = 0;
-		if (n <= GLOBAL_MAX) {
+		if (n <= GLOBAL_MAX && !local) {
 			for (let a = 0; a < n; a++) {
 				const i = M[a];
 				const xi = X[i];
@@ -815,11 +818,19 @@ function spring(s: State, M: number[], fixedIds: number[], gravity: boolean, run
 				dx[i] -= (X[i] - cx) * 0.02;
 				dy[i] -= (Y[i] - cy) * 0.02;
 			}
-		for (const i of M) {
+		for (let a = 0; a < n; a++) {
+			const i = M[a];
 			const mx = s.nodes[i].move === 2 ? 0 : dx[i];
 			const d = Math.hypot(mx, dy[i]);
 			if (d < 1e-9) continue;
-			const k = Math.min(d, temp) / d;
+			let k = Math.min(d, temp) / d;
+			if (step) {
+				// damped: each node's step halves when its force turns back (it swung past the balance) and grows again up to `gain` while not
+				step[a] = mx * px[a] + dy[i] * py[a] < 0 ? step[a] / 2 : Math.min(gain, step[a] * 1.2);
+				px[a] = mx;
+				py[a] = dy[i];
+				k = Math.min(d * step[a], temp) / d;
+			}
 			s.set(i, X[i] + mx * k, Y[i] + dy[i] * k);
 		}
 		temp *= cool;
@@ -917,9 +928,10 @@ function centreOf(s: State, M: number[]): [number, number] {
 
 /**
  * Places a block laid out in local coordinates (lx, ly per node of M, centred on 0) in the chart: at `mid` (by default the movable nodes'
- * centre), or, with obstacles around (by default: fixed entities), at the nearest offset where it overlaps and crosses them least.
+ * centre), or, with obstacles around (by default: fixed entities), at the nearest offset where it overlaps and crosses them least, searched
+ * on a spiral outwards `step` by `step`: at most `most` offsets, and about `budget` node positions weighed in all.
  */
-function place(s: State, M: number[], lx: number[], ly: number[], mid = centreOf(s, M), others = s.nodes.some((p) => !p.line && !p.move)) {
+function place(s: State, M: number[], lx: number[], ly: number[], mid = centreOf(s, M), others = s.nodes.some((p) => !p.line && !p.move), step = s.r0 + s.spacing, most = 240, budget = 40000) {
 	const [cx, cy] = mid;
 	const apply = (ox: number, oy: number) => M.forEach((i, k) => s.set(i, ox + lx[k], oy + ly[k]));
 	apply(cx, cy);
@@ -929,8 +941,7 @@ function place(s: State, M: number[], lx: number[], ly: number[], mid = centreOf
 	let best = score();
 	if (!best) return;
 	let at: [number, number] = [cx, cy];
-	const step = s.r0 + s.spacing;
-	const tries = Math.max(24, Math.min(240, Math.floor(40000 / Math.max(1, M.length))));
+	const tries = Math.max(24, Math.min(most, Math.floor(budget / Math.max(1, M.length))));
 	for (let t = 1; t <= tries && best > 0; t++) {
 		// a spiral outwards
 		const r = Math.sqrt(t) * step;

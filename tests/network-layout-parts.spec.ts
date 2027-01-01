@@ -1,15 +1,16 @@
 import { test, expect } from './fixtures';
 
 /**
- * #447: force and minimize-crossings lay out each connected part of the movable entities on its own and pack the free parts (single
- * entities too) side by side near where they were, instead of letting repulsion push unlinked parts thousands of units apart. Parts linked
- * to fixed entities stay by them; new unlinked entities among fixed ones go to free space near where they were dropped.
+ * #447: force and minimize-crossings split the movable entities into connected parts. Parts linked to fixed entities stay by them; a few
+ * free parts (single entities too) each stay where they were, or go to the nearest free spot from there; many run together with repulsion
+ * cut off at a distance and a little gravity. Unlinked parts are no longer pushed thousands of units apart, and re-running a layout on its
+ * own result moves nothing.
  */
 
 const KINDS = ['force', 'minimize-crossings'] as const;
 
-test.describe('force and minimize-crossings: connected parts are packed', () => {
-	test('twelve entities, one short chain: a compact block no larger than about three circular layouts, every pair within packing distance', async ({ h }) => {
+test.describe('force and minimize-crossings: free parts stay close', () => {
+	test('twelve entities, one short chain: no larger than about three circular layouts, every pair close', async ({ h }) => {
 		const r = await h.page.evaluate((kinds) => {
 			const { computeLayout } = (window as any).__h.lib.networkLayout;
 			const nodes = Array.from({ length: 12 }, (_, i) => ({ id: 'n' + String(i).padStart(2, '0'), x: (i % 4) * 120, y: Math.floor(i / 4) * 120, l: 0, t: 0, r: 60, b: 80, move: 1 }));
@@ -40,7 +41,7 @@ test.describe('force and minimize-crossings: connected parts are packed', () => 
 			return out;
 		}, KINDS);
 		const [cw, ch] = r.circular;
-		// packing distance: the side of a square holding every box with its spacing (48), twice over
+		// close: within twice the side of a square holding every box with its spacing (48)
 		const reach = 2 * Math.sqrt(12 * (60 + 48) * (80 + 48));
 		for (const kind of KINDS) {
 			const [w, hgt] = r[kind].box;
@@ -51,7 +52,8 @@ test.describe('force and minimize-crossings: connected parts are packed', () => 
 			expect(Math.hypot(r[kind].centre[0] - 180, r[kind].centre[1] - 120), `${kind}: centre`).toBeLessThan(120);
 		}
 		for (const d of r.two) {
-			expect(d).toBeGreaterThanOrEqual(30 + 48 - 1);
+			// apart by at least the clearance (12) the readability pass keeps
+			expect(d).toBeGreaterThanOrEqual(30 + 12 - 1);
 			expect(d).toBeLessThan(200);
 		}
 		for (const d of r.close) {
@@ -60,7 +62,7 @@ test.describe('force and minimize-crossings: connected parts are packed', () => 
 		}
 	});
 
-	test('linked parts keep their own link lengths beside loose entities, the block stays compact, and shuffled input gives the same result', async ({ h }) => {
+	test('linked parts keep their own link lengths beside loose entities, the chart stays compact, and shuffled input gives the same result', async ({ h }) => {
 		const r = await h.page.evaluate((kinds) => {
 			const { computeLayout, readability } = (window as any).__h.lib.networkLayout;
 			const node = (id: string, x: number, y: number) => ({ id, x, y, l: -30, t: -20, r: 30, b: 40, move: 1 });
@@ -97,7 +99,7 @@ test.describe('force and minimize-crossings: connected parts are packed', () => 
 			const v = r[kind];
 			expect(v.ratio, `${kind}: link lengths against a lone run`).toBeGreaterThan(0.8);
 			expect(v.ratio, `${kind}: link lengths against a lone run`).toBeLessThan(1.25);
-			// seventeen boxes of 60 by 60 with 48 between them fit in well under 900 units a side
+			// seventeen boxes of 60 by 60, laid out where they were, fit in well under 900 units a side
 			expect(v.span, `${kind}: span`).toBeLessThan(900);
 			expect(v.shuffled, `${kind}: shuffled input`).toBe(0);
 			expect(v.overlaps, `${kind}: overlaps`).toBe(0);
@@ -130,7 +132,7 @@ test.describe('force and minimize-crossings: connected parts are packed', () => 
 					overlaps: readability(at(n1, r1), fedges, 12).entityOverlaps,
 					solo: [Math.hypot(one.x[30] - 500, one.y[30] - 400), readability(at([...fixed, node('solo', 0, 0)], one), fedges).entityOverlaps],
 					chain: [30, 31, 32].map((k) => Math.hypot(r2.x[k] - 400, r2.y[k] - 400)),
-					loose: [33, 34].map((k) => Math.hypot(r2.x[k] - 1672, r2.y[k] - 1668)),
+					loose: [33, 34].map((k) => Math.hypot(r2.x[k] - chain[k - 30].x, r2.y[k] - chain[k - 30].y)),
 					overlaps2: readability(at(n2, r2), e2).entityOverlaps
 				};
 			}
@@ -139,15 +141,111 @@ test.describe('force and minimize-crossings: connected parts are packed', () => 
 		for (const kind of KINDS) {
 			const v = r[kind];
 			expect(v.fixedKept, `${kind}: fixed entities stay put`).toBe(true);
-			// the fixed chart spans 1,000 by 800: the nearest free space for the block is just outside it
-			for (const d of v.fresh) expect(d, `${kind}: a new entity from where it was dropped`).toBeLessThan(900);
+			// free space is near: each lands within two entities and their spacing, 2 * (60 + 48), of where it was dropped
+			for (const d of v.fresh) expect(d, `${kind}: a new entity from where it was dropped`).toBeLessThan(216);
 			expect(v.overlaps, `${kind}: overlaps (with clearance)`).toBe(0);
-			expect(v.solo[0], `${kind}: a single new entity`).toBeLessThan(900);
+			expect(v.solo[0], `${kind}: a single new entity`).toBeLessThan(216);
 			expect(v.solo[1]).toBe(0);
 			for (const d of v.chain) expect(d, `${kind}: the chain by its anchor`).toBeLessThan(500);
-			// the loose pair is packed near the centre of where the movable entities were (about 1,672, 1,668), not thousands of units off
-			for (const d of v.loose) expect(d, `${kind}: a loose entity`).toBeLessThan(600);
+			// the loose pair, in clear space far off, stays where it was
+			for (const d of v.loose) expect(d, `${kind}: a loose entity`).toBeLessThan(1);
 			expect(v.overlaps2).toBe(0);
+		}
+	});
+
+	test('two new entities dropped on either side of a fixed chart stay on their own sides instead of clumping', async ({ h }) => {
+		const r = await h.page.evaluate((kinds) => {
+			const { computeLayout } = (window as any).__h.lib.networkLayout;
+			const node = (id: string, x: number, y: number, move = 1) => ({ id, x, y, l: -30, t: -20, r: 30, b: 40, move });
+			const fixed = Array.from({ length: 30 }, (_, i) => node(`f${String(i).padStart(2, '0')}`, (i % 6) * 200, Math.floor(i / 6) * 200, 0));
+			const fedges = fixed.slice(1).map((_, i) => ({ a: i, b: i + 1 }));
+			return kinds.map((kind) => {
+				const res = computeLayout({ kind, nodes: [...fixed, node('west', -300, 400), node('east', 1300, 400)], edges: fedges });
+				return [res.x[30], res.y[30], res.x[31], res.y[31]];
+			});
+		}, KINDS);
+		for (const [wx, wy, ex, ey] of r) {
+			expect(Math.hypot(wx + 300, wy - 400), 'west').toBeLessThan(1);
+			expect(Math.hypot(ex - 1300, ey - 400), 'east').toBeLessThan(1);
+		}
+	});
+
+	test('re-running on its own result moves nothing: a lone entity, symmetric singletons, the reported chart, new entities among fixed ones', async ({ h }) => {
+		const r = await h.page.evaluate((kinds) => {
+			const { computeLayout } = (window as any).__h.lib.networkLayout;
+			const node = (id: string, x: number, y: number, move = 1, l = -30, t = -20, rr = 30, b = 40) => ({ id, x, y, l, t, r: rr, b, move });
+			const fixed = Array.from({ length: 30 }, (_, i) => node(`f${String(i).padStart(2, '0')}`, (i % 6) * 200, Math.floor(i / 6) * 200, 0));
+			const fedges = fixed.slice(1).map((_, i) => ({ a: i, b: i + 1 }));
+			const cases: Record<string, [any[], any[]]> = {
+				lone: [[...fixed, node('solo', -200, -200)], fedges],
+				symmetric: [Array.from({ length: 10 }, (_, i) => node(`n${i}`, (i % 3) * 120, Math.floor(i / 3) * 120, 1, -30, -40, 30, 40)), []],
+				reported: [Array.from({ length: 12 }, (_, i) => node('n' + String(i).padStart(2, '0'), (i % 4) * 120, Math.floor(i / 4) * 120, 1, 0, 0, 60, 80)), [{ a: 0, b: 1 }, { a: 1, b: 2 }]],
+				among: [[...fixed, ...Array.from({ length: 5 }, (_, i) => node(`new${i}`, 500, 400))], fedges],
+				many: [Array.from({ length: 30 }, (_, i) => node('s' + String(i).padStart(2, '0'), (i % 6) * 40, Math.floor(i / 6) * 40)), []]
+			};
+			const out: Record<string, number[]> = {};
+			for (const [name, [nodes, edges]] of Object.entries(cases))
+				out[name] = kinds.map((kind) => {
+					const a = computeLayout({ kind, nodes, edges });
+					const b = computeLayout({ kind, nodes: nodes.map((n, i) => ({ ...n, x: a.x[i], y: a.y[i] })), edges });
+					return Math.max(...nodes.map((_, i) => Math.hypot(b.x[i] - a.x[i], b.y[i] - a.y[i])));
+				});
+			return out;
+		}, KINDS);
+		for (const [name, moves] of Object.entries(r)) moves.forEach((d, k) => expect(d, `${name}, ${KINDS[k]}`).toBeLessThanOrEqual(1));
+	});
+
+	test('ten trees of thirty: no larger than the whole-chart layout made them (within a fifth)', async ({ h }) => {
+		const r = await h.page.evaluate((kinds) => {
+			const { computeLayout } = (window as any).__h.lib.networkLayout;
+			let seed = 5;
+			const rand = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff), seed / 0x7fffffff);
+			const nodes: any[] = [];
+			const edges: any[] = [];
+			for (let c = 0; c < 10; c++) {
+				const base = nodes.length;
+				for (let k = 0; k < 30; k++) {
+					nodes.push({ id: `c${String(c).padStart(3, '0')}_${String(k).padStart(2, '0')}`, x: rand() * 3000, y: rand() * 3000, l: -30, t: -20, r: 30, b: 20, move: 1 });
+					if (k) edges.push({ a: base + Math.floor(rand() * k), b: nodes.length - 1 });
+				}
+			}
+			return kinds.map((kind) => {
+				const res = computeLayout({ kind, nodes, edges });
+				return [Math.max(...res.x) - Math.min(...res.x), Math.max(...res.y) - Math.min(...res.y)];
+			});
+		}, KINDS);
+		// the force layout before parts (release 1.96.0) spanned 2,511 by 2,763 here
+		for (const [w, hgt] of r) {
+			expect(w).toBeLessThanOrEqual(2511 * 1.2);
+			expect(hgt).toBeLessThanOrEqual(2763 * 1.2);
+		}
+	});
+
+	test('twenty new entities dropped on one spot among fixed ones: close by, clear of everything, and a re-run moves nothing', async ({ h }) => {
+		const r = await h.page.evaluate((kinds) => {
+			const { computeLayout, readability } = (window as any).__h.lib.networkLayout;
+			const node = (id: string, x: number, y: number, move = 1) => ({ id, x, y, l: -30, t: -20, r: 30, b: 40, move });
+			const fixed = Array.from({ length: 30 }, (_, i) => node(`f${String(i).padStart(2, '0')}`, (i % 6) * 200, Math.floor(i / 6) * 200, 0));
+			const fedges = fixed.slice(1).map((_, i) => ({ a: i, b: i + 1 }));
+			const nodes = [...fixed, ...Array.from({ length: 20 }, (_, i) => node(`new${String(i).padStart(2, '0')}`, 500, 400))];
+			return kinds.map((kind) => {
+				const a = computeLayout({ kind, nodes, edges: fedges });
+				const at = nodes.map((n, i) => ({ ...n, x: a.x[i], y: a.y[i] }));
+				const b = computeLayout({ kind, nodes: at, edges: fedges });
+				return {
+					far: Math.max(...nodes.slice(30).map((_, k) => Math.hypot(a.x[30 + k] - 500, a.y[30 + k] - 400))),
+					overlaps: readability(at, fedges, 12).entityOverlaps,
+					fixedKept: fixed.every((f, i) => a.x[i] === f.x && a.y[i] === f.y),
+					rerun: Math.max(...nodes.map((_, i) => Math.hypot(b.x[i] - a.x[i], b.y[i] - a.y[i])))
+				};
+			});
+		}, KINDS);
+		for (const v of r) {
+			// the whole-chart layout sent them up to about 7,300 units off
+			expect(v.far).toBeLessThan(1000);
+			expect(v.overlaps).toBe(0);
+			expect(v.fixedKept).toBe(true);
+			expect(v.rerun).toBeLessThanOrEqual(1);
 		}
 	});
 });
