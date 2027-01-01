@@ -542,7 +542,17 @@ function drawThemeLine(ctx: CanvasRenderingContext2D, e: NetworkEntity & { kind:
 
 /* ───────────── overlays ───────────── */
 
-function outline(ctx: CanvasRenderingContext2D, scene: Scene, id: Id, color: string, width: number, pad: number, vr: Rect): Point | null {
+/** The box a link's label is painted in (where its line leaves a gap), or null when no label is painted. */
+function labelBox(ctx: CanvasRenderingContext2D, scene: Scene, s: DrawState, id: Id): Rect | null {
+	const l = scene.links.get(id);
+	const g = scene.lg.get(id);
+	if (!l?.label || !g || s.view.zoom < LOD_LINK_LABEL || s.editing === id) return null;
+	ctx.font = `${ATTR_FONT}px ${s.palette.font}`;
+	const w = ctx.measureText(l.label).width + 8;
+	return { x: g.mid.x - w / 2, y: g.mid.y - 8, width: w, height: 16 };
+}
+
+function outline(ctx: CanvasRenderingContext2D, scene: Scene, id: Id, color: string, width: number, pad: number, vr: Rect, s: DrawState): Point | null {
 	const eg = scene.eg.get(id);
 	if (eg) {
 		ctx.strokeStyle = color;
@@ -560,9 +570,19 @@ function outline(ctx: CanvasRenderingContext2D, scene: Scene, id: Id, color: str
 	if (!lg) return null;
 	ctx.strokeStyle = color;
 	ctx.lineWidth = width * 2;
+	// the outline leaves the same gap at the label as the line itself: it is clipped out of the label's box
+	const gap = labelBox(ctx, scene, s, id);
+	if (gap) {
+		ctx.save();
+		ctx.beginPath();
+		ctx.rect(vr.x - 100, vr.y - 100, vr.width + 200, vr.height + 200);
+		ctx.rect(gap.x, gap.y, gap.width, gap.height);
+		ctx.clip('evenodd');
+	}
 	ctx.beginPath();
 	tracePath(ctx, lg);
 	ctx.stroke();
+	if (gap) ctx.restore();
 	return lg.mid;
 }
 
@@ -591,16 +611,16 @@ function drawOverlays(ctx: CanvasRenderingContext2D, scene: Scene, s: DrawState,
 		for (const id of peer.selection ?? []) {
 			if (s.hidden.has(id)) continue;
 			ctx.globalAlpha = dragging.has(id) ? 0.5 : 1;
-			const at = outline(ctx, scene, id, color, 2 * k, 7 * k, vr);
+			const at = outline(ctx, scene, id, color, 2 * k, 7 * k, vr, s);
 			first ??= at;
 		}
 		ctx.globalAlpha = 1;
 		if (first) tag(ctx, s, first, peer.name, color);
 	}
-	for (const id of s.selection) if (!s.hidden.has(id)) outline(ctx, scene, id, p.primary, 2 * k, 4 * k, vr);
+	for (const id of s.selection) if (!s.hidden.has(id)) outline(ctx, scene, id, p.primary, 2 * k, 4 * k, vr, s);
 	if (s.focus && !s.hidden.has(s.focus)) {
 		ctx.setLineDash([4 * k, 3 * k]);
-		outline(ctx, scene, s.focus, p.focus, 1.5 * k, 9 * k, vr);
+		outline(ctx, scene, s.focus, p.focus, 1.5 * k, 9 * k, vr, s);
 		ctx.setLineDash([]);
 	}
 	if (s.handles) {
