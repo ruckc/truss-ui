@@ -67,8 +67,9 @@ test.describe('#302 simplestyle and basemap helpers', () => {
 		const t = (b: unknown) => h.lib('mapUtil.basemapTiles', b);
 		expect(await t('none')).toBe('none');
 		expect(await t({ id: 'x', none: true })).toBe('none');
-		expect(await t('osm')).toEqual([{ osm: true, maxZoom: 19, themed: true }]);
-		expect(await t({ osm: true, attribution: 'A', maxZoom: 17, themed: false })).toEqual([{ osm: true, attribution: 'A', maxZoom: 17, themed: false }]);
+		// #451: OSM tiles carry strict-origin-when-cross-origin unless told otherwise
+		expect(await t('osm')).toEqual([{ osm: true, maxZoom: 19, themed: true, referrerPolicy: 'strict-origin-when-cross-origin' }]);
+		expect(await t({ osm: true, attribution: 'A', maxZoom: 17, themed: false })).toEqual([{ osm: true, attribution: 'A', maxZoom: 17, themed: false, referrerPolicy: 'strict-origin-when-cross-origin' }]);
 		expect(await t({ url: 'u', opacity: 0.5, minZoom: 2 })).toEqual([{ osm: false, url: 'u', maxZoom: 19, minZoom: 2, opacity: 0.5, themed: false }]);
 		expect(await t({ url: 'u', themed: true })).toMatchObject([{ themed: true }]);
 		const st = await t({ themed: true, layers: [{ url: 'a' }, { url: 'b', themed: false }, { osm: true }] });

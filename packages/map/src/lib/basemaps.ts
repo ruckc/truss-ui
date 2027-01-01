@@ -18,6 +18,11 @@ export type BasemapTiles = {
 	 * need a server that answers with `Access-Control-Allow-Origin`, and let the map canvas be exported. The `esriBasemaps` presets set `'anonymous'`.
 	 */
 	crossOrigin?: 'anonymous' | 'use-credentials' | null;
+	/**
+	 * The referrer policy of the tile `<img>` requests (`'strict-origin-when-cross-origin'`, `'no-referrer'`, ...). It wins over the page's own
+	 * `Referrer-Policy` header or `<meta name="referrer">`. Default: unset, so the page's policy applies.
+	 */
+	referrerPolicy?: ReferrerPolicy;
 	/** 0 to 1. Default 1. */
 	opacity?: number;
 	/**
@@ -27,7 +32,19 @@ export type BasemapTiles = {
 	themed?: boolean;
 };
 /** OpenStreetMap's own tiles with your `attribution` and/or `maxZoom`. Themed (inverted in dark mode) unless `themed: false`. */
-export type BasemapOsm = { osm: true; attribution?: string | string[]; maxZoom?: number; opacity?: number; themed?: boolean };
+export type BasemapOsm = {
+	osm: true;
+	attribution?: string | string[];
+	maxZoom?: number;
+	opacity?: number;
+	themed?: boolean;
+	/**
+	 * The referrer policy of the tile `<img>` requests. Default `'strict-origin-when-cross-origin'` (for `basemap="osm"` too): OpenStreetMap's
+	 * tile usage policy refuses requests without a valid `Referer`, and the image's own policy wins over a stricter page policy
+	 * (`Referrer-Policy: no-referrer`, `<meta name="referrer" content="no-referrer">`), so the tiles load there too, sending only the origin.
+	 */
+	referrerPolicy?: ReferrerPolicy;
+};
 /** One layer of a basemap stack. */
 export type BasemapLayer = BasemapTiles | BasemapOsm;
 /** Several tile layers drawn bottom to top: imagery first, then label or boundary overlays. `themed` is the default for its layers. */
@@ -48,12 +65,15 @@ export type Basemap = 'osm' | 'none' | BasemapTiles | BasemapOsm | BasemapStack;
 export type BasemapOption = { id: string; label?: string } & (BasemapTiles | BasemapOsm | BasemapStack | { none: true });
 
 /** A basemap layer as the map builds it. */
-export type TileSpec = { osm: boolean; url?: string; attribution?: string | string[]; maxZoom: number; minZoom?: number; crossOrigin?: 'anonymous' | 'use-credentials' | null; opacity?: number; themed: boolean };
+export type TileSpec = { osm: boolean; url?: string; attribution?: string | string[]; maxZoom: number; minZoom?: number; crossOrigin?: 'anonymous' | 'use-credentials' | null; referrerPolicy?: ReferrerPolicy; opacity?: number; themed: boolean };
+
+/** #451: the referrer policy of OpenStreetMap's tiles unless a layer sets its own, so they load on a `no-referrer` page (OSM refuses requests without a `Referer`). */
+export const OSM_REFERRER_POLICY: ReferrerPolicy = 'strict-origin-when-cross-origin';
 
 const tile = (l: BasemapLayer, themed?: boolean): TileSpec => {
 	const osm = 'osm' in l && l.osm === true;
 	const t = l as BasemapTiles;
-	return { osm, url: osm ? undefined : t.url, attribution: l.attribution, maxZoom: l.maxZoom ?? 19, minZoom: osm ? undefined : t.minZoom, crossOrigin: osm ? undefined : t.crossOrigin, opacity: l.opacity, themed: l.themed ?? themed ?? osm };
+	return { osm, url: osm ? undefined : t.url, attribution: l.attribution, maxZoom: l.maxZoom ?? 19, minZoom: osm ? undefined : t.minZoom, crossOrigin: osm ? undefined : t.crossOrigin, referrerPolicy: l.referrerPolicy ?? (osm ? OSM_REFERRER_POLICY : undefined), opacity: l.opacity, themed: l.themed ?? themed ?? osm };
 };
 
 /** The tile layers a basemap (or a `basemaps` entry) draws, bottom to top, or `'none'` for the graticule. Anything unrecognised draws nothing. */
