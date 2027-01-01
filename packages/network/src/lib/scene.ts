@@ -57,6 +57,10 @@ export class Scene {
 	axis: TimeAxis | null = null;
 	time: TimeScale | null = null;
 	/** While a time is dragged, the mapping stays as it was (a new earliest time would shift everything under the pointer). */
+	/** Counts changes of the mapping (what the ruler's screen-reader text follows). */
+	timeVersion = 0;
+	/** Items carrying a time at the last sync (a change in it is a change of the times). */
+	private timedCount = 0;
 	private frozen = false;
 	private stale = false;
 	private warned = false;
@@ -88,6 +92,7 @@ export class Scene {
 		const prev = this.time;
 		if (!this.axis) {
 			this.time = null;
+			if (prev) this.timeVersion++;
 			return prev !== null;
 		}
 		const { times, bad } = chartTimes(entities, links, this.axis.mode);
@@ -95,8 +100,11 @@ export class Scene {
 			this.warned = true;
 			this.warn(`[truss-network] ${bad.length} item(s) carry a time that is not a finite epoch-millisecond value (first: ${JSON.stringify(bad[0])}); they are placed as untimed.`);
 		}
-		this.time = timeScale(this.axis, times);
-		return !sameScale(prev, this.time);
+		const next = timeScale(this.axis, times);
+		if (sameScale(prev, next)) return false;
+		this.time = next;
+		this.timeVersion++;
+		return true;
 	}
 
 	/** Keeps the time mapping as it is (a time drag) or, thawed, brings it up to date with the document (laying out again what it moves). */
@@ -112,6 +120,38 @@ export class Scene {
 		return endX(end);
 	}
 
+	/**
+	 * Whether a new document changes any time the mapping is built from (an event's or theme line's start or end, a link end's t, or the
+	 * set of items carrying one): the mapping is not rebuilt otherwise. Compares with the objects of the last sync.
+	 */
+	private timesChanged(entities: readonly NetworkEntity[], links: readonly NetworkLink[]): boolean {
+		let changed = false;
+		let n = 0;
+		const span = (e: NetworkEntity | undefined) => (e && (e.kind === 'event' || e.kind === 'themeline') ? e : undefined);
+		for (const e of entities) {
+			if (!e) continue;
+			const a = span(e);
+			if (a && (a.start !== undefined || a.end !== undefined)) n++;
+			const p = this.entities.get(e.id);
+			if (changed || p === e) continue;
+			const b = span(p);
+			if ((a || b) && (!a || !b || a.kind !== b.kind || a.start !== b.start || a.end !== b.end)) changed = true;
+		}
+		const ts = (l: NetworkLink | undefined) => (l ? [l.from, l.to].map((end) => (end && typeof end === 'object' ? end.t : undefined)) : [undefined, undefined]);
+		for (const l of links) {
+			if (!l) continue;
+			const [a0, a1] = ts(l);
+			if (a0 !== undefined || a1 !== undefined) n++;
+			const p = this.links.get(l.id);
+			if (changed || p === l) continue;
+			const [b0, b1] = ts(p);
+			if (a0 !== b0 || a1 !== b1) changed = true;
+		}
+		const out = changed || n !== this.timedCount;
+		this.timedCount = n;
+		return out;
+	}
+
 	/** Reconciles a new document. Unchanged objects keep their geometry; returns what changed. */
 	sync(entities: readonly NetworkEntity[], links: readonly NetworkLink[]): SyncResult {
 		const res: SyncResult = { added: [], removed: [], changed: [] };
@@ -119,7 +159,7 @@ export class Scene {
 		this.version++;
 		const touched = new Set<Id>();
 		// a new mapping moves every timed item (and the links at them): they count as touched
-		const retimed = !!this.axis && this.retime(entities, links);
+		const retimed = !!this.axis && this.timesChanged(entities, links) && this.retime(entities, links);
 		if (retimed) for (const e of entities) if (e && typeof e.id === 'string' && (e.kind === 'event' || e.kind === 'themeline')) touched.add(e.id);
 		if (entities !== this.prevEntities || touched.size) this.syncEntities(entities, res, touched);
 		this.syncLinks(links, res, touched);

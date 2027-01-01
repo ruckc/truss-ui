@@ -17,6 +17,8 @@ export type EditorProps = {
 	tickStep: () => Step | null;
 	/** The time zone ticks and nudges follow. */
 	zone: Zone;
+	/** Height of the ruler band across the top (0 without one): nothing under it is hit, and a revealed item is kept below it. */
+	rulerH: number;
 	grid: GridOptions | undefined;
 	hidden: (id: Id) => boolean;
 	reducedMotion: () => boolean;
@@ -146,13 +148,18 @@ export class Editor {
 	}
 
 	private hit(p: Point): HitTarget {
+		if (this.underRuler(p)) return { type: 'background' };
 		return this.h.scene.hit(p, HIT_PX / this.zoom, this.p.hidden);
+	}
+	/** Whether a chart point is under the ruler band (which takes pointer input as background: a pan). */
+	private underRuler(p: Point): boolean {
+		return this.p.rulerH > 0 && (p.y - this.h.view().y) * this.zoom < this.p.rulerH;
 	}
 
 	/** The handle under a chart point, on the item that shows handles. */
 	handleAt(p: Point): Handle | null {
 		const id = this.handlesFor();
-		if (!id) return null;
+		if (!id || this.underRuler(p)) return null;
 		const r = HIT_PX / this.zoom;
 		return handlePoints(this.h.scene, id, this.timesEditable()).find((h) => Math.abs(h.x - p.x) <= r && Math.abs(h.y - p.y) <= r) ?? null;
 	}
@@ -163,8 +170,8 @@ export class Editor {
 		if (!this.editable() || this.p.mode !== 'select' || sel.length !== 1) return null;
 		const id = sel[0];
 		const item = this.h.scene.entities.get(id) ?? this.h.scene.links.get(id);
-		// on a time axis an event's size follows its time: no handles
-		if (item && this.p.timeAxis && 'kind' in item && item.kind === 'event') return null;
+		// on a time axis a timed event's size follows its time: no handles (an event without a start keeps them)
+		if (item && 'kind' in item && this.timedEvent(item)) return null;
 		return item && !item.locked && !this.p.hidden(id) && (this.h.scene.eg.has(id) || this.h.scene.drawable(id)) ? id : null;
 	}
 
@@ -369,12 +376,15 @@ export class Editor {
 	/** A link end slides along its theme line: its time is the time where the pointer is (snapped to the ruler when snapping is on). */
 	private moveEnd(g: EndDrag, at: Point) {
 		const sc = this.h.scene;
-		const time = sc.time!;
+		const time = sc.time;
+		// the axis went away mid-drag: the gesture ends as if cancelled
+		if (!time) return void this.cancel();
 		const line = sc.eg.get(endId(g.start))?.line;
-		let t = time.t(clampTo(at.x, line?.x0, line?.x1));
-		if (this.snapSize()) t = this.snapT(t);
-		t = Math.round(t);
-		g.now = typeof g.start === 'string' ? { id: g.start, t } : { ...g.start, t };
+		let x = clampTo(at.x, line?.x0, line?.x1);
+		if (this.snapSize()) x = clampTo(time.x(this.snapT(time.t(x))), line?.x0, line?.x1);
+		// x and t agree: x (whole units) is where the end is drawn without an axis, t where it is with one
+		const t = Math.round(time.t(x));
+		g.now = { id: endId(g.start), x: Math.round(x), t };
 		sc.override(g.id, { [g.which]: g.now });
 		this.emit('update', g.gid, [{ op: 'set', id: g.id, type: 'link', patch: { [g.which]: g.now } }], 'pointer', 'reconnect');
 		this.h.invalidate();
@@ -445,7 +455,7 @@ export class Editor {
 		const g = this.g;
 		if (!g) return;
 		// turned read-only while the gesture ran: it is cancelled (with its begin values), never ended
-		if ((g.kind === 'drag' || g.kind === 'resize' || g.kind === 'bend' || g.kind === 'link' || g.kind === 'end') && !this.editable()) {
+		if (((g.kind === 'drag' || g.kind === 'resize' || g.kind === 'bend' || g.kind === 'link' || g.kind === 'end') && !this.editable()) || this.timeLost(g)) {
 			this.cancel();
 			return;
 		}
@@ -666,7 +676,7 @@ export class Editor {
 
 	/* ───────────── keyboard ───────────── */
 
-	private centerOf(id: Id): Point {
+	centerOf(id: Id): Point {
 		const g = this.h.scene.eg.get(id);
 		if (!g) return this.h.scene.lg.get(id)!.mid;
 		if (!g.line) return g.center;
@@ -685,12 +695,26 @@ export class Editor {
 		if (id && reveal) {
 			const g = this.h.scene.eg.get(id);
 			const { width, height } = this.h.size();
-			const r = !g ? this.h.scene.lg.get(id)!.bbox : g.line ? { x: this.h.view().x + 1, y: g.bounds.y, width: 1, height: g.bounds.height } : g.bounds;
-			this.h.setView(revealView(this.h.view(), r, width, height, 24));
+			// a theme line: its point nearest the view's middle (a bounded line off screen is brought into view)
+			const r = !g ? this.h.scene.lg.get(id)!.bbox : g.line ? { x: this.centerOf(id).x - 0.5, y: g.bounds.y, width: 1, height: g.bounds.height } : g.bounds;
+			// kept below the ruler band: the area under it is left out of the view the item is revealed in
+			const v = this.h.view();
+			const top = this.p.rulerH / v.zoom;
+			const out = revealView({ ...v, y: v.y + top }, r, width, height - this.p.rulerH, 24);
+			this.h.setView({ ...out, y: out.y - top });
 		}
 		if (this.keyLink && id) this.keyLink.to = this.centerOf(id);
 		this.h.focused(id);
 		this.h.invalidate();
+	}
+
+	/** Whether a gesture that edits times lost its time axis (a link end along a line, or a drag carrying times). */
+	private timeLost(g: Gesture): boolean {
+		return !this.h.scene.time && (g.kind === 'end' || (g.kind === 'drag' && g.timed.size > 0));
+	}
+	/** The time axis changed: a gesture editing times without one any more is cancelled. */
+	axisChanged() {
+		if (this.g && this.timeLost(this.g)) this.cancel();
 	}
 
 	/** Handles a key on the chart; true when it was used (the caller then prevents the default). */

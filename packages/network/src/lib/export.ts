@@ -43,8 +43,11 @@ export function exportSet(scene: Scene, scope: ExportOptions['scope'], o: { hidd
 		else {
 			// a theme line counts by its y, and its label (at the left edge) by its width; a bounded one (time axis) by its ends too
 			lines.push({ x: 0, y: g.line.y - g.line.width / 2 - 4 - LINE_H, width: 0, height: LINE_H + 4 + g.line.width });
-			lineLabel = Math.max(lineLabel, (g.label?.width ?? 0) + ((e as NetworkEntity & { kind: 'themeline' }).icon ? 18 : 0));
+			const label = (g.label?.width ?? 0) + ((e as NetworkEntity & { kind: 'themeline' }).icon ? 18 : 0);
+			lineLabel = Math.max(lineLabel, label);
 			for (const v of [g.line.x0, g.line.x1]) if (v !== undefined) add({ x: v, y: g.line.y, width: 0, height: 0 });
+			// a bounded line's label starts 8 units into the line, wherever that is
+			if (g.line.x0 !== undefined) add({ x: g.line.x0, y: g.line.y, width: 8 + label, height: 0 });
 		}
 	}
 	for (const l of links) {

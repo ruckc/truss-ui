@@ -366,7 +366,7 @@ export function buildSvg(s: SvgInput): string {
 		for (const k of r.ticks) {
 			const x = x0 + k.x;
 			ticks += `M${num(x)} ${num(y + h - 9)}V${num(y + h - 1)}`;
-			labels += tag('text', { x: x + 4, y: y + h / 2 - 2 + RULER_FONT * MIDDLE, 'data-t': k.t }, esc(k.label));
+			labels += tag('text', { x: x + 4, y: y + h / 2 - 2 + RULER_FONT * MIDDLE, 'data-t': String(Math.round(k.t)) }, esc(k.label));
 		}
 		let breaks = '';
 		for (const bx of r.breaks) for (const dd of [-2, 2]) breaks += `M${num(x0 + bx + dd - 3)} ${num(y + h + 1)}L${num(x0 + bx + dd + 3)} ${num(y + h - 11)}`;

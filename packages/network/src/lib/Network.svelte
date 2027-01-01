@@ -26,8 +26,8 @@
 	import { cssvars } from './cssvars.js';
 	import { Scene } from './scene.js';
 	import { Editor } from './editor.js';
-	import { draw, Layer, Pictures, viewRect, viewRuler, type TimeAxisState } from './render.js';
-	import { rangeText, rulerStep, RULER_FONT, Zone } from './time.js';
+	import { draw, Layer, Pictures, viewRect, type TimeAxisState } from './render.js';
+	import { clearRulerWidths, rangeText, rulerStep, RULER_FONT, RULER_H, Zone } from './time.js';
 	import { buildSvg } from './export-svg.js';
 	import { cull, exportSet, MAX_PAGES, PICTURE_BUDGET, pictureSource, pngScale, printPages, printPlan, readable, themed, toPng, type ExportSet, type Orientation, type PageSize, type PrintFit } from './export.js';
 	import { readPalette, ColorCache, type Palette } from './theme.js';
@@ -276,7 +276,7 @@
 	const editor = new Editor({
 		scene,
 		props: () => ({
-			readonly, mode, timeAxis: !!timeAxis, timeEditable: !!timeEditable, zone, grid, hidden: (id) => hidden.has(id), reducedMotion: prefersReducedMotion, oncreate, onactivate, oncontextmenu,
+			readonly, mode, timeAxis: !!timeAxis, timeEditable: !!timeEditable, zone, rulerH: rulerOn() ? RULER_H : 0, grid, hidden: (id) => hidden.has(id), reducedMotion: prefersReducedMotion, oncreate, onactivate, oncontextmenu,
 			tickStep: () => (scene.time?.mode === 'proportional' && measureCtx ? rulerStep(scene.time, zone, view.zoom, rulerMeasure) : null)
 		}),
 		emit: (c) => onchange?.(c),
@@ -344,14 +344,16 @@
 	function axisText() {
 		const a = axisState();
 		if (!a?.ruler) return;
-		const key = `${view.x}|${view.zoom}|${size.width}|${scene.docVersion}|${zone.name}`;
+		// the mapping, not the document: a remote op that places nothing differently does not restart the wait
+		const key = `${view.x}|${view.zoom}|${size.width}|${scene.timeVersion}|${zone.name}`;
 		if (key === rangeKey) return;
 		rangeKey = key;
 		clearTimeout(rangeTimer);
 		rangeTimer = setTimeout(() => {
 			const now = axisState();
 			if (!alive || !now?.ruler) return;
-			rangeLabel = rangeText(now.time, now.zone, { x: view.x, zoom: view.zoom, width: size.width }, viewRuler(now, view, size.width).step);
+			const step = now.time.mode === 'proportional' ? rulerStep(now.time, now.zone, view.zoom, rulerMeasure) : null;
+			rangeLabel = rangeText(now.time, now.zone, { x: view.x, zoom: view.zoom, width: size.width }, step);
 		}, 120);
 	}
 	function draft() {
@@ -445,6 +447,7 @@
 		void [a?.mode, a?.scale, a?.origin, a?.ruler];
 		untrack(() => {
 			scene.setAxis(a ? { ...a } : null);
+			editor.axisChanged();
 			rangeKey = '';
 			invalidate();
 		});
@@ -526,6 +529,7 @@
 			onThemeChange(root, () => {
 				palette = readPalette(root);
 				colors.clear();
+				clearRulerWidths();
 				styleKey++;
 				invalidate();
 			}),
@@ -610,9 +614,9 @@
 		finishAnimation();
 		if (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey)) {
 			const id = focusId ?? selection[0];
-			const g = id ? scene.eg.get(id) : undefined;
-			const lg = id ? scene.lg.get(id) : undefined;
-			const at = editor.toClient(g ? (g.line ? { x: view.x + size.width / view.zoom / 2, y: g.line.y } : g.center) : lg ? lg.mid : { x: view.x + size.width / view.zoom / 2, y: view.y + size.height / view.zoom / 2 });
+			// an item's own point (a theme line's nearest the view's middle, within its span), else the view's middle
+			const known = !!id && (scene.eg.has(id) || scene.lg.has(id));
+			const at = editor.toClient(known ? editor.centerOf(id!) : { x: view.x + size.width / view.zoom / 2, y: view.y + size.height / view.zoom / 2 });
 			if (editor.contextMenu(at, () => {})) e.preventDefault();
 			return;
 		}
