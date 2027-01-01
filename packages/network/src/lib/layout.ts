@@ -1,5 +1,6 @@
 // Automatic layouts for a Network (#447, P2). Pure and DOM-free: the same code runs in the layout worker (layout-worker.ts) and, where no
 // worker can start, on the main thread. Every algorithm is deterministic: the only randomness is a generator seeded from the input.
+import { CLEAR } from './geometry.js';
 import type { Id, LayoutKind } from './types.js';
 
 /**
@@ -21,8 +22,11 @@ export type LayoutNode = {
 	group?: string;
 };
 
-/** A link by node index, from `a` to `b`. `ax` / `bx`: where it meets a theme line end, if the link says. */
-export type LayoutEdge = { id?: Id; a: number; b: number; ax?: number; bx?: number };
+/**
+ * A link by node index, from `a` to `b`. `ax` / `bx`: where it meets a theme line end, if the link says. `gap`: the least line that must
+ * show between the two outlines (a labelled link: its label's box and a stub of line on each side), in chart units.
+ */
+export type LayoutEdge = { id?: Id; a: number; b: number; ax?: number; bx?: number; gap?: number };
 
 export type LayoutRequest = {
 	kind: LayoutKind;
@@ -308,6 +312,22 @@ class State {
 	radius(i: number) {
 		return Math.max(this.R[i] - this.L[i], this.B[i] - this.T[i]) / 2;
 	}
+	/**
+	 * How much line link `k` lacks (its `gap` less the line drawn between the two boxes, along the line between their anchors), or 0. Links to a theme line, and links without a gap, never lack any.
+	 */
+	short(k: number): number {
+		const e = this.edges[k];
+		if (!e.gap || this.line[e.a] || this.line[e.b]) return 0;
+		const vx = this.X[e.b] - this.X[e.a];
+		const vy = this.Y[e.b] - this.Y[e.a];
+		const d = Math.hypot(vx, vy);
+		if (d < 1e-9) return e.gap;
+		const [ux, uy] = [vx / d, vy / d];
+		// where the drawn line starts: the box grown by the room a line end keeps from an outline (CLEAR), as `clip` does
+		const out = (i: number, x: number, y: number) =>
+			Math.min(x > 1e-9 ? (this.R[i] + CLEAR) / x : x < -1e-9 ? (this.L[i] - CLEAR) / x : Infinity, y > 1e-9 ? (this.B[i] + CLEAR) / y : y < -1e-9 ? (this.T[i] - CLEAR) / y : Infinity);
+		return Math.max(0, e.gap - (d - out(e.a, ux, uy) - out(e.b, -ux, -uy)));
+	}
 	/** Sets `ax`, `ay`, `bx`, `by` to the ends of link `k`: a theme line end where the link says, else under the other end. */
 	seg(k: number) {
 		const e = this.edges[k];
@@ -462,6 +482,8 @@ class Tidy {
 		const B = this.bufB;
 		for (const k of s.inc[i]) {
 			const e = s.edges[k];
+			// a labelled link too short to show its label with line on both sides
+			if (s.short(k) > 0.5 && (cost += 1) >= limit) return cost;
 			s.seg(k);
 			const { ax, ay, bx, by } = s;
 			n = this.ng.query(Math.min(ax, bx) - c, Math.min(ay, by) - c, Math.max(ax, bx) + c, Math.max(ay, by) + c, B);
@@ -710,6 +732,32 @@ function force(s: State, iterations?: number) {
 	}
 }
 
+/**
+ * Lengthens labelled links that are too short to show their label with a stub of line on each side (`gap`): their movable ends move apart
+ * along the link, halfway each when both move. A few sweeps, before the post-pass (which then also counts a short link as a fault).
+ */
+function stretch(s: State, sweeps = 8) {
+	const ks = s.edges.map((_, k) => k).filter((k) => s.edges[k].gap);
+	for (let sweep = 0; sweep < sweeps; sweep++) {
+		let any = false;
+		for (const k of ks) {
+			const lack = s.short(k);
+			const e = s.edges[k];
+			const [ma, mb] = [s.nodes[e.a].move, s.nodes[e.b].move];
+			if (lack <= 0.5 || (!ma && !mb)) continue;
+			any = true;
+			const vx = s.X[e.b] - s.X[e.a];
+			const vy = s.Y[e.b] - s.Y[e.a];
+			const d = Math.hypot(vx, vy);
+			const [ux, uy] = d < 1e-9 ? [1, 0] : [vx / d, vy / d];
+			const push = (lack + 1) * (ma && mb ? 0.5 : 1);
+			if (mb) s.set(e.b, s.X[e.b] + ux * push, s.Y[e.b] + uy * push);
+			if (ma) s.set(e.a, s.X[e.a] - ux * push, s.Y[e.a] - uy * push);
+		}
+		if (!any) return;
+	}
+}
+
 /** Pushes overlapping movable boxes apart (a few sweeps), before the finer post-pass. */
 function separate(s: State, sweeps: number) {
 	const M = s.movable.filter((i) => !s.line[i]);
@@ -947,21 +995,28 @@ function hierarchical(s: State) {
 	const along = M.map((i) => (vertical ? s.B[i] - s.T[i] : s.R[i] - s.L[i]));
 	const lx = new Array(k).fill(0);
 	const ly = new Array(k).fill(0);
+	// a labelled link between neighbours, in a row or between rows, needs room for its label and a stub of line on each side
+	const need = new Map<number, number>();
+	for (const e of s.edges) if (e.gap) need.set(key(Math.min(e.a, e.b), Math.max(e.a, e.b)), Math.max(e.gap, need.get(key(Math.min(e.a, e.b), Math.max(e.a, e.b))) ?? 0));
+	const gapOf = (p: number, q: number) => need.get(key(Math.min(M[p], M[q]), Math.max(M[p], M[q]))) ?? 0;
 	let pos = 0;
 	const sign = dir === 'up' || dir === 'left' ? -1 : 1;
-	for (const row of rows) {
+	rows.forEach((row, d) => {
 		const thick = Math.max(...row.map((j) => along[j]));
-		const width = row.reduce((t, j) => t + across[j], 0) + s.spacing * (row.length - 1);
+		const gaps = row.slice(1).map((j, p) => Math.max(s.spacing, gapOf(row[p], j)));
+		const width = row.reduce((t, j) => t + across[j], 0) + gaps.reduce((t, g) => t + g, 0);
 		let c = -width / 2;
-		for (const j of row) {
+		row.forEach((j, p) => {
 			const u = c + across[j] / 2;
-			c += across[j] + s.spacing;
+			c += across[j] + (gaps[p] ?? 0);
 			const v = sign * (pos + thick / 2);
 			if (vertical) [lx[j], ly[j]] = [u, v];
 			else [lx[j], ly[j]] = [v, u];
-		}
-		pos += thick + s.spacing * 1.5;
-	}
+		});
+		let between = s.spacing * 1.5;
+		for (const j of row) for (const o of rows[d + 1] ?? []) between = Math.max(between, gapOf(j, o));
+		pos += thick + between;
+	});
 	centre(lx, ly);
 	place(s, M, lx, ly);
 }
@@ -1403,6 +1458,7 @@ function run(req: LayoutRequest): { x: number[]; y: number[] } {
 		else if (req.kind === 'grouped') grouped(s);
 		else if (req.kind === 'minimize-crossings') minimizeCrossings(s);
 		else force(s);
+		stretch(s);
 		if (req.kind === 'force') separate(s, large ? 4 : 12);
 		new Tidy(s).run(large ? 3 : 10, large ? 3 : 8);
 	}

@@ -6,7 +6,7 @@
 // optimizer, which knows no `?worker`, off the import: the dev server then serves it through Vite's worker plugin (see truss-pdf's pdfjs.ts,
 // #391; tests-ssr/optimize-deps-391.test.mjs covers this loader too). Where no worker can start (another bundler, a CSP without worker-src
 // 'self'), the layout runs on the main thread instead, once, after a warning.
-import { endId, endX, finite } from './geometry.js';
+import { ATTR_FONT, endId, endX, finite, LABEL_PAD, MIN_STUB } from './geometry.js';
 import { handle, type LayoutEdge, type LayoutNode, type LayoutRequest, type LayoutResult } from './layout.js';
 import type { Scene } from './scene.js';
 import type { Id, LayoutKind, LayoutOptions, NetworkOp } from './types.js';
@@ -157,6 +157,8 @@ export function layoutRequest(scene: Scene, kind: LayoutKind, options: LayoutOpt
 		const b = index.get(endId(l.to));
 		if (a === undefined || b === undefined) continue;
 		const e: LayoutEdge = { id: l.id, a, b };
+		// room for the label's box and a stub of line on each side of it (what labelPlace needs to draw the label over a gap)
+		if (l.label) e.gap = Math.ceil(scene.measure(l.label, ATTR_FONT) + LABEL_PAD + 2 * MIN_STUB);
 		const [ax, bx] = [endX(l.from), endX(l.to)];
 		if (ax !== undefined) e.ax = ax;
 		if (bx !== undefined) e.bx = bx;

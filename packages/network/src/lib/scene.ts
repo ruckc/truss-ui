@@ -48,7 +48,8 @@ export class Scene {
 	private lOut: NetworkLink[] = [];
 
 	constructor(
-		private measure: Measure,
+		/** Text widths in chart units (the chart's font). */
+		readonly measure: Measure,
 		private format: (e: NetworkEntity & { kind: 'event' }) => string
 	) {}
 
