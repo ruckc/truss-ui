@@ -127,6 +127,7 @@ export const HOOKS = [
 	{ name: '--tr-row-hover-bg', group: 'States', default: 'var(--tr-surface-container-low)', about: 'Hovered DataTable row.' },
 	{ name: '--tr-row-selected-bg', group: 'States', default: 'color-mix(in srgb, var(--tr-primary-container) 55%, transparent)', about: 'The selected (active) DataTable row.' },
 	{ name: '--tr-row-selected-edge', group: 'States', default: 'inset 3px 0 0 var(--tr-primary)', about: 'box-shadow on the first cell of the selected DataTable row (the edge bar). none for a band without a bar.' },
+	{ name: '--tr-row-selected-edge-rtl', group: 'States', default: 'inset -3px 0 0 var(--tr-primary)', about: 'The same edge bar mirrored for a right-to-left stacked DataTable row (stackBelow): a theme that changes --tr-row-selected-edge sets this beside it, with the inset x offset negated. none for a band without a bar.' },
 	{ name: '--tr-row-checked-bg', group: 'States', default: 'color-mix(in srgb, var(--tr-primary-container) 70%, transparent)', about: 'A checked (multi-selected) DataTable row.' },
 	{ name: '--tr-row-radius', group: 'States', default: '0', about: 'Rounds the ends of a hovered, selected or checked DataTable row (the band is painted on the cells, so its first and last cell take the corners). e.g. 12px for a rounded selection band.' },
 	{ name: '--tr-row-rule-color', group: 'States', default: 'var(--tr-outline-variant)', about: 'The rule under every DataTable body row; a soft theme sets a hairline.' },
