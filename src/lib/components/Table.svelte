@@ -2,6 +2,7 @@
 	import { csstext } from '../cssvars.js';
 	import SsrStyle from './SsrStyle.svelte';
 	import GeneratedStyle from './GeneratedStyle.svelte';
+	import { DEV } from 'esm-env';
 	import { bodyRoles, cssString, stackCss, stackRoles, stackWidth, type StackRole } from '../table-stack.js';
 	const uid = $props.id();
 	import { cssvars } from '../cssvars.js';
@@ -38,7 +39,10 @@
  * them (each after its header when the column has `stackLabel`), and `hidden` columns are not shown. Columns map to the cells of each
  * row by position. Above that width it is the normal table. The elements stay a table and get explicit `table`, `row`, `cell` and
  * `columnheader` roles, and every body cell names its header with `headers`, so screen readers still read rows, cells and their column
- * headers. The header row is visually hidden while stacked (it stays in the accessibility tree), so keep links and buttons out of it.
+ * headers (counting `colspan` and `rowspan`; the stacked layout itself places a row's cells by their position in it). Rows the app renders get their
+ * roles once the page runs (the table, header and row group carry them in the server markup too): for a page that must be read before it
+ * hydrates, write `role="row"` and `role="cell"` on the rows yourself. An explicit `role` on the table is kept (and warned about in
+ * development when it is not a table role). The header row is visually hidden while stacked (it stays in the accessibility tree), so keep links and buttons out of it.
  * A `hidden` column is `display: none` while stacked: hidden from screen readers too. On a coarse pointer the row's controls get 44px
  * targets. The wrapper gets `container-type: inline-size`, so it takes its width from its parent (a block, or a stretched flex or grid item).
  *
@@ -92,6 +96,10 @@
 	let scrolled = $state(false);
 	const below = $derived(stackWidth(stackBelow));
 	const headIds = $derived(cols.map((_, i) => `${uid}-h${i}`));
+	$effect(() => {
+		// an app's own role is kept; one that is not a table leaves the stacked rows without table semantics
+		if (DEV && below !== undefined && rest.role && !['table', 'grid', 'treegrid'].includes(String(rest.role))) console.warn(`[truss] <Table role="${rest.role}" stackBelow>: the role is kept, so the stacked rows are not announced as a table. Drop the role, or stackBelow.`);
+	});
 	const stackSheet = $derived.by(() => {
 		if (below === undefined) return '';
 		const roles = stackRoles(cols);
@@ -120,7 +128,7 @@
 <SsrStyle {uid} rules={{ '': style }} />
 {#if stackSheet}<GeneratedStyle css={stackSheet} />{/if}
 <div class={["wrap", klass]} data-stack-id={below === undefined ? undefined : uid} {@attach scrollFocus(() => ({ label: caption }))} data-sv={uid} {@attach csstext(() => style)} data-sticky={stickyHeader} data-sticky-col={stickyFirstColumn} data-scrolled={stickyFirstColumn && scrolled} onscroll={(e) => (scrolled = e.currentTarget.scrollLeft !== 0)}>
-	<table {...rest} role={below === undefined ? rest.role : 'table'} {@attach below === undefined ? undefined : bodyRoles(() => headIds)} data-dense={dense} data-striped={striped} data-hover={hover} data-borders={borders}>
+	<table {...rest} role={below === undefined ? rest.role : (rest.role ?? 'table')} {@attach below === undefined ? undefined : bodyRoles(() => headIds)} data-dense={dense} data-striped={striped} data-hover={hover} data-borders={borders}>
 		{#if caption}<caption>{caption}</caption>{/if}
 		{#if cols.length}
 			<thead role={below === undefined ? undefined : 'rowgroup'}>
@@ -131,7 +139,7 @@
 				</tr>
 			</thead>
 		{/if}
-		<tbody>{@render children?.()}</tbody>
+		<tbody role={below === undefined ? undefined : 'rowgroup'}>{@render children?.()}</tbody>
 	</table>
 </div>
 

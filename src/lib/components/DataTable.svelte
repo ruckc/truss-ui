@@ -103,6 +103,8 @@
 		unsorted: string;
 		/** Sort control above stacked rows: a sortable column and a direction. */
 		sortOption: (header: string, descending: boolean) => string;
+		/** Sort control above stacked rows: the current sort, on a key that is not a column. */
+		customSort: string;
 		/** Heading of the filter group of the column menu. */
 		filter: string;
 		/** Column menu: remove this column's filter. */
@@ -182,6 +184,7 @@
 		sortBy: 'Sort by',
 		unsorted: 'Unsorted',
 		sortOption: (header, descending) => `${header}, ${descending ? 'descending' : 'ascending'}`,
+		customSort: 'Custom sort',
 		filter: 'Filter',
 		clearColumnFilter: 'Clear filter',
 		clear: 'Clear',
@@ -583,16 +586,36 @@
 	const cols = $derived(arrange(shownCols));
 	// ---------- stacked rows (#449): the layout is the container query in `stackSheet`; `stacked` (measured) only adjusts behaviour
 	const below = $derived(virtual ? undefined : stackWidth(stackBelow));
-	/** The root's width, for `stacked`: the container the query measures. */
-	let rootW = $state(0);
+	/**
+	 * Whether the container query matches, read from CSS itself: inside the query a probe element (`.stackprobe`) is 1px wide instead of 0,
+	 * and a ResizeObserver on it reports the change. So `stacked` never disagrees with the layout (padding, rounding, zoom), and a table
+	 * without `stackBelow` has no probe and no observer.
+	 */
+	let probeOn = $state(false);
+	const watchProbe = (el: HTMLElement) => {
+		const read = () => (probeOn = el.getBoundingClientRect().width > 0);
+		read();
+		const ro = new ResizeObserver(read);
+		ro.observe(el);
+		return () => { ro.disconnect(); probeOn = false; };
+	};
 	/** The rows are stacked now (the same width test as the container query; false until measured, e.g. on the server). */
-	const stacked = $derived(below !== undefined && rootW > 0 && rootW < below);
+	const stacked = $derived(below !== undefined && probeOn);
 	/** Explicit table roles (and `headers`), so the semantics survive the stacked layout's `display` changes. Rendered whenever the table can stack. */
 	const aria = $derived(below !== undefined);
 	/** Each visible column's role in the block, by key. */
 	const roleOf = $derived(Object.fromEntries(stackRoles(cols).map((r, i) => [cols[i].key, r])) as Record<string, StackRole>);
 	const sortables = $derived(cols.filter((c) => c.sortable));
-	const sortChoices = $derived([{ value: '', label: L.unsorted }, ...sortables.flatMap((c) => [{ value: `${c.key}:1`, label: L.sortOption(c.header, false) }, { value: `${c.key}:-1`, label: L.sortOption(c.header, true) }])]);
+	const sortChoices = $derived.by(() => {
+		const list = [{ value: '', label: L.unsorted }, ...sortables.flatMap((c) => [{ value: `${c.key}:1`, label: L.sortOption(c.header, false) }, { value: `${c.key}:-1`, label: L.sortOption(c.header, true) }])];
+		// a sort the control does not list (a hidden or non-sortable column, a key the app set): shown as its own choice, never an unknown value
+		const cur = sort ? `${sort.key}:${sort.dir}` : '';
+		if (cur && !list.some((o) => o.value === cur)) {
+			const col = columns.find((c) => c.key === sort!.key);
+			list.push({ value: cur, label: col ? L.sortOption(col.header, sort!.dir === -1) : L.customSort });
+		}
+		return list;
+	});
 	function sortFrom(v: string) {
 		own = true;
 		const at = v.lastIndexOf(':');
@@ -1242,6 +1265,9 @@
 						`S ${W} > tbody > tr > td { background: transparent; overflow: visible; }`,
 						`S ${W} > tbody > tr > td::before { content: none; }`,
 						`S ${W} > tbody > tr[data-active='true'] { box-shadow: var(--tr-row-selected-edge, inset 3px 0 0 var(--tr-primary)); }`,
+						// the edge is on the inline start: mirrored in a right-to-left table (a theme sets --tr-row-selected-edge-rtl beside its edge)
+						`S ${W} > tbody > tr[data-active='true']:dir(rtl) { box-shadow: var(--tr-row-selected-edge-rtl, inset -3px 0 0 var(--tr-primary)); }`,
+						`S > .stackprobe { width: 1px; }`,
 						`S ${W} > tbody > tr > td.chk { order: -1; flex: none; width: auto; }`,
 						`S ${W} > tbody > tr:is(.group, .detail, .more) > td { flex: 1 1 100%; }`,
 						`S ${W} > tbody > tr.more > td { text-align: center; }`,
@@ -1626,8 +1652,9 @@
 
 <SsrStyle uid={editId} rules={{ '': { '--rh': rowHeight != null ? `${rowHeight}px` : undefined, 'max-height': cap.root }, ' .tr-table-wrap': { 'max-height': cap.wrap, '--hh': `${headRowH}px` }, ' table': { width: `${tableW}px`, 'min-width': width === 'fill' ? '100%' : undefined }, ...Object.fromEntries(colWidths.map((w, i) => [` col:nth-child(${i + 1})`, { width: `${w}px` }])), ...Object.fromEntries(cols.flatMap((c, i) => (sideOf(c) ? [[` > .tr-table-wrap > table > * > tr > [data-pin]:nth-child(${i + (selectable ? 2 : 1)})`, { '--pin': `${pinOff[c.key]}px` }]] : []))) }} />
 {#if stackSheet}<GeneratedStyle css={stackSheet} />{/if}
-<div class={['tr-table', cls]} {...rest} data-sv={editId} data-stack-id={aria ? editId : undefined} bind:clientWidth={rootW} data-fill={height === 'fill' || undefined} data-viewport={toViewport || undefined} {@attach toViewport && fitViewport} {@attach cssvars(() => ({ '--rh': rowHeight != null ? `${rowHeight}px` : undefined, 'max-height': cap.root, '--vt': viewTop == null ? undefined : `${viewTop}px` }))}>
+<div class={['tr-table', cls]} {...rest} data-sv={editId} data-stack-id={aria ? editId : undefined} data-fill={height === 'fill' || undefined} data-viewport={toViewport || undefined} {@attach toViewport && fitViewport} {@attach cssvars(() => ({ '--rh': rowHeight != null ? `${rowHeight}px` : undefined, 'max-height': cap.root, '--vt': viewTop == null ? undefined : `${viewTop}px` }))}>
 <span class="probe" bind:this={probe} aria-hidden="true"></span>
+{#if aria}<span class="stackprobe" aria-hidden="true" {@attach watchProbe}></span>{/if}
 {#if showBar}
 	<div class="bar">
 		{#if selectable}<span class="sel" aria-live="polite">{checked.length ? L.selected(checked.length, fmt(checked.length)) : ''}</span>{/if}
@@ -1953,6 +1980,7 @@
 	.stackbar { display: none; align-items: center; gap: 8px; margin-bottom: 6px; }
 	.stklbl { font-size: var(--tr-text-sm); color: var(--tr-on-surface-variant); white-space: nowrap; }
 	.stackbar :global(.tr-field) { margin: 0; min-width: 0; flex: 0 1 240px; }
+	.stackprobe { position: absolute; top: 0; left: 0; width: 0; height: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
 	.slbl { display: none; margin-inline-end: 4px; font-weight: 600; color: var(--tr-on-surface-variant); }
 	.colmenu { list-style: none; margin: 0; padding: 8px 12px; display: grid; gap: 4px; white-space: nowrap; }
 	thead th.chk, tbody td.chk { width: 40px; padding: 0 0 0 10px; }

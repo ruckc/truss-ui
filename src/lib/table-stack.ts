@@ -92,35 +92,67 @@ export function stackCss({ id, below, table, cells, extra = '', coarse = '' }: R
 
 /**
  * Table semantics for rows the app renders itself (`Table`'s free-form `<tr>`s): sets `role="row"` on each body row, `cell` (or
- * `rowheader` for a `<th>`) on its cells, and `headers` naming the column's header cell, now and whenever rows are added. A role or a
- * `headers` the app wrote itself is kept. The roles only restate what the elements already are, for browsers that drop the table
- * semantics when `display` changes.
+ * `rowheader` for a `<th>`) on its cells, and `headers` naming the column's header cell. A role or a `headers` the app wrote is kept.
+ * The roles only restate what the elements already are, for browsers that drop the table semantics when `display` changes.
+ *
+ * Columns are counted with `colspan` and with the `rowspan` of cells in earlier rows of the same row group, so `headers` stays right
+ * (the stacked layout itself still places cells by their position in the row). Only row containers are observed: rows added later are
+ * marked, a change inside a cell costs nothing. Everything it wrote is recorded and removed again when it is detached (`stackBelow`
+ * removed, or the columns changed, which marks the rows afresh).
  */
 export function bodyRoles(ids: () => readonly string[]) {
 	return (table: HTMLTableElement) => {
-		const own = new WeakSet<Element>();
 		const head = ids();
-		const mark = () => {
-			for (const body of table.tBodies) {
-				body.setAttribute('role', 'rowgroup');
-				for (const tr of body.rows) {
-					if (!tr.hasAttribute('role')) tr.setAttribute('role', 'row');
-					let col = 0;
-					for (const cell of tr.cells) {
-						if (!cell.hasAttribute('role')) cell.setAttribute('role', cell.tagName === 'TH' ? 'rowheader' : 'cell');
+		/** The attributes this attachment wrote, per element: exactly what the cleanup removes. */
+		const wrote = new Map<Element, string[]>();
+		const set = (el: Element, name: string, value: string) => {
+			el.setAttribute(name, value);
+			const list = wrote.get(el);
+			if (!list) wrote.set(el, [name]);
+			else if (!list.includes(name)) list.push(name);
+		};
+		const mine = (el: Element, name: string) => wrote.get(el)?.includes(name) ?? false;
+		/** Marks the rows of one row group, writing only to `only` (all rows when absent); every row is read for the rowspans. */
+		const markBody = (body: HTMLTableSectionElement, only?: Set<Element>) => {
+			if (!body.hasAttribute('role')) set(body, 'role', 'rowgroup');
+			const taken: number[] = []; // rows still covered, per column, by a rowspan above
+			for (const tr of body.rows) {
+				const write = !only || only.has(tr);
+				if (write && !tr.hasAttribute('role')) set(tr, 'role', 'row');
+				let col = 0;
+				for (const cell of tr.cells) {
+					while ((taken[col] ?? 0) > 0) col++;
+					if (write) {
+						if (!cell.hasAttribute('role')) set(cell, 'role', cell.tagName === 'TH' ? 'rowheader' : 'cell');
 						const id = head[col];
-						if (id && cell.tagName === 'TD' && (own.has(cell) || !cell.hasAttribute('headers'))) {
-							cell.setAttribute('headers', id);
-							own.add(cell);
-						}
-						col += cell.colSpan;
+						if (id && cell.tagName === 'TD' && (mine(cell, 'headers') || !cell.hasAttribute('headers'))) set(cell, 'headers', id);
 					}
+					for (let k = 0; k < cell.colSpan; k++) taken[col + k] = Math.max(taken[col + k] ?? 0, cell.rowSpan);
+					col += cell.colSpan;
 				}
+				for (let k = 0; k < taken.length; k++) if (taken[k]) taken[k]--;
 			}
 		};
-		mark();
-		const mo = new MutationObserver(mark);
-		mo.observe(table, { childList: true, subtree: true });
-		return () => mo.disconnect();
+		for (const body of table.tBodies) markBody(body);
+		const mo = new MutationObserver((records) => {
+			const added = new Map<HTMLTableSectionElement, Set<Element>>();
+			for (const r of records)
+				for (const n of r.addedNodes) {
+					if (n instanceof HTMLTableSectionElement && n.tagName === 'TBODY') { mo.observe(n, { childList: true }); added.set(n, new Set(n.rows)); }
+					else if (n instanceof HTMLTableRowElement && r.target instanceof HTMLTableSectionElement) {
+						const set_ = added.get(r.target) ?? new Set<Element>();
+						set_.add(n);
+						added.set(r.target, set_);
+					}
+				}
+			for (const [body, rows] of added) markBody(body, rows);
+		});
+		mo.observe(table, { childList: true });
+		for (const body of table.tBodies) mo.observe(body, { childList: true });
+		return () => {
+			mo.disconnect();
+			for (const [el, names] of wrote) for (const n of names) el.removeAttribute(n);
+			wrote.clear();
+		};
 	};
 }

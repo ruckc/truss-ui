@@ -210,6 +210,7 @@
 	--tr-row-selected-bg: light-dark(color-mix(in oklab, var(--tr-primary) 11%, var(--tr-surface)), color-mix(in oklab, var(--tr-primary) 16%, var(--tr-surface)));
 	--tr-row-checked-bg: light-dark(color-mix(in oklab, var(--tr-primary) 8%, var(--tr-surface)), color-mix(in oklab, var(--tr-primary) 12%, var(--tr-surface)));
 	--tr-row-selected-edge: none;
+	--tr-row-selected-edge-rtl: none;
 	--tr-nav-current-bg: var(--tr-primary-container);
 	--tr-nav-current-color: var(--tr-on-primary-container);
 	--tr-nav-current-shadow: 0 8px 22px -10px color-mix(in oklab, var(--tr-primary) 80%, transparent);

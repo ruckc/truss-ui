@@ -167,6 +167,7 @@
 	--tr-row-hover-bg: var(--tr-surface-container);
 	--tr-row-selected-bg: color-mix(in oklch, var(--tr-accent) 11%, var(--tr-surface));
 	--tr-row-selected-edge: inset 3px 0 0 var(--tr-arch-signal);
+	--tr-row-selected-edge-rtl: inset -3px 0 0 var(--tr-arch-signal);
 	--tr-row-checked-bg: color-mix(in oklch, var(--tr-accent) 8%, var(--tr-surface));
 	--tr-nav-current-bg: var(--tr-on-surface);
 	--tr-nav-current-color: var(--tr-surface);

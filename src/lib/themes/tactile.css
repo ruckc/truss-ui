@@ -197,6 +197,7 @@
 	--tr-row-hover-bg: color-mix(in oklch, var(--tr-primary) 5%, var(--tr-tactile-raised));
 	--tr-row-selected-bg: color-mix(in oklch, var(--tr-primary-container) 70%, var(--tr-tactile-raised));
 	--tr-row-selected-edge: none;
+	--tr-row-selected-edge-rtl: none;
 	--tr-row-checked-bg: color-mix(in oklch, var(--tr-primary-container) 55%, var(--tr-tactile-raised));
 	--tr-row-radius: 12px;
 	--tr-row-rule-color: var(--tr-tactile-hairline);

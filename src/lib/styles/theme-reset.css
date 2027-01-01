@@ -234,6 +234,7 @@
 	--tr-arch-rule: initial;
 	--tr-arch-signal: initial;
 	--tr-primary-sheen: initial;
+	--tr-row-selected-edge-rtl: initial;
 	--tr-tactile-hairline: initial;
 	--tr-tactile-highlight: initial;
 	--tr-tactile-raised: initial;
