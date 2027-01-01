@@ -98,16 +98,23 @@ const FORMULA_START = /^[=+\-@\t\r]/;
 const FORMULA_AFTER_SPACE = /^\s+[=+\-@]/;
 /** A plain number such as `-12.5`, `+3`, `1e-9` or `.5` (surrounding spaces allowed): a spreadsheet reads it as a number, never a formula. */
 const PLAIN_NUMBER = /^ *[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)? *$/i;
+/**
+ * A number as a column's `format` may write it: one optional sign, an optional currency symbol, digits with grouping and decimal
+ * separators (`,` `.` space, no-break space, narrow no-break space) and an optional trailing `%`, e.g. `-1,000`, `-$1,000`,
+ * `-1.234,5`, `-12 %`. Nothing else (no second sign, `=`, `@`, `(`, `|` or letters), so it cannot hold a formula.
+ */
+const FORMATTED_NUMBER = /^ *[+-]? ?[$€£¥]? ?\d[\d,. \u00a0\u202f]*%? *$/;
 
 /**
  * Guards one text value against spreadsheet formula injection (CWE-1236, OWASP "CSV Injection"): text that starts with `=`, `+`,
  * `-`, `@`, TAB or CR, or with `=`, `+`, `-` or `@` after leading whitespace, gets a leading `'`, so Excel, Sheets and LibreOffice
- * show it as text instead of running it. Plain numbers (`-12.5`, `+3`) are returned unchanged, so they stay numbers. Quote the
+ * show it as text instead of running it. Numbers are returned unchanged, so they stay numbers: plain ones (`-12.5`, `+3`, `1e-9`)
+ * and formatted ones (`-1,000`, `-$1,000`, `-1.234,5`, `-12 %`); `-1+1` or `-0x1F` are guarded. Quote the
  * result for the format afterwards (the `'` goes inside the quotes). DataTable's CSV and TSV use it; call it from a custom exporter
  * that writes a format a spreadsheet opens.
  */
 export function guardFormula(text: string): string {
-	return (FORMULA_START.test(text) || FORMULA_AFTER_SPACE.test(text)) && !PLAIN_NUMBER.test(text) ? `'${text}` : text;
+	return (FORMULA_START.test(text) || FORMULA_AFTER_SPACE.test(text)) && !PLAIN_NUMBER.test(text) && !FORMATTED_NUMBER.test(text) ? `'${text}` : text;
 }
 
 /**

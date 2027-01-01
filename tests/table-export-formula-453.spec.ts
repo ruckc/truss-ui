@@ -72,6 +72,18 @@ test.describe('table-export formula guard (#453)', () => {
 		expect(out[6]).toBe("'=1+2,-12.5,'@x,,not a date");
 	});
 
+	test('formatted numbers stay numbers (sign, currency, grouping, decimals, %); anything more is guarded', async ({ h }) => {
+		const kept = ['-1,000', '-$1,000', '-1.234,5', '+1 234,5', '-1\u00a0234', '-1\u202f234,5', '-12%', '-12,5 %', '- 5', '-€1.000,00', '+£3', '-¥100', '-$ 1,000.50', ' -1,000 ', '-1e3', '+3'];
+		const guarded = ['-1+1', '+1-1', '-2+3', '-1e3+cmd', '-0x1F', '-1,000=cmd', '-1 000(', '-1|2', '-$', '-%', '-1,000abc', '-1,0@0', '-12%%', '-$$1', '-1\t2', '+A1', '-e3'];
+		const out = await h.page.evaluate(([k, g]) => {
+			const m = (window as any).__h.lib.tableExport;
+			return [k.map(m.guardFormula), g.map(m.guardFormula), m.toCsv([{ v: -1000, f: -1000 }], [{ key: 'v', header: 'V' }, { key: 'f', header: 'F', format: (v: number) => `-$${Math.abs(v).toLocaleString('en-US')}` }])];
+		}, [kept, guarded] as const);
+		expect(out[0]).toEqual(kept);
+		expect(out[1]).toEqual(guarded.map((t) => `'${t}`));
+		expect(out[2]).toBe('V,F\r\n-1000,"-$1,000"'); // a column's formatted negative amount stays a number (quoted for its comma)
+	});
+
 	test('DataTable: TSV copy is guarded; formulaGuard={false} copies the text as it is', async ({ h }) => {
 		await h.page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
 		const columns = [{ key: 'id', header: '#', type: 'number' }, { key: 'name', header: 'Name' }, { key: 'delta', header: 'Delta', type: 'number' }];
