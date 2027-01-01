@@ -1,4 +1,27 @@
-import type { Id, Point, Rect, Viewport } from './types.js';
+import { endId } from './geometry.js';
+import type { Id, NetworkLink, Point, Rect, Viewport } from './types.js';
+
+/**
+ * The links at each entity, in document order, built in one pass (linear in the number of links, whatever an entity's degree). A link is
+ * kept when `shown(link.id)` and both ends pass `endShown`; a self-loop is listed once.
+ */
+export function linksByEnd(links: readonly (NetworkLink | null | undefined)[], shown: (id: Id) => boolean, endShown: (id: Id) => boolean): Map<Id, NetworkLink[]> {
+	const out = new Map<Id, NetworkLink[]>();
+	const add = (id: Id, l: NetworkLink) => {
+		const list = out.get(id);
+		if (list) list.push(l);
+		else out.set(id, [l]);
+	};
+	for (const l of links) {
+		if (!l || !shown(l.id)) continue;
+		const f = endId(l.from);
+		const t = endId(l.to);
+		if (!endShown(f) || !endShown(t)) continue;
+		add(f, l);
+		if (t !== f) add(t, l);
+	}
+	return out;
+}
 
 export type Direction = 'left' | 'right' | 'up' | 'down';
 

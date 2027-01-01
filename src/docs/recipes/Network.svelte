@@ -76,8 +76,12 @@
 <ul>
 	<li><code>renderer="webgl"</code> is accepted and falls back to the canvas renderer for now; <code>data-renderer</code> on the chart says which one runs.</li>
 	<li>Each frame is recorded as a User Timing measure named <code>truss-network:frame</code> (cleared at once, so watch it with a <code>PerformanceObserver</code>).</li>
-	<li>The time axis, automatic layouts, export and print are planned for a later release: <code>layout()</code>, <code>exportSvg()</code>, <code>exportPng()</code> and
-		<code>print()</code> reject with a <code>NotSupportedError</code> until then. Without a time axis, events move like any other item.</li>
+	<li>The time axis itself (the ruler, placing items by time), automatic layouts, export and print are planned for a later release (P2):
+		<code>layout()</code>, <code>exportSvg()</code>, <code>exportPng()</code> and <code>print()</code> reject with a <code>NotSupportedError</code> until then. Without
+		<code>timeAxis</code>, events move like any other item; with it, they drag vertically only (their moves carry no <code>x</code>). No gesture ever changes
+		<code>start</code>, <code>end</code> or a link end's <code>t</code>: <code>timeEditable: true</code> arrives with the axis and only logs a warning for now.</li>
+	<li>Keyboard: the arrow keys move between entities; Tab goes from the focused entity through its links (Shift+Tab back), then on out of the chart. A
+		focused link can be selected with Space, edited with F2, activated with Enter and removed with Delete.</li>
 	<li>Links whose ends are missing are tolerated: they are not drawn, hit or listed, and appear as soon as the missing end is added.</li>
 	<li>On the server the chart renders its screen-reader list and a sized placeholder; the canvas mounts in the browser.</li>
 </ul>

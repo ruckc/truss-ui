@@ -8,6 +8,8 @@ import type { ChangeAction, ChangeOrigin, ContextMenuEvent, GridOptions, HitTarg
 export type EditorProps = {
 	readonly: boolean;
 	mode: Mode;
+	/** A time axis is set: timed items (events, theme lines with a start) move vertically only, and their moves carry no `x`. */
+	timeAxis: boolean;
 	grid: GridOptions | undefined;
 	hidden: (id: Id) => boolean;
 	reducedMotion: () => boolean;
@@ -35,7 +37,7 @@ export type EditorHost = {
 
 type Pos = { x: number; y: number };
 type Drag = { kind: 'drag'; gid: string; started: boolean; at: Point; primary: Id; start: Map<Id, Pos>; now: Map<Id, Pos>; lines: Set<Id> };
-type Resize = { kind: 'resize'; gid: string; started: boolean; at: Point; id: Id; handle: Handle; start: Record<string, number>; now: Record<string, number> };
+type Resize = { kind: 'resize'; gid: string; started: boolean; at: Point; id: Id; handle: Handle; start: Record<string, number>; now: Record<string, number>; orig: Record<string, number | null> };
 type Bend = { kind: 'bend'; gid: string; started: boolean; at: Point; id: Id; index: number; insert: boolean; start: Point[] | undefined; now: Point[] };
 type Draft = { kind: 'link'; gid: string; started: boolean; at: Point; from: LinkEnd; fromPt: Point; to: Point; origin: ChangeOrigin };
 type Pan = { kind: 'pan'; last: Point; vel: Point; t: number; moved: boolean };
@@ -51,7 +53,7 @@ let seq = 0;
 /** A fresh id: a gesture's, or a new link's (the app may replace it in `oncreate`). */
 export const newId = (prefix: string) => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${prefix}-${Date.now().toString(36)}-${++seq}`);
 
-const entityMove = (e: NetworkEntity, p: Pos): NetworkOp => (e.kind === 'themeline' ? { op: 'move', id: e.id, y: p.y } : { op: 'move', id: e.id, x: p.x, y: p.y });
+const entityMove = (e: NetworkEntity, p: Pos, yOnly: boolean): NetworkOp => (yOnly ? { op: 'move', id: e.id, y: p.y } : { op: 'move', id: e.id, x: p.x, y: p.y });
 const rectOf = (a: Point, b: Point): Rect => ({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(a.x - b.x), height: Math.abs(a.y - b.y) });
 
 /**
@@ -86,6 +88,15 @@ export class Editor {
 	private editable() {
 		return !this.p.readonly;
 	}
+	/**
+	 * Whether an entity moves vertically only: a theme line always, and on a time axis an event (it is placed by its time). Its moves carry
+	 * `y` alone. No gesture changes a time: time editing arrives with the axis itself, in a later release.
+	 */
+	private yOnly(e: NetworkEntity) {
+		return e.kind === 'themeline' || (this.p.timeAxis && e.kind === 'event');
+	}
+	/** The entity whose links Tab is going through. */
+	private tabOwner: Id | null = null;
 
 	toChart(client: Point): Point {
 		const o = this.h.origin();
@@ -121,6 +132,8 @@ export class Editor {
 		if (!this.editable() || this.p.mode !== 'select' || sel.length !== 1) return null;
 		const id = sel[0];
 		const item = this.h.scene.entities.get(id) ?? this.h.scene.links.get(id);
+		// on a time axis an event's size follows its time: no handles
+		if (item && this.p.timeAxis && 'kind' in item && item.kind === 'event') return null;
 		return item && !item.locked && !this.p.hidden(id) && (this.h.scene.eg.has(id) || this.h.scene.drawable(id)) ? id : null;
 	}
 
@@ -174,12 +187,15 @@ export class Editor {
 			const e = this.h.scene.shown(id)!;
 			const r = this.h.scene.eg.get(id)!.shape;
 			const start: Record<string, number> = e.kind === 'icon' || e.kind === 'circle' ? { size: r.width } : e.kind === 'text' ? { width: r.width } : handle.corner === 'se' ? { width: r.width, height: r.height } : handle.corner === 'nw' ? { x: r.x, y: r.y, width: r.width, height: r.height } : handle.corner === 'ne' ? { y: r.y, width: r.width, height: r.height } : { x: r.x, width: r.width, height: r.height };
-			this.g = { kind: 'resize', gid, started: false, at, id, handle, start, now: { ...start } };
+			// a cancel restores exactly what the item had: `null` for a field it left to the default
+			const orig = Object.fromEntries(Object.keys(start).map((k) => [k, (e as unknown as Record<string, number | undefined>)[k] ?? null]));
+			this.settling.delete(id);
+			this.g = { kind: 'resize', gid, started: false, at, id, handle, start, now: { ...start }, orig };
 			return;
 		}
-		const link = this.h.scene.links.get(id)!;
-		const bends = (link.bends ?? []).slice();
-		this.g = { kind: 'bend', gid, started: false, at, id, index: handle.index, insert: handle.kind === 'mid', start: link.bends, now: bends };
+		const shown = this.h.scene.overrides.get(id)?.bends ?? this.h.scene.links.get(id)!.bends;
+		this.settling.delete(id);
+		this.g = { kind: 'bend', gid, started: false, at, id, index: handle.index, insert: handle.kind === 'mid', start: shown, now: (shown ?? []).slice() };
 	}
 
 	pointerMove(e: { pointerId: number; clientX: number; clientY: number }) {
@@ -193,6 +209,10 @@ export class Editor {
 		if (g.kind === 'marquee') {
 			g.rect = rectOf(g.at, at);
 			this.h.invalidate();
+			return;
+		}
+		if (g.kind !== 'press' && !this.editable()) {
+			this.cancel();
 			return;
 		}
 		const far = Math.hypot(at.x - g.at.x, at.y - g.at.y) * this.zoom >= DRAG_PX;
@@ -221,9 +241,16 @@ export class Editor {
 			this.startPan(this.toClient(press.at));
 			return this.movePan(this.g as Pan, this.toClient(at));
 		}
-		const start = new Map(ids.map((id) => [id, { x: this.h.scene.entities.get(id)!.x, y: this.h.scene.entities.get(id)!.y }]));
+		// from what is shown (a finished gesture's result may still be waiting for the app's echo), which this gesture now owns
+		const start = new Map(
+			ids.map((id) => {
+				const e = this.h.scene.shown(id)!;
+				this.settling.delete(id);
+				return [id, { x: e.x, y: e.y }];
+			})
+		);
 		const primary = press.target.type === 'entity' && ids.includes(press.target.id) ? press.target.id : ids[0];
-		const lines = new Set(ids.filter((id) => this.h.scene.entities.get(id)!.kind === 'themeline'));
+		const lines = new Set(ids.filter((id) => this.yOnly(this.h.scene.entities.get(id)!)));
 		const g: Drag = { kind: 'drag', gid: newId('g'), started: true, at: press.at, primary, start, now: new Map(start), lines };
 		this.g = g;
 		this.emit('begin', g.gid, [], 'pointer', 'move');
@@ -259,7 +286,10 @@ export class Editor {
 	}
 
 	private dragOps(g: Drag, pos: Map<Id, Pos>): NetworkOp[] {
-		return [...pos].filter(([id]) => this.h.scene.entities.has(id)).map(([id, p]) => entityMove(this.h.scene.entities.get(id)!, p));
+		return [...pos].filter(([id]) => this.h.scene.entities.has(id)).map(([id, p]) => {
+			const e = this.h.scene.entities.get(id)!;
+			return entityMove(e, p, this.yOnly(e));
+		});
 	}
 
 	private moveResize(g: Resize, at: Point) {
@@ -325,8 +355,13 @@ export class Editor {
 			return;
 		}
 		const g = this.g;
-		this.g = null;
 		if (!g) return;
+		// turned read-only while the gesture ran: it is cancelled (with its begin values), never ended
+		if ((g.kind === 'drag' || g.kind === 'resize' || g.kind === 'bend' || g.kind === 'link') && !this.editable()) {
+			this.cancel();
+			return;
+		}
+		this.g = null;
 		const at = this.toChart({ x: e.clientX, y: e.clientY });
 		switch (g.kind) {
 			case 'pan':
@@ -365,10 +400,19 @@ export class Editor {
 	}
 	private unsettle() {
 		clearTimeout(this.settleTimer);
-		const ids = [...this.settling];
+		const busy = this.busy();
+		const ids = [...this.settling].filter((id) => !busy.has(id));
 		this.settling.clear();
 		for (const id of ids) this.h.scene.override(id, null);
 		if (ids.length) this.h.invalidate();
+	}
+
+	/** Ids a running gesture shows overrides for: its own, whatever else settles. */
+	private busy(): Set<Id> {
+		const g = this.g;
+		if (g?.kind === 'drag') return new Set(g.start.keys());
+		if (g?.kind === 'resize' || g?.kind === 'bend') return new Set([g.id]);
+		return new Set();
 	}
 
 	private backgroundClick(shift: boolean) {
@@ -418,16 +462,22 @@ export class Editor {
 
 	/** Escape, a lost pointer, or the gesture's last item removed remotely: stop showing it and report its `begin` values. */
 	cancel(): boolean {
-		const g = this.g ?? this.keyLink;
+		const g = this.g;
+		const kl = this.keyLink;
 		this.g = null;
 		this.keyLink = null;
-		if (!g) return false;
+		// a keyboard link and a pointer gesture can both be open: each begin gets its cancel
+		if (kl) this.emit('cancel', kl.gid, [], kl.origin, 'add-link');
+		if (!g) {
+			this.h.invalidate();
+			return !!kl;
+		}
 		if (g.kind === 'drag') {
 			for (const id of g.start.keys()) this.h.scene.override(id, null);
 			this.emit('cancel', g.gid, this.dragOps(g, g.start), 'pointer', 'move');
 		} else if (g.kind === 'resize' && g.started) {
 			this.h.scene.override(g.id, null);
-			this.emit('cancel', g.gid, this.h.scene.entities.has(g.id) ? [{ op: 'set', id: g.id, type: 'entity', patch: g.start }] : [], 'pointer', 'resize');
+			this.emit('cancel', g.gid, this.h.scene.entities.has(g.id) ? [{ op: 'set', id: g.id, type: 'entity', patch: g.orig }] : [], 'pointer', 'resize');
 		} else if (g.kind === 'bend' && g.started) {
 			this.h.scene.override(g.id, null);
 			this.emit('cancel', g.gid, this.h.scene.links.has(g.id) ? [{ op: 'set', id: g.id, type: 'link', patch: { bends: g.start ?? null } }] : [], 'pointer', 'bend');
@@ -510,16 +560,18 @@ export class Editor {
 			else if (g.kind === 'link' && gone.has(endId(g.from))) this.cancel();
 		}
 		if (this.keyLink && gone.has(endId(this.keyLink.from))) this.cancel();
+		// only removed items leave the selection (a link whose end went away stays selected, though it is not drawn)
 		const sel = this.h.selection();
-		const kept = sel.filter((id) => this.h.scene.eg.has(id) || this.h.scene.drawable(id));
+		const kept = sel.filter((id) => this.h.scene.entities.has(id) || this.h.scene.links.has(id));
 		if (kept.length !== sel.length) this.h.select(kept);
-		if (this.focus && !this.h.scene.eg.has(this.focus)) this.setFocus(null, false);
+		if (this.focus && !this.h.scene.eg.has(this.focus) && !this.h.scene.drawable(this.focus)) this.setFocus(null, false);
 	}
 
 	/* ───────────── keyboard ───────────── */
 
 	private centerOf(id: Id): Point {
-		const g = this.h.scene.eg.get(id)!;
+		const g = this.h.scene.eg.get(id);
+		if (!g) return this.h.scene.lg.get(id)!.mid;
 		if (!g.line) return g.center;
 		const v = this.h.view();
 		return { x: v.x + this.h.size().width / v.zoom / 2, y: g.line.y };
@@ -532,10 +584,11 @@ export class Editor {
 
 	setFocus(id: Id | null, reveal = true) {
 		this.focus = id;
+		if (id && this.h.scene.eg.has(id)) this.tabOwner = id;
 		if (id && reveal) {
-			const g = this.h.scene.eg.get(id)!;
+			const g = this.h.scene.eg.get(id);
 			const { width, height } = this.h.size();
-			const r = g.line ? { x: this.h.view().x + 1, y: g.bounds.y, width: 1, height: g.bounds.height } : g.bounds;
+			const r = !g ? this.h.scene.lg.get(id)!.bbox : g.line ? { x: this.h.view().x + 1, y: g.bounds.y, width: 1, height: g.bounds.height } : g.bounds;
 			this.h.setView(revealView(this.h.view(), r, width, height, 24));
 		}
 		if (this.keyLink && id) this.keyLink.to = this.centerOf(id);
@@ -557,6 +610,8 @@ export class Editor {
 				return this.toggleFocused();
 			case 'Enter':
 				return this.enter();
+			case 'Tab':
+				return !mod && !e.altKey && this.tab(e.shiftKey);
 			case 'F2':
 				return this.f2();
 			case 'Delete':
@@ -598,6 +653,23 @@ export class Editor {
 		return true;
 	}
 
+	/**
+	 * Tab goes from the focused entity through its links (in paint order), Shift+Tab back; past either end it is not used, so focus leaves the
+	 * chart as usual. A focused link can be selected (Space), edited (F2), activated (Enter) and removed (Space, then Delete).
+	 */
+	private tab(back: boolean) {
+		const sc = this.h.scene;
+		const owner = this.tabOwner;
+		if (!this.focus || !owner || !sc.eg.has(owner) || this.keyLink) return false;
+		const hidden = this.p.hidden;
+		const links = [...(sc.adj.get(owner) ?? [])].filter((id) => sc.drawable(id) && !hidden(id) && !hidden(endId(sc.links.get(id)!.from)) && !hidden(endId(sc.links.get(id)!.to)));
+		const seq = [owner, ...sc.linkOrder.filter((l) => links.includes(l.id)).map((l) => l.id)];
+		const j = seq.indexOf(this.focus) + (back ? -1 : 1);
+		if (j < 0 || j >= seq.length) return false;
+		this.setFocus(seq[j]);
+		return true;
+	}
+
 	private toggleFocused() {
 		const id = this.focus;
 		if (!id) return false;
@@ -616,7 +688,11 @@ export class Editor {
 			return true;
 		}
 		if (!id) return false;
-		this.p.onactivate?.({ type: 'entity', id });
+		// the same targets a double-click reports
+		const sc = this.h.scene;
+		const g = sc.eg.get(id);
+		const at = this.centerOf(id);
+		this.p.onactivate?.(g ? (g.line ? { type: 'themeline', id, at: { x: at.x } } : { type: 'entity', id }) : { type: 'link', id, segment: 0 });
 		return true;
 	}
 
@@ -644,8 +720,8 @@ export class Editor {
 
 	private startKeyLink() {
 		const id = this.focus;
-		if (!id || !this.editable() || this.keyLink || this.g) return false;
-		const g = this.h.scene.eg.get(id)!;
+		const g = id ? this.h.scene.eg.get(id) : undefined;
+		if (!id || !g || !this.editable() || this.keyLink || this.g) return false;
 		const at = this.centerOf(id);
 		this.keyLink = { kind: 'link', gid: newId('g'), started: true, at, from: g.line ? { id, x: Math.round(at.x) } : id, fromPt: at, to: at, origin: 'keyboard' };
 		this.emit('begin', this.keyLink.gid, [], 'keyboard', 'add-link');
@@ -661,7 +737,7 @@ export class Editor {
 		const d = { left: [-step, 0], right: [step, 0], up: [0, -step], down: [0, step] }[dir];
 		const ops = ids.map((id) => {
 			const e = this.h.scene.entities.get(id)!;
-			return entityMove(e, { x: e.x + d[0], y: e.y + d[1] });
+			return entityMove(e, { x: e.x + d[0], y: e.y + d[1] }, this.yOnly(e));
 		}).filter((op) => !(op.op === 'move' && op.x === undefined && d[1] === 0));
 		if (!ops.length) return true;
 		this.emit('once', undefined, ops, 'keyboard', 'nudge');
@@ -745,7 +821,9 @@ export class Editor {
 		return true;
 	}
 
+	/** Teardown: a running gesture is cancelled first, so every `begin` the app saw gets its `cancel`. */
 	destroy() {
+		this.cancel();
 		clearTimeout(this.slowClick);
 		clearTimeout(this.settleTimer);
 		this.stopInertia();

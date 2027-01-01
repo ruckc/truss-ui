@@ -1274,7 +1274,7 @@ export const FR = {
 		editLabel: 'Libellé',
 		timeAxis: 'Axe du temps',
 		minimap: 'Mini-carte',
-		instructions: 'Les flèches passent d’un élément à l’autre, Maj étend la sélection, Espace sélectionne, Entrée ouvre, F2 modifie le libellé, Suppr retire, L commence un lien, Ctrl et les flèches déplacent, plus et moins zooment, 0 ajuste, Échap annule.',
+		instructions: 'Les flèches passent d’un élément à l’autre, Maj étend la sélection, Espace sélectionne, Entrée ouvre, Tab parcourt les liens de l’élément actif, F2 modifie le libellé, Suppr retire, L commence un lien, Ctrl et les flèches déplacent, plus et moins zooment, 0 ajuste, Échap annule.',
 		selected: 'sélectionné',
 		unnamed: 'Élément sans nom',
 		remoteChanges: '{added} ajoutés, {changed} modifiés, {removed} retirés',

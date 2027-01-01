@@ -189,8 +189,8 @@ export type NetworkOp =
 	| { op: 'add'; item: NetworkItem; type: 'entity' | 'link' }
 	| { op: 'remove'; id: Id; type: 'entity' | 'link' }
 	/**
-	 * A position change (the most frequent op, kept small). On a time axis, a timed item (event, themeline with start, or anything placed by
-	 * time) has no meaningful x: its moves carry `y` only, and with `timeEditable` a horizontal drag is a `set` of its time instead.
+	 * A position change (the most frequent op, kept small). A theme line's moves carry `y` only. With `timeAxis` set, a timed item (an event)
+	 * also moves vertically only and its moves carry `y` only. No op from a gesture ever touches `start`, `end` or a link end's `t`.
 	 */
 	| { op: 'move'; id: Id; x?: number; y: number }
 	| { op: 'set'; id: Id; type: 'entity'; patch: Patch<NetworkEntity> }
@@ -315,10 +315,14 @@ export type NetworkProps = {
 	viewport?: Viewport;
 	mode?: Mode;
 	grid?: GridOptions;
+	/**
+	 * A time axis: timed items (events) then drag vertically only and their moves carry no `x`, and they show no resize handles. The axis
+	 * itself (the ruler, placing items by time) arrives in a later release (P2); until then this only switches that behaviour on.
+	 */
 	timeAxis?: TimeAxis | null;
 	/**
-	 * Times are evidence: false (default) means no gesture changes `start`, `end` or a link end's `t`. On a time axis a timed item or timed
-	 * link end then drags vertically only. True: horizontal drags on a time axis set the time.
+	 * Times are evidence: no gesture changes `start`, `end` or a link end's `t`. `true` (horizontal drags on a time axis set the time)
+	 * arrives with the time axis in a later release (P2); until then it has no effect and logs a warning.
 	 */
 	timeEditable?: boolean;
 	/** IANA zone for dates on event frames and the ruler (default the browser's). */

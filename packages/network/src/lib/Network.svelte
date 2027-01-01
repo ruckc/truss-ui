@@ -10,7 +10,7 @@
 		editLabel: 'Label',
 		timeAxis: 'Time axis',
 		minimap: 'Minimap',
-		instructions: 'Arrow keys move between items, Shift extends the selection, Space selects, Enter opens, F2 edits the label, Delete removes, L starts a link, Ctrl and arrows nudge, plus and minus zoom, 0 fits, Escape cancels.',
+		instructions: 'Arrow keys move between items, Shift extends the selection, Space selects, Enter opens, Tab goes through the links of the focused item, F2 edits the label, Delete removes, L starts a link, Ctrl and arrows nudge, plus and minus zoom, 0 fits, Escape cancels.',
 		selected: 'selected',
 		unnamed: 'Unnamed item',
 		remoteChanges: '{added} added, {changed} changed, {removed} removed',
@@ -30,7 +30,7 @@
 	import { readPalette, ColorCache, type Palette } from './theme.js';
 	import { GlyphCache } from './icons.js';
 	import { endId, LINE_H } from './geometry.js';
-	import { revealView, zoomAround } from './nav.js';
+	import { linksByEnd, revealView, zoomAround } from './nav.js';
 	import type { ChangeOrigin, ContextMenuEvent, Emphasis, ExportOptions, GridOptions, HitTarget, Id, LayoutKind, LayoutOptions, Mode, NetworkChange, NetworkEntity, NetworkItem, NetworkLink, NetworkProps, Peer, Point, TimeAxis, Viewport } from './types.js';
 
 	type OwnProps = {
@@ -48,9 +48,9 @@
 		mode?: Mode;
 		/** Grid cell size, snapping of drags and resizes, and a dot grid. */
 		grid?: GridOptions;
-		/** The time axis (P2: accepted and ignored for now, so timed items behave like untimed ones). */
+		/** A time axis: events drag vertically only (moves without `x`) and have no resize handles. The axis itself arrives in P2. */
 		timeAxis?: TimeAxis | null;
-		/** Whether gestures may change times on a time axis (P2; without a time axis it has no effect). */
+		/** Time editing arrives with the time axis (P2); until then no gesture changes a time and `true` logs a warning. */
 		timeEditable?: boolean;
 		/** IANA zone for event dates (default the browser's). */
 		timeZone?: string;
@@ -128,29 +128,73 @@
 	const byId = $derived(new Map(entities.filter(Boolean).map((e) => [e.id, e])));
 	const nameOf = (e: NetworkEntity | undefined) => e?.label?.trim() || L.unnamed;
 	const listed = $derived(entities.filter((e) => e && !hidden.has(e.id)));
-	const linksOf = $derived.by(() => {
-		const out = new Map<Id, NetworkLink[]>();
-		for (const l of links) {
-			if (!l || hidden.has(l.id)) continue;
-			const f = endId(l.from);
-			const t = endId(l.to);
-			if (!byId.has(f) || !byId.has(t) || hidden.has(f) || hidden.has(t)) continue;
-			for (const id of f === t ? [f] : [f, t]) out.set(id, [...(out.get(id) ?? []), l]);
-		}
-		return out;
-	});
+	/** Each entity's listed links (built in one pass), and the list-item id of each link: the one under its `from` entity. */
+	const linksOf = $derived(linksByEnd(links, (id) => !hidden.has(id), (id) => byId.has(id) && !hidden.has(id)));
 	const selSet = $derived(new Set(selection));
 	const peerNames = $derived.by(() => {
 		const out = new Map<Id, string[]>();
-		for (const p of peers) for (const id of p?.selection ?? []) out.set(id, [...(out.get(id) ?? []), p.name]);
+		for (const p of peers)
+			for (const id of p?.selection ?? []) {
+				const list = out.get(id);
+				if (list) list.push(p.name);
+				else out.set(id, [p.name]);
+			}
 		return out;
 	});
-	const domId = (i: number) => `${uid}-e${i}`;
+	// Stable list-item ids, by item id (a link's is on the item under its `from` entity): they do not shift when items come and go.
+	const domIds = new Map<Id, string>();
+	const domId = (id: Id, prefix: 'e' | 'l') => {
+		let d = domIds.get(id);
+		if (!d) domIds.set(id, (d = `${uid}-${prefix}${domIds.size}`));
+		return d;
+	};
+	type LinkRow = { id: Id; dom: string | undefined; text: string };
+	type Row = { id: Id; dom: string; text: string; links: LinkRow[]; key: string; deps: unknown[] };
+	/**
+	 * The list's rows as text. A row whose inputs are the same objects is reused without building any text, and one whose text comes out the
+	 * same stays the same object: a drag (one item changes per update) or a document in which every item moved (new objects, same names)
+	 * leaves the list alone instead of re-rendering thousands of items.
+	 */
+	const rowMemo = new Map<Id, Row>();
+	const same = (a: unknown[], b: unknown[]) => a.length === b.length && a.every((x, i) => x === b[i]);
+	const rows = $derived.by(() => {
+		const out: Row[] = [];
+		for (const e of listed) {
+			const prev = rowMemo.get(e.id);
+			const deps: unknown[] = [e, selSet.has(e.id), (peerNames.get(e.id) ?? []).join('\u0000'), L];
+			for (const l of linksOf.get(e.id) ?? []) deps.push(l, byId.get(endId(l.from)), byId.get(endId(l.to)), selSet.has(l.id));
+			if (prev && same(prev.deps, deps)) {
+				out.push(prev);
+				continue;
+			}
+			let text = nameOf(e);
+			if (selSet.has(e.id)) text += `, ${L.selected}`;
+			for (const name of peerNames.get(e.id) ?? []) text += `, ${fill(L.peerSelected, { name })}`;
+			const ls: LinkRow[] = (linksOf.get(e.id) ?? []).map((l) => {
+				let t = fill(L.linkFromTo, { from: nameOf(byId.get(endId(l.from))), to: nameOf(byId.get(endId(l.to))) });
+				if (l.label) t += `: ${l.label}`;
+				if (selSet.has(l.id)) t += `, ${L.selected}`;
+				return { id: l.id, dom: endId(l.from) === e.id ? domId(l.id, 'l') : undefined, text: t };
+			});
+			const key = `${text}\u0000${ls.map((l) => `${l.id}\u0001${l.dom ?? ''}\u0001${l.text}`).join('\u0002')}`;
+			const row = prev?.key === key ? Object.assign(prev, { deps }) : { id: e.id, dom: domId(e.id, 'e'), text, links: ls, key, deps };
+			rowMemo.set(e.id, row);
+			out.push(row);
+		}
+		return out;
+	});
+	const activeId = $derived.by(() => {
+		if (!focusId || hidden.has(focusId)) return undefined;
+		if (byId.has(focusId)) return domId(focusId, 'e');
+		return rows.some((r) => r.links.some((l) => l.id === focusId && l.dom)) ? domId(focusId, 'l') : undefined;
+	});
 
 	/* ───────────── state ───────────── */
 	let root: HTMLDivElement;
 	let canvas = $state<HTMLCanvasElement>();
 	let mounted = $state(false);
+	/** False again once torn down: queued callbacks (a resize, a promise, a timer) check it and do nothing. */
+	let alive = false;
 	let size = { width: 0, height: 0 };
 	let dpr = 1;
 	let view = $state<Viewport>(untrack(() => viewport) ?? { x: 0, y: 0, zoom: 1 });
@@ -211,7 +255,7 @@
 
 	const editor = new Editor({
 		scene,
-		props: () => ({ readonly, mode, grid, hidden: (id) => hidden.has(id), reducedMotion: prefersReducedMotion, oncreate, onactivate, oncontextmenu }),
+		props: () => ({ readonly, mode, timeAxis: !!timeAxis, grid, hidden: (id) => hidden.has(id), reducedMotion: prefersReducedMotion, oncreate, onactivate, oncontextmenu }),
 		emit: (c) => onchange?.(c),
 		selection: () => selection,
 		select: (ids) => {
@@ -244,7 +288,7 @@
 	/* ───────────── drawing ───────────── */
 	let raf = 0;
 	function invalidate() {
-		if (!raf && mounted) raf = requestAnimationFrame(frame);
+		if (!raf && alive) raf = requestAnimationFrame(frame);
 	}
 	function frame() {
 		raf = 0;
@@ -269,40 +313,89 @@
 		return d ? { from: d.fromPt, to: d.to } : null;
 	}
 
+	/**
+	 * Follows the element's size. Setting a canvas's size clears it, so the picture is redrawn at once, in the same callback (a ResizeObserver
+	 * runs after layout and before paint): waiting a frame would show a blank canvas on every frame of an animated resize (a drawer sliding in).
+	 * Does nothing once the component is torn down (a resize can still be queued then).
+	 */
 	function resize() {
+		if (!alive || !root || !canvas) return;
 		const r = root.getBoundingClientRect();
 		size = { width: Math.max(1, Math.round(r.width)), height: Math.max(1, Math.round(r.height)) };
 		dpr = window.devicePixelRatio;
-		canvas!.width = Math.round(size.width * dpr);
-		canvas!.height = Math.round(size.height * dpr);
+		const w = Math.round(size.width * dpr);
+		const hgt = Math.round(size.height * dpr);
+		if (canvas.width !== w || canvas.height !== hgt) [canvas.width, canvas.height] = [w, hgt];
 		if (!fitted && scene.entities.size) {
 			fitted = true;
 			editor.fit(null, 48, false);
 		}
-		invalidate();
+		cancelAnimationFrame(raf);
+		frame();
 	}
 
 	/* ───────────── announcements (polite, throttled) ───────────── */
+	// two queues into one live region: the user's own actions are said at once; other users' changes are coalesced and said at most every
+	// 1.5 s. Neither drops the other: a selection said meanwhile does not cancel a pending remote summary.
 	let lastSaid = 0;
 	let sayTimer: ReturnType<typeof setTimeout> | undefined;
+	let remoteTimer: ReturnType<typeof setTimeout> | undefined;
 	let queued = '';
+	let remoteQueued = '';
 	function announce(text: string, throttle = true) {
+		if (throttle) {
+			remoteQueued = text;
+			clearTimeout(remoteTimer);
+			remoteTimer = setTimeout(() => {
+				announcement = remoteQueued;
+				lastSaid = Date.now();
+			}, Math.max(0, lastSaid + 1500 - Date.now()));
+			return;
+		}
 		queued = text;
 		clearTimeout(sayTimer);
-		const wait = throttle ? Math.max(0, lastSaid + 1500 - Date.now()) : 0;
 		sayTimer = setTimeout(() => {
 			announcement = queued;
 			lastSaid = Date.now();
-		}, wait);
+		}, 0);
 	}
 
 	/* ───────────── document sync ───────────── */
+	/**
+	 * Reconciles a new document. Should reconciling ever throw on data it did not expect, the scene is rebuilt from scratch instead of being
+	 * left half updated; what was removed is still reported, and nothing is announced as added or changed.
+	 */
+	function syncScene(e: readonly NetworkEntity[], l: readonly NetworkLink[]) {
+		try {
+			return scene.sync(e, l);
+		} catch {
+			const before = [...scene.entities.keys(), ...scene.links.keys()];
+			scene.reset();
+			scene.sync(e, l);
+			return { added: [], changed: [], removed: before.filter((id) => !scene.entities.has(id) && !scene.links.has(id)) };
+		}
+	}
+
+	// turned read-only: a running gesture is cancelled (its begin gets a cancel) and an open label edit closes without committing
+	$effect(() => {
+		if (!readonly) return;
+		untrack(() => {
+			editor.cancel();
+			editing = null;
+		});
+	});
+
+	// time editing arrives with the time axis, in a later release: until then no gesture changes a time, whatever this says
+	$effect(() => {
+		if (timeEditable) console.warn('[truss-network] `timeEditable` has no effect yet: time editing arrives with the time axis. No gesture changes start, end or t.');
+	});
+
 	$effect.pre(() => {
 		const e = entities;
 		const l = links;
 		if (!mounted) return;
 		untrack(() => {
-			const res = scene.sync(e, l);
+			const res = syncScene(e, l);
 			editor.sync(res.removed);
 			if (editing && !(scene.entities.has(editing.id) || scene.links.has(editing.id))) editing = null;
 			if (pendingEdit && Date.now() < pendingEdit.until && (scene.entities.has(pendingEdit.id) || scene.links.has(pendingEdit.id))) startEdit(pendingEdit.id);
@@ -365,6 +458,7 @@
 		palette = readPalette(root);
 		colors = new ColorCache(root);
 		mounted = true;
+		alive = true;
 		const stops = [
 			observeResize(root, resize),
 			onThemeChange(root, () => {
@@ -377,10 +471,12 @@
 		];
 		tick().then(resize);
 		return () => {
+			alive = false;
 			for (const s of stops) s();
 			cancelAnimationFrame(raf);
 			cancelAnimationFrame(cursorRaf);
 			clearTimeout(sayTimer);
+			clearTimeout(remoteTimer);
 			clearTimeout(againTimer);
 			editor.destroy();
 		};
@@ -446,7 +542,8 @@
 		if (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey)) {
 			const id = focusId ?? selection[0];
 			const g = id ? scene.eg.get(id) : undefined;
-			const at = editor.toClient(g ? (g.line ? { x: view.x + size.width / view.zoom / 2, y: g.line.y } : g.center) : { x: view.x + size.width / view.zoom / 2, y: view.y + size.height / view.zoom / 2 });
+			const lg = id ? scene.lg.get(id) : undefined;
+			const at = editor.toClient(g ? (g.line ? { x: view.x + size.width / view.zoom / 2, y: g.line.y } : g.center) : lg ? lg.mid : { x: view.x + size.width / view.zoom / 2, y: view.y + size.height / view.zoom / 2 });
 			if (editor.contextMenu(at, () => {})) e.preventDefault();
 			return;
 		}
@@ -472,6 +569,7 @@
 		else setView(revealView(view, { x: target.x - 40, y: target.y - 10, width: 80, height: 20 }, size.width, size.height, 24));
 		editing = { id, value: item.label ?? '' };
 		tick().then(() => {
+			if (!alive) return;
 			input?.focus();
 			input?.select();
 		});
@@ -584,7 +682,7 @@
 	aria-label={label}
 	aria-roledescription={L.chart}
 	aria-describedby="{uid}-help"
-	aria-activedescendant={focusId && byId.has(focusId) && !hidden.has(focusId) ? domId(listed.findIndex((e) => e.id === focusId)) : undefined}
+	aria-activedescendant={activeId}
 	data-renderer="canvas"
 	{onkeydown}
 	onfocus={() => (focusVisible = root.matches(':focus-visible'))}
@@ -608,13 +706,13 @@
 		></canvas>
 	{/if}
 	<ul class="sr-only" aria-label={L.itemList}>
-		{#each listed as e, i (e.id)}
-			<li id={domId(i)}>
-				{nameOf(e)}{#if selSet.has(e.id)}, {L.selected}{/if}{#each peerNames.get(e.id) ?? [] as name, j (j)}, {fill(L.peerSelected, { name })}{/each}
-				{#if linksOf.has(e.id)}
+		{#each rows as r (r.id)}
+			<li id={r.dom}>
+				{r.text}
+				{#if r.links.length}
 					<ul>
-						{#each linksOf.get(e.id)! as l (l.id)}
-							<li>{fill(L.linkFromTo, { from: nameOf(byId.get(endId(l.from))), to: nameOf(byId.get(endId(l.to))) })}{#if l.label}: {l.label}{/if}{#if selSet.has(l.id)}, {L.selected}{/if}</li>
+						{#each r.links as l (l.id)}
+							<li id={l.dom}>{l.text}</li>
 						{/each}
 					</ul>
 				{/if}
