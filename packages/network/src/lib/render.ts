@@ -1,4 +1,4 @@
-import { ATTR_FONT, LINE_H, labelPlace, type EntityGeom, type LinkGeom, type TextBlock } from './geometry.js';
+import { ATTR_FONT, LINE_H, finite, labelPlace, type EntityGeom, type LinkGeom, type TextBlock } from './geometry.js';
 import type { GlyphCache } from './icons.js';
 import type { Scene } from './scene.js';
 import { alpha, intentColor, type ColorCache, type Palette } from './theme.js';
@@ -356,7 +356,8 @@ function drawEntity(ctx: CanvasRenderingContext2D, e: NetworkEntity, g: EntityGe
 		case 'box':
 		case 'event': {
 			ctx.beginPath();
-			ctx.roundRect(g.shape.x, g.shape.y, g.shape.width, g.shape.height, e.kind === 'box' ? (e.radius ?? 4) : 4);
+			// a negative radius (bad data) is square: roundRect throws on one
+			ctx.roundRect(g.shape.x, g.shape.y, g.shape.width, g.shape.height, e.kind === 'box' ? Math.max(0, finite(e.radius, 4)) : 4);
 			ctx.fillStyle = s.colors.get(e.fill) ?? p.container;
 			ctx.fill();
 			ctx.strokeStyle = e.kind === 'box' ? (col ?? p.outlineVariant) : p.outlineVariant;
