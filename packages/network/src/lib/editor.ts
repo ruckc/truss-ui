@@ -617,6 +617,9 @@ export class Editor {
 			case 'Delete':
 			case 'Backspace':
 				return this.remove('keyboard');
+			case 'a':
+			case 'A':
+				return mod && !e.altKey && this.selectAll();
 			case 'l':
 			case 'L':
 				return !mod && !e.altKey && this.startKeyLink();
@@ -667,6 +670,16 @@ export class Editor {
 		const j = seq.indexOf(this.focus) + (back ? -1 : 1);
 		if (j < 0 || j >= seq.length) return false;
 		this.setFocus(seq[j]);
+		return true;
+	}
+
+	/** Ctrl/⌘+A: every visible entity and every drawn link between visible entities (the caller stops the page's text selection). */
+	selectAll() {
+		const sc = this.h.scene;
+		const hidden = this.p.hidden;
+		const ents = sc.order.filter((e) => !hidden(e.id)).map((e) => e.id);
+		const links = sc.linkOrder.filter((l) => sc.drawable(l.id) && !hidden(l.id) && !hidden(endId(l.from)) && !hidden(endId(l.to))).map((l) => l.id);
+		this.h.select([...ents, ...links]);
 		return true;
 	}
 

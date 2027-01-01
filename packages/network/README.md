@@ -50,6 +50,7 @@ npm install ./ruckc-truss-network-<version>.tgz @ruckc/truss-ui
 - The arrow keys move between entities. Shift extends the selection and Space toggles it.
 - Tab goes from the focused entity through its links, and Shift+Tab goes back. Past either end, focus leaves the chart as usual.
 - Enter activates, F2 edits the label, and Delete removes the selection.
+- Ctrl+A (⌘A on a Mac) selects every visible entity and link, instead of the page's text.
 - L starts a link: the arrows pick the other end and Enter adds it.
 - Ctrl and the arrows nudge, plus and minus zoom, 0 fits, and Escape cancels.
 - A visually hidden list mirrors the chart for screen readers. Changes made by other users are announced politely.

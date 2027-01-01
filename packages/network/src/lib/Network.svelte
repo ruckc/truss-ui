@@ -10,7 +10,7 @@
 		editLabel: 'Label',
 		timeAxis: 'Time axis',
 		minimap: 'Minimap',
-		instructions: 'Arrow keys move between items, Shift extends the selection, Space selects, Enter opens, Tab goes through the links of the focused item, F2 edits the label, Delete removes, L starts a link, Ctrl and arrows nudge, plus and minus zoom, 0 fits, Escape cancels.',
+		instructions: 'Arrow keys move between items, Shift extends the selection, Space selects, Ctrl+A selects all, Enter opens, Tab goes through the links of the focused item, F2 edits the label, Delete removes, L starts a link, Ctrl and arrows nudge, plus and minus zoom, 0 fits, Escape cancels.',
 		selected: 'selected',
 		unnamed: 'Unnamed item',
 		remoteChanges: '{added} added, {changed} changed, {removed} removed',
