@@ -1,4 +1,4 @@
-import { ATTR_FONT, LINE_H, type EntityGeom, type LinkGeom, type TextBlock } from './geometry.js';
+import { ATTR_FONT, LINE_H, labelPlace, type EntityGeom, type LinkGeom, type TextBlock } from './geometry.js';
 import type { GlyphCache } from './icons.js';
 import type { Scene } from './scene.js';
 import { alpha, intentColor, type ColorCache, type Palette } from './theme.js';
@@ -74,7 +74,8 @@ export type DrawState = {
 /** The chart rectangle a view shows. */
 export const viewRect = (v: Viewport, width: number, height: number): Rect => ({ x: v.x, y: v.y, width: width / v.zoom, height: height / v.zoom });
 
-const DASH: Record<LineStyle, (w: number) => number[]> = { solid: () => [], dashed: (w) => [6 + 2 * w, 4 + w], dotted: (w) => [0.1, 2.5 + w * 1.5] };
+/** Dash patterns per line style, by stroke width (the SVG export uses the same). */
+export const DASH: Record<LineStyle, (w: number) => number[]> = { solid: () => [], dashed: (w) => [6 + 2 * w, 4 + w], dotted: (w) => [0.1, 2.5 + w * 1.5] };
 
 /** Contrasting text (near black or white) on a resolved colour. */
 export function onColor(color: string): string {
@@ -133,11 +134,13 @@ function drawGrid(ctx: CanvasRenderingContext2D, s: DrawState) {
 	ctx.fill();
 }
 
-const accent = (s: DrawState, item: { color?: string; intent?: NetworkEntity['intent'] }) => s.colors.get(item.color) ?? intentColor(s.palette, item.intent);
+/** An item's own colour (checked and resolved), else its intent's; undefined leaves the caller's default. */
+export const accent = (s: Pick<DrawState, 'colors' | 'palette'>, item: { color?: string; intent?: NetworkEntity['intent'] }) => s.colors.get(item.color) ?? intentColor(s.palette, item.intent);
 
 /* ───────────── links ───────────── */
 
-function linkStroke(s: DrawState, l: NetworkLink) {
+/** A link's stroke: colour, width and style. */
+export function linkStroke(s: Pick<DrawState, 'colors' | 'palette'>, l: NetworkLink) {
 	return { color: accent(s, l) ?? s.palette.outline, width: Math.max(0.5, l.width ?? 1.5), style: (l.style ?? 'solid') as LineStyle };
 }
 
@@ -212,13 +215,14 @@ function drawLinks(ctx: CanvasRenderingContext2D, scene: Scene, links: NetworkLi
 			if (!l.label || s.editing === l.id) continue;
 			const g = scene.lg.get(l.id)!;
 			ctx.globalAlpha = s.dimmed.has(l.id) ? 0.25 : 1;
-			const w = ctx.measureText(l.label).width + 8;
+			// centred over a gap in the line, or beside a line too short to leave one (labelPlace)
+			const b = labelPlace(g, ctx.measureText(l.label).width);
 			ctx.fillStyle = s.palette.surface;
 			ctx.beginPath();
-			ctx.roundRect(g.mid.x - w / 2, g.mid.y - 8, w, 16, 4);
+			ctx.roundRect(b.x, b.y, b.width, b.height, 4);
 			ctx.fill();
 			ctx.fillStyle = s.palette.onSurfaceVariant;
-			ctx.fillText(l.label, g.mid.x, g.mid.y + 0.5);
+			ctx.fillText(l.label, b.x + b.width / 2, b.y + b.height / 2 + 0.5);
 		}
 	}
 	ctx.globalAlpha = 1;
@@ -542,14 +546,14 @@ function drawThemeLine(ctx: CanvasRenderingContext2D, e: NetworkEntity & { kind:
 
 /* ───────────── overlays ───────────── */
 
-/** The box a link's label is painted in (where its line leaves a gap), or null when no label is painted. */
-function labelBox(ctx: CanvasRenderingContext2D, scene: Scene, s: DrawState, id: Id): Rect | null {
+/** The gap a link's label leaves in its line, or null when no label is painted or it sits beside the line (labelPlace). */
+function labelGap(ctx: CanvasRenderingContext2D, scene: Scene, s: DrawState, id: Id): Rect | null {
 	const l = scene.links.get(id);
 	const g = scene.lg.get(id);
 	if (!l?.label || !g || s.view.zoom < LOD_LINK_LABEL || s.editing === id) return null;
 	ctx.font = `${ATTR_FONT}px ${s.palette.font}`;
-	const w = ctx.measureText(l.label).width + 8;
-	return { x: g.mid.x - w / 2, y: g.mid.y - 8, width: w, height: 16 };
+	const b = labelPlace(g, ctx.measureText(l.label).width);
+	return b.gap ? b : null;
 }
 
 function outline(ctx: CanvasRenderingContext2D, scene: Scene, id: Id, color: string, width: number, pad: number, vr: Rect, s: DrawState): Point | null {
@@ -571,7 +575,7 @@ function outline(ctx: CanvasRenderingContext2D, scene: Scene, id: Id, color: str
 	ctx.strokeStyle = color;
 	ctx.lineWidth = width * 2;
 	// the outline leaves the same gap at the label as the line itself: it is clipped out of the label's box
-	const gap = labelBox(ctx, scene, s, id);
+	const gap = labelGap(ctx, scene, s, id);
 	if (gap) {
 		ctx.save();
 		ctx.beginPath();

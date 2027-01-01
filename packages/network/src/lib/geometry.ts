@@ -13,7 +13,7 @@ const UNDER_W = 140;
 /** Distance between two lanes of a fan of parallel links. */
 export const LANE_GAP = 22;
 /** Where a line end stops short of an entity's outline. */
-const CLEAR = 3;
+export const CLEAR = 3;
 
 export const positive = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : d);
 export const finite = (v: unknown, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
@@ -366,4 +366,53 @@ export function fanOffsets(links: readonly NetworkLink[]): Map<string, number> {
 		});
 	}
 	return out;
+}
+
+/* ───────────── link labels ───────────── */
+
+/** The least visible line left on each side of a link's label gap, in chart units. */
+export const MIN_STUB = 12;
+/** A link label's box: its padding around the text width, and its height. */
+export const LABEL_PAD = 8;
+export const LABEL_H = 16;
+
+/** Length of the drawn part of a link: its path, from where it leaves one outline to where it enters the other (curves sampled). */
+export function pathLength(pts: readonly Point[]): number {
+	let len = 0;
+	for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+	return len;
+}
+
+/** Where a link's label goes: its box, and whether the line leaves a gap under it (`gap`) or the label sits beside the line. */
+export type LabelPlace = Rect & { gap: boolean };
+
+/**
+ * Where a link's label of text width `textWidth` is drawn. Centred on the link's midpoint, the line leaving a gap under it, when the drawn
+ * line is long enough to keep at least MIN_STUB visible on both sides. On a shorter link the gap would swallow the line, so the label moves
+ * beside it instead, perpendicular to the line at its midpoint, clear of it: above a horizontal link, to the right of a vertical one (always
+ * the same side), and the whole line stays visible. One place for the canvas, the selection outline, the inline editor and the exports.
+ */
+export function labelPlace(g: LinkGeom, textWidth: number): LabelPlace {
+	const width = textWidth + LABEL_PAD;
+	const height = LABEL_H;
+	if (pathLength(g.path) >= width + 2 * MIN_STUB) return { x: g.mid.x - width / 2, y: g.mid.y - height / 2, width, height, gap: true };
+	// the direction of the line at its midpoint: the path segment nearest to it
+	let best = { d: Infinity, i: 1 };
+	for (let i = 1; i < g.path.length; i++) {
+		const d = segDist(g.mid, g.path[i - 1], g.path[i]);
+		if (d < best.d) best = { d, i };
+	}
+	const p = g.path[best.i - 1];
+	const q = g.path[best.i];
+	let tx = q.x - p.x;
+	let ty = q.y - p.y;
+	const len = Math.hypot(tx, ty);
+	[tx, ty] = len > 1e-9 ? [tx / len, ty / len] : [1, 0];
+	// the same side whatever the link's direction: tangent left to right (downwards when vertical), the normal to its left
+	if (tx < -1e-9 || (Math.abs(tx) <= 1e-9 && ty < 0)) [tx, ty] = [-tx, -ty];
+	const [nx, ny] = [ty, -tx];
+	const reach = (Math.abs(nx) * width) / 2 + (Math.abs(ny) * height) / 2 + 4;
+	const cx = g.mid.x + nx * reach;
+	const cy = g.mid.y + ny * reach;
+	return { x: cx - width / 2, y: cy - height / 2, width, height, gap: false };
 }

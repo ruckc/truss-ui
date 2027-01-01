@@ -29,7 +29,7 @@
 	import { draw, Layer, Pictures } from './render.js';
 	import { readPalette, ColorCache, type Palette } from './theme.js';
 	import { GlyphCache } from './icons.js';
-	import { endId, LINE_H } from './geometry.js';
+	import { ATTR_FONT, endId, labelPlace, LINE_H } from './geometry.js';
 	import { linksByEnd, revealView, zoomAround } from './nav.js';
 	import { LayoutRunner, abortError, layoutBase, layoutMoves, layoutRequest, type Moved } from './layout-client.js';
 	import type { ChangeOrigin, ContextMenuEvent, Emphasis, ExportOptions, GridOptions, HitTarget, Id, LayoutKind, LayoutOptions, Mode, NetworkChange, NetworkEntity, NetworkItem, NetworkLink, NetworkProps, Peer, Point, TimeAxis, Viewport } from './types.js';
@@ -603,7 +603,10 @@
 			const s = toScreen(r);
 			return { ...s, width: Math.max(80, r.width * k), size: Math.max(11, (g.label?.size ?? 12) * k), multiline: scene.entities.get(ed.id)!.kind === 'text' };
 		}
-		const m = toScreen(lg!.mid);
+		// over the label where it is drawn (beside a short link's line: labelPlace)
+		const label = scene.links.get(ed.id)?.label;
+		const b = label ? labelPlace(lg!, measure(label, ATTR_FONT)) : null;
+		const m = toScreen(b ? { x: b.x + b.width / 2, y: b.y + b.height / 2 } : lg!.mid);
 		return { x: m.x - 80, y: m.y - 12, width: 160, size: 12, multiline: false };
 	}
 	/** The inline editor's position and size, as CSS properties (set through the CSSOM). */
