@@ -126,6 +126,7 @@
 	let b = $state('');
 	let bad = $state(false);
 	let startInput: HTMLInputElement;
+	let endInput: HTMLInputElement;
 
 	// staged edits inside the popover; committed with Apply
 	let ds = $state<string>(), de = $state<string>(), ts = $state<string>(), te = $state<string>();
@@ -136,6 +137,8 @@
 		return time ? `${date} ${formatTime(time, hour12)}` : v.slice(0, 10);
 	};
 	$effect(() => { a = fmt(value.start); b = fmt(value.end); bad = false; });
+	// #452: a form cannot be submitted while the typed text was not understood (the browser shows the message); the last valid range is kept
+	$effect(() => { for (const el of [startInput, endInput]) el.setCustomValidity(bad ? L.invalid : ''); });
 
 	/** "2026-03-01 14:30", "2026-03-01T14:30", "2026-03-01 2:30 pm", or a bare date. */
 	function parseDT(text: string, fallbackTime: string): string | null {
@@ -198,10 +201,10 @@
 	{#if label}<span class="tr-label" id="{id}-label">{label}</span>{/if}
 	<div class="tr-anchor">
 		<div class="tr-control" data-trail="true" data-invalid={invalid} data-disabled={disabled} role="group" aria-labelledby={label ? `${id}-label` : undefined}>
-			<input class="tr-bare" bind:this={startInput} bind:value={a} placeholder={hour12 ? L.startPlaceholder12 : L.startPlaceholder24} aria-label={L.startDateTime} {disabled} autocomplete="off" aria-invalid={invalid || undefined}
+			<input class="tr-bare" bind:this={startInput} bind:value={a} placeholder={hour12 ? L.startPlaceholder12 : L.startPlaceholder24} aria-label={L.startDateTime} {disabled} autocomplete="off" aria-invalid={invalid || undefined} aria-describedby={msg ? `${id}-msg` : undefined}
 				onblur={commitText} onkeydown={(e) => e.key === 'Enter' && commitText()} />
 			<Icon name="chevron-right" />
-			<input class="tr-bare" bind:value={b} placeholder={hour12 ? L.endPlaceholder12 : L.endPlaceholder24} aria-label={L.endDateTime} {disabled} autocomplete="off" aria-invalid={invalid || undefined}
+			<input class="tr-bare" bind:this={endInput} bind:value={b} placeholder={hour12 ? L.endPlaceholder12 : L.endPlaceholder24} aria-label={L.endDateTime} {disabled} autocomplete="off" aria-invalid={invalid || undefined} aria-describedby={msg ? `${id}-msg` : undefined}
 				onblur={commitText} onkeydown={(e) => e.key === 'Enter' && commitText()} />
 			<Button variant="minimal" intent="neutral" size="sm" icon="calendar" aria-label={L.chooseRange} aria-haspopup="dialog" aria-expanded={open} {disabled} onclick={toggle} />
 		</div>
@@ -231,7 +234,7 @@
 			</div>
 		</Popover>
 	</div>
-	{#if msg}<div class="tr-hint" data-error="true">{msg}</div>{/if}
+	{#if msg}<div class="tr-hint" id="{id}-msg" data-error="true" role={bad ? 'alert' : undefined}>{msg}</div>{/if}
 </div>
 
 <style>

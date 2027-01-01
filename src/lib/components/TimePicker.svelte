@@ -87,6 +87,16 @@
 	let input: HTMLInputElement;
 
 	$effect(() => { text = value ? formatTime(value, hour12) : ''; bad = false; });
+	// a form cannot be submitted while the typed text was not understood: the browser shows the message (#452)
+	$effect(() => input.setCustomValidity(bad ? L.invalid : ''));
+
+	// #452: clicking into the field selects the time, so typing replaces it (a DateTimePicker fills 00:00 once a date is chosen)
+	// instead of appending to it. A click in a field that already has focus places the caret as usual.
+	let fresh = false;
+	function selectOnClick() {
+		if (fresh && input.selectionStart === input.selectionEnd) input.select();
+		fresh = false;
+	}
 
 	function commit() {
 		const t = text.trim();
@@ -110,6 +120,7 @@
 				class="tr-bare" {id} bind:this={input} bind:value={text} {disabled} autocomplete="off"
 				placeholder={placeholder ?? (hour12 ? L.placeholder12 : L.placeholder24)} role="combobox" aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? `${id}-pop` : undefined}
 				aria-label={label ? undefined : ariaLabel} aria-invalid={invalid || undefined} aria-describedby={msg ? `${id}-msg` : undefined} onblur={commit}
+				onpointerdown={() => (fresh = document.activeElement !== input)} onclick={selectOnClick}
 				onkeydown={(e) => { if (e.key === 'Enter') commit(); else if (e.key === 'ArrowDown' && e.altKey) open = true; }}
 			/>
 			<Button variant="minimal" intent="neutral" size="sm" icon="clock" aria-label={L.chooseTime} {disabled} onclick={() => (open = !open)} />
@@ -125,7 +136,7 @@
 		</Popover>
 	</div>
 	{#if name}<input type="hidden" {name} value={value ?? ''} {disabled} />{/if}
-	{#if msg}<div class="tr-hint" id="{id}-msg" data-error="true">{msg}</div>{/if}
+	{#if msg}<div class="tr-hint" id="{id}-msg" data-error="true" role={bad ? 'alert' : undefined}>{msg}</div>{/if}
 </div>
 
 <style>
