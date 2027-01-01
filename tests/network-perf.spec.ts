@@ -117,6 +117,31 @@ test('5,000 entities and 10,000 links pan and zoom within the frame budget at ev
 });
 
 /**
+ * #447 P2 time axis: 5,000 events placed by time on a proportional axis (some spans), 7 bounded theme lines and 2,000 links (a tenth of them
+ * theme-line ends with a time), with the ruler drawn every frame: pan and zoom stay within the same budget. The ruler's work is bounded by
+ * the ticks in view, whatever the zoom.
+ */
+test('a timed chart (5,000 events, 2,000 links, the ruler) pans and zooms within the frame budget', async ({ h }) => {
+	test.setTimeout(180_000);
+	await h.stage.evaluate((el) => { (el as HTMLElement).style.height = '800px'; });
+	await h.mount('NetworkPerf', { timed: true, n: 5000, m: 2000 }, { width: 1100 });
+	await expect(h.stage.locator('canvas')).toHaveCount(1);
+	const report: Record<string, ReturnType<typeof stats>> = {};
+	report.detail = stats(await frames(h, (i) => ({ dx: i % 20 < 10 ? 40 : -40 }), 60));
+	await h.page.evaluate(() => (window as any).__h.call('zoomTo', 0.55));
+	report.middle = stats(await frames(h, (i) => ({ dx: i % 20 < 10 ? 60 : -60 }), 60));
+	await h.page.evaluate(() => (window as any).__h.call('fit', undefined, { animate: false }));
+	report.overview = stats(await frames(h, (i) => ({ dx: i % 20 < 10 ? 80 : -80 }), 60));
+	report.zoom = stats(await frames(h, (i) => ({ zoom: true, dy: i < 30 ? -60 : 60 }), 60));
+	console.log(`timed network frame times (ms): ${JSON.stringify(report)}`);
+	const timed = process.env.COVERAGE !== '1';
+	for (const [k, v] of Object.entries(report)) {
+		expect(v.n, `${k}: frames measured`).toBeGreaterThanOrEqual(50);
+		if (timed) expect(v.p95, `${k}: 95th percentile frame time`).toBeLessThan(BUDGET_P95);
+	}
+});
+
+/**
  * #447 P2: a force layout of the whole 5,000-entity, 10,000-link chart runs in the worker: the main thread keeps drawing within the frame
  * budget while it runs (panned a step every frame), the layout finishes in reasonable time, and a small selection is quick.
  */

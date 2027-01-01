@@ -469,3 +469,123 @@ test.describe('the ruler in the chart', () => {
 		}
 	});
 });
+
+test.describe('time editing', () => {
+	test('timeEditable: a sideways drag sets start (and end, by the same amount) with the y move in one change; Escape restores; readonly wins; without it, vertical only', async ({ h }) => {
+		await mountTimed(h, { timeEditable: true, readonly: false });
+		// e1 (no end) a day later and 20 lower
+		await drag(h, { x: 90, y: 30 }, { x: 190, y: 50 });
+		expect((await last(h)).ops).toEqual([{ op: 'move', id: 'e1', y: 20 }, { op: 'set', id: 'e1', type: 'entity', patch: { start: T0 + DAY } }]);
+		expect((await changes(h)).every((c) => c.action === 'move')).toBe(true);
+		// e2 keeps its span; a level drag keeps its y
+		await drag(h, { x: 200, y: 150 }, { x: 250, y: 150 });
+		expect((await last(h)).ops).toEqual([{ op: 'move', id: 'e2', y: 120 }, { op: 'set', id: 'e2', type: 'entity', patch: { start: T0 + 1.5 * DAY, end: T0 + 3.5 * DAY } }]);
+		expect((await doc(h)).entities.find((e) => e.id === 'e2')).toMatchObject({ start: T0 + 1.5 * DAY, end: T0 + 3.5 * DAY, x: 500 });
+		// a cancelled drag sends the times it began with
+		await hold(h, { x: 200, y: 150 }, { x: 400, y: 150 });
+		await h.page.keyboard.press('Escape');
+		await h.page.mouse.up();
+		const c = await last(h);
+		expect(c.phase).toBe('cancel');
+		expect(c.ops).toEqual([{ op: 'move', id: 'e2', y: 120 }, { op: 'set', id: 'e2', type: 'entity', patch: { start: T0 + 1.5 * DAY, end: T0 + 3.5 * DAY } }]);
+		// without timeEditable: y only, whatever the sideways move
+		await h.set('timeEditable', false);
+		await h.settle(30);
+		await drag(h, { x: 200, y: 150 }, { x: 300, y: 170 });
+		const [only, ...rest] = (await last(h)).ops;
+		expect(rest).toEqual([]);
+		expect(Object.keys(only).sort()).toEqual(['id', 'op', 'y']);
+		expect(only.y).toBe(140);
+		// read-only wins over timeEditable: nothing
+		await h.set('timeEditable', true);
+		await h.set('readonly', true);
+		await h.settle(30);
+		const n = (await changes(h)).length;
+		await drag(h, { x: 200, y: 150 }, { x: 300, y: 170 });
+		expect(await changes(h)).toHaveLength(n);
+	});
+
+	test('timeEditable: a multiple selection drags its events together; snapping goes to the ruler ticks; Ctrl+arrows nudge by one tick (ordered: to the neighbouring time)', async ({ h }) => {
+		await mountTimed(h, { timeEditable: true, grid: { snap: true, size: 20 }, selection: ['e1', 'e2'] });
+		// the ruler ticks every 12 hours at this zoom: 130 units (31.2 hours) snaps to 36 hours
+		await drag(h, { x: 90, y: 30 }, { x: 220, y: 30 });
+		const ops = (await last(h)).ops;
+		expect(ops).toEqual([
+			{ op: 'move', id: 'e1', y: 0 },
+			{ op: 'set', id: 'e1', type: 'entity', patch: { start: T0 + 36 * HOUR } },
+			{ op: 'move', id: 'e2', y: 120 },
+			{ op: 'set', id: 'e2', type: 'entity', patch: { start: T0 + DAY + 36 * HOUR, end: T0 + 3 * DAY + 36 * HOUR } }
+		]);
+		await h.set('selection', ['e1']);
+		await call(h, 'focusItem', 'e1');
+		await h.page.keyboard.press('Control+ArrowRight');
+		expect((await last(h)).ops).toEqual([{ op: 'set', id: 'e1', type: 'entity', patch: { start: T0 + 48 * HOUR } }]);
+		await h.page.keyboard.press('Control+ArrowLeft');
+		expect((await last(h)).ops).toEqual([{ op: 'set', id: 'e1', type: 'entity', patch: { start: T0 + 36 * HOUR } }]);
+		// up and down still move it (a unit; with Shift a grid cell)
+		await h.page.keyboard.press('Control+ArrowDown');
+		expect((await last(h)).ops).toEqual([{ op: 'move', id: 'e1', y: 1 }]);
+		// ordered: one step is the next distinct time
+		await h.set('timeAxis', { mode: 'ordered', ruler: false });
+		await h.set('selection', ['e2']);
+		await call(h, 'focusItem', 'e2');
+		await h.page.keyboard.press('Control+ArrowLeft');
+		expect((await last(h)).ops).toEqual([{ op: 'set', id: 'e2', type: 'entity', patch: { start: T0 + 36 * HOUR, end: T0 + 2 * DAY + 36 * HOUR } }]);
+	});
+
+	test('timeEditable: a theme-line end of a selected link drags along the line and sets its t (snapped with the grid); a double click on a line reports its time', async ({ h }) => {
+		await mountTimed(h, { timeEditable: true, grid: { snap: false, size: 20 } });
+		await h.set('selection', ['k']);
+		await h.settle(30);
+		// the end handle sits at the link end on the line (x 100, a day in)
+		await drag(h, { x: 100, y: 300 }, { x: 437, y: 340 });
+		const c = await last(h);
+		expect(c.action).toBe('reconnect');
+		expect(c.ops).toEqual([{ op: 'set', id: 'k', type: 'link', patch: { from: { id: 'L', t: T0 + 4.37 * DAY } } }]);
+		// before the start of the line: held at its start
+		await drag(h, { x: 437, y: 300 }, { x: -40, y: 300 });
+		expect((await last(h)).ops[0].patch.from).toEqual({ id: 'L', t: T0 });
+		// with the grid snapping, to the nearest tick (12 hours)
+		await h.set('grid', { snap: true, size: 20 });
+		await h.settle(30);
+		await drag(h, { x: 0, y: 300 }, { x: 240, y: 300 });
+		expect((await last(h)).ops[0].patch.from).toEqual({ id: 'L', t: T0 + 2.5 * DAY });
+		// a cancel puts the end back
+		await hold(h, { x: 250, y: 300 }, { x: 600, y: 300 });
+		await h.page.keyboard.press('Escape');
+		await h.page.mouse.up();
+		expect((await last(h)).ops[0].patch.from).toEqual({ id: 'L', t: T0 + 2.5 * DAY });
+		// the activate of a theme line says when
+		await h.set('selection', []);
+		const at = await client(h, { x: 700, y: 300 });
+		await h.page.mouse.dblclick(at.x, at.y);
+		const act = (await h.events('activate')).at(-1)!.args[0] as any;
+		expect(act).toMatchObject({ type: 'themeline', id: 'L', at: { x: 700, t: T0 + 7 * DAY } });
+	});
+});
+
+test.describe('layouts on a time axis', () => {
+	test('every layout keeps events at their times (their moves carry no x) and theme lines along; untimed items still move freely', async ({ h }) => {
+		const chart = timeline();
+		chart.entities.push({ id: 'b', kind: 'box', x: 40, y: 40, width: 80, height: 40, label: 'Untimed' } as any, { id: 'M', kind: 'themeline', x: 0, y: 320, label: 'Other' } as any);
+		chart.links.push({ id: 'kb', from: 'b', to: 'e1' } as any, { id: 'km', from: { id: 'M', t: T0 + 2 * DAY } as any, to: 'e1' });
+		await mountTimed(h, chart);
+		const kinds = ['force', 'circular', 'hierarchical', 'grouped', 'minimize-crossings', 'themeline-order'];
+		for (const kind of kinds) {
+			const r = (await call(h, 'layout', kind, { animate: false, roots: ['b'] })) as { result: string };
+			expect(r.result, kind).toBe('ok');
+		}
+		const byKind = (await changes(h)).filter((c) => c.origin === 'layout');
+		expect(byKind.length).toBeGreaterThan(0);
+		const ops = byKind.flatMap((c) => c.ops);
+		for (const op of ops) {
+			expect(op.op, JSON.stringify(op)).toBe('move');
+			if (op.id !== 'b') expect(op.x, JSON.stringify(op)).toBeUndefined();
+		}
+		// somebody moved, and the events are still where their times put them
+		expect(ops.some((op) => op.id === 'b' && op.x !== undefined)).toBe(true);
+		const d = await doc(h);
+		expect(d.entities.find((e) => e.id === 'e1')).toMatchObject({ start: T0, x: 500 });
+		expect(d.entities.find((e) => e.id === 'e2')).toMatchObject({ start: T0 + DAY, end: T0 + 3 * DAY, x: 500 });
+	});
+});
