@@ -1013,7 +1013,7 @@ export const builders: Record<string, Builder> = {
 	ToolDrawer: { component: ToolDrawerHarness, props: (c) => bind(clean({ position: c.position, details: opt(c.details) }), 'open', true), settle: 30 },
 	LayerSheet: { component: LayerSheetHarness, props: (c) => clean({ host: c.host, kind: c.kind }), settle: 30 },
 	// #450: link items follow real SvelteKit navigations on the harness route
-	SidebarRoute: { component: SidebarRouteHarness, props: (c) => bind({}, 'active', opt(c.active)) },
+	SidebarRoute: { component: SidebarRouteHarness, props: (c) => bind(clean({ followRoute: c.followRoute, variant: c.variant }), 'active', opt(c.active)) },
 	PeekFollowups: { component: PeekFollowupsHarness, props: (c) => clean({ host: c.host, content: c.content }), settle: 30 },
 	DrawerList: { component: DrawerListHarness, props: (c) => bind(clean({ height: c.height, parentHeight: c.parentHeight, items: c.items, ...c.rest }), 'open', true), settle: 30 },
 	ToolCall: {

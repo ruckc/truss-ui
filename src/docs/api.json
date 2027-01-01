@@ -13375,7 +13375,17 @@
 				"bindable": true,
 				"snippet": false,
 				"callback": false,
-				"doc": "The id of the current item (`aria-current=\"page\"`). A button item (no `href`) becomes active when clicked. Link items (`href`, children's too) follow the URL the browser actually reaches, never the click: a navigation the app cancels (SvelteKit's `beforeNavigate`, an unsaved-changes guard) leaves the current item as it is, and back/forward or a programmatic `goto` moves it. The best match wins: the link with the same path (a trailing slash aside), else the longest parent path (`/docs` for `/docs/button`, never `/`); a link with a `?query` or `#hash` needs that query or hash too. A URL no link matches leaves `active` as it is. Works with any router and without one: it follows the Navigation API (`currententrychange`), else `popstate`, `hashchange` and the URL after a link click. Set it yourself for the server render."
+				"doc": "The id of the current item (`aria-current=\"page\"`). A button item (no `href`) becomes active when clicked. Link items (`href`, children's too) never become active on the click: with `followRoute` they follow the URL the browser actually reaches, so a navigation the app cancels (SvelteKit's `beforeNavigate`, an unsaved-changes guard) leaves the current item as it is, and back/forward or a programmatic `goto` moves it. Clicking a link to the URL already shown makes that link current (the one clicked, of twin links). The best match wins: the same path (a trailing slash and the case of percent-escapes aside), else the longest parent path (`/docs` for `/docs/button`; never `/`, nor the home link every other link is under, as in an app served under `/app/`); a link's `?query` parameters must all be in the URL, in any order, and a `#hash` must match. Hrefs resolve against the document's base URL. On a navigation the URL wins over a value you set; a URL no link matches leaves `active` as it is. Set it yourself for the server render. Works with any router and without one: it follows the Navigation API (`currententrychange`). Without it (older browsers) it sees back/forward (`popstate`), `hashchange` and the URL a link click in the sidebar leads to, but not a programmatic navigation (`goto`, a redirect): set `active` yourself there, or use `followRoute={false}`."
+			},
+			{
+				"name": "followRoute",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Link items follow the URL (see `active`). `false`: `active` is yours alone, never written from the URL (as before #450), except that a link click still does not set it: set it from your router (`page.url`, `afterNavigate`)."
 			},
 			{
 				"name": "collapsed",
