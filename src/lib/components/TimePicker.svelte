@@ -102,7 +102,8 @@
 	// instead of appending to it. A click in a field that already has focus places the caret as usual.
 	let fresh = false;
 	function selectOnClick() {
-		if (fresh && input.selectionStart === input.selectionEnd) input.select();
+		// setSelectionRange, not select(): iOS Safari ignores select() in a click handler
+		if (fresh && input.selectionStart === input.selectionEnd) input.setSelectionRange(0, input.value.length);
 		fresh = false;
 	}
 

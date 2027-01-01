@@ -216,6 +216,24 @@ test.describe('DateTimePicker typing a time (#452)', () => {
 			await expect(empty).toHaveValue('');
 		});
 	});
+
+	test('a click selects with setSelectionRange (iOS Safari ignores select() on a click)', async ({ h }) => {
+		await h.mount('TimePicker', { value: '14:30' });
+		const time = h.stage.getByLabel('Time', { exact: true });
+		await h.page.evaluate(() => {
+			const w = window as any;
+			w.__select452 = HTMLInputElement.prototype.select;
+			w.__selectCalls = 0;
+			HTMLInputElement.prototype.select = function () { w.__selectCalls++; }; // a select() that does nothing, as on iOS
+		});
+		try {
+			await time.click();
+			expect(await time.evaluate((i: HTMLInputElement) => [i.selectionStart, i.selectionEnd])).toEqual([0, 5]);
+			expect(await h.page.evaluate(() => (window as any).__selectCalls)).toBe(0);
+		} finally {
+			await h.page.evaluate(() => { HTMLInputElement.prototype.select = (window as any).__select452; });
+		}
+	});
 });
 
 test.describe('DateTimeRangePicker typed text (#452)', () => {
