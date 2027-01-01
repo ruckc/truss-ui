@@ -86,6 +86,7 @@
 	import { addDays, joinDateTime, pad, parseDateInput, splitDateTime, toISO } from '../date.js';
 	import { formatTime, parseTime } from '../time.js';
 	import type { DateRange } from '../types.js';
+	import { announce } from '../dnd.js';
 
 	let {
 		value = $bindable({}),
@@ -156,7 +157,8 @@
 		const e = b.trim() ? parseDT(b, '23:59') : undefined;
 		const invalid = (a.trim() && !s) || (b.trim() && !e) || (s && e && e <= s) || [s, e].some((x) => x && outOfBounds(x));
 		bad = !!invalid;
-		if (!invalid) value = { start: s ?? undefined, end: e ?? undefined };
+		if (invalid) announce(L.invalid); // each failed commit is announced (#452)
+		else value = { start: s ?? undefined, end: e ?? undefined };
 	}
 
 	function openPopover() {
@@ -234,7 +236,7 @@
 			</div>
 		</Popover>
 	</div>
-	{#if msg}<div class="tr-hint" id="{id}-msg" data-error="true" role={bad ? 'alert' : undefined}>{msg}</div>{/if}
+	{#if msg}<div class="tr-hint" id="{id}-msg" data-error="true">{msg}</div>{/if}
 </div>
 
 <style>

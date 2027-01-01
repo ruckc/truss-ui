@@ -38,6 +38,7 @@
 	import { pad } from '../date.js';
 	import { formatTime, parseTime } from '../time.js';
 	import { ariaInvalid, issueText, type FieldIssue } from '../field.js';
+	import { announce } from '../dnd.js';
 
 	let {
 		value: valueProp = $bindable(),
@@ -103,6 +104,8 @@
 		if (!t) { setValue(undefined); bad = false; return; }
 		const v = parseTime(t);
 		bad = !v;
+		// each failed commit (blur or Enter, never a keystroke) is announced, a repeat or a different bad entry too (#452)
+		if (!v) announce(L.invalid);
 		if (v) { setValue(v); text = formatTime(v, hour12); }
 	}
 
@@ -136,7 +139,7 @@
 		</Popover>
 	</div>
 	{#if name}<input type="hidden" {name} value={value ?? ''} {disabled} />{/if}
-	{#if msg}<div class="tr-hint" id="{id}-msg" data-error="true" role={bad ? 'alert' : undefined}>{msg}</div>{/if}
+	{#if msg}<div class="tr-hint" id="{id}-msg" data-error="true">{msg}</div>{/if}
 </div>
 
 <style>

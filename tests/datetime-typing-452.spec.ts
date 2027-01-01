@@ -3,8 +3,9 @@ import type { Harness } from './fixtures';
 
 // #452: in DateTimePicker, choosing a date fills the time with 00:00; clicking into the time and typing 10:30 appended to it
 // ("00:0010:30"). Clicking into a TimePicker now selects the time, so typing replaces it. Text that cannot be parsed marks the
-// field invalid (aria-invalid, a message announced as an alert, the browser's validity so a form cannot submit it) and keeps the
-// last valid value. DateTimeRangePicker's typed text reports the same way.
+// field invalid (aria-invalid, the message, the browser's validity so a form cannot submit it), announces the failure through the
+// page's live region once per failed commit (blur or Enter, never per keystroke), and keeps the last valid value.
+// DateTimeRangePicker's typed text reports the same way.
 
 async function dateThenTime(h: Harness) {
 	await h.mount('DateTimePicker', {});
@@ -17,6 +18,25 @@ async function dateThenTime(h: Harness) {
 	return time;
 }
 const validity = (el: import('@playwright/test').Locator) => el.evaluate((i: HTMLInputElement) => i.validationMessage);
+const INVALID = 'Enter a time like 14:30 or 2:30 pm';
+
+/** Records every announcement made through the page-wide live region (dnd.ts `announce`) from now on. */
+async function listen(h: Harness) {
+	await h.page.evaluate(() => {
+		const w = window as any;
+		w.__said = [];
+		w.__saidObs?.disconnect();
+		w.__saidObs = new MutationObserver((ms) => {
+			for (const m of ms) {
+				const el = (m.target.nodeType === 1 ? m.target : m.target.parentElement) as HTMLElement | null;
+				const live = el?.closest?.('[data-tr-dnd-live]');
+				if (live && m.addedNodes.length) w.__said.push(live.textContent!.trim());
+			}
+		});
+		w.__saidObs.observe(document.body, { childList: true, subtree: true, characterData: true });
+	});
+	return () => h.page.evaluate(() => (window as any).__said as string[]);
+}
 
 test.describe('DateTimePicker typing a time (#452)', () => {
 	test('choose a date, click into the time, type 10:30: the typed time replaces 00:00', async ({ h }) => {
@@ -64,10 +84,10 @@ test.describe('DateTimePicker typing a time (#452)', () => {
 		await h.page.keyboard.type('25:99');
 		await time.press('Tab');
 		await expect(time).toHaveAttribute('aria-invalid', 'true');
-		const alert = h.stage.getByRole('alert');
-		await expect(alert).toHaveText('Enter a time like 14:30 or 2:30 pm');
-		await expect(time).toHaveAttribute('aria-describedby', (await alert.getAttribute('id'))!);
-		expect(await validity(time)).toBe('Enter a time like 14:30 or 2:30 pm'); // a form cannot be submitted with it
+		const msg = h.stage.locator('.tr-hint[data-error="true"]');
+		await expect(msg).toHaveText(INVALID);
+		await expect(time).toHaveAttribute('aria-describedby', (await msg.getAttribute('id'))!);
+		expect(await validity(time)).toBe(INVALID); // a form cannot be submitted with it
 		expect(await h.val('value')).toBe('2026-03-18T00:00'); // the last valid value
 		await expect(time).toHaveValue('25:99'); // the text stays, to be corrected
 
@@ -77,20 +97,43 @@ test.describe('DateTimePicker typing a time (#452)', () => {
 		await time.press('Enter');
 		expect(await h.val('value')).toBe('2026-03-18T09:15');
 		await expect(time).not.toHaveAttribute('aria-invalid');
-		await expect(h.stage.getByRole('alert')).toHaveCount(0);
+		await expect(h.stage.locator('.tr-hint[data-error="true"]')).toHaveCount(0);
 		expect(await validity(time)).toBe('');
 	});
 
-	test('an app error is shown without role=alert; a parse error alone is the alert', async ({ h }) => {
+	test('with an app error shown, a parse failure still sets the validity and is announced', async ({ h }) => {
 		await h.mount('TimePicker', { error: true });
+		const said = await listen(h);
 		const time = h.stage.getByLabel('Time', { exact: true });
 		await expect(h.stage.getByText('Bad')).toBeVisible();
-		await expect(h.stage.getByRole('alert')).toHaveCount(0);
 		await time.fill('nope');
 		await time.press('Enter');
 		await expect(time).toHaveAttribute('aria-invalid', 'true');
-		await expect(h.stage.getByRole('alert')).toHaveText('Bad'); // the app's message wins; the parse failure makes it an alert
-		expect(await validity(time)).toBe('Enter a time like 14:30 or 2:30 pm');
+		await expect(h.stage.locator('.tr-hint[data-error="true"]')).toHaveText('Bad'); // the app's message stays on screen
+		expect(await validity(time)).toBe(INVALID);
+		await expect.poll(said).toEqual([INVALID]);
+	});
+
+	test('each failed commit is announced once, a different bad entry too; keystrokes and good commits are not', async ({ h }) => {
+		await h.mount('TimePicker', {});
+		const said = await listen(h);
+		const time = h.stage.getByLabel('Time', { exact: true });
+		await time.click();
+		await h.page.keyboard.type('nope');
+		expect(await said()).toEqual([]); // typing alone says nothing
+		await time.press('Enter');
+		await expect.poll(said).toEqual([INVALID]);
+		await time.click();
+		await time.fill('25:99'); // a second, different bad entry, committed by leaving the field
+		await time.press('Tab');
+		await expect.poll(said).toEqual([INVALID, INVALID]);
+		await time.fill('25:99');
+		await time.press('Enter'); // the same bad text committed again is announced again
+		await expect.poll(said).toEqual([INVALID, INVALID, INVALID]);
+		await time.fill('9:15');
+		await time.press('Enter');
+		await h.page.evaluate(() => new Promise((r) => setTimeout(r, 50)));
+		expect(await said()).toHaveLength(3);
 	});
 });
 
@@ -99,22 +142,26 @@ test.describe('DateTimeRangePicker typed text (#452)', () => {
 		await h.mount('DateTimeRangePicker', { value: { start: '2026-03-10T00:00', end: '2026-03-12T23:59' } });
 		const start = h.stage.getByLabel('Start date and time');
 		const end = h.stage.getByLabel('End date and time');
+		const said = await listen(h);
 		await start.fill('2026-03-10 00:0010:30');
 		await start.press('Enter');
-		const alert = h.stage.getByRole('alert');
-		await expect(alert).toBeVisible();
-		const id = (await alert.getAttribute('id'))!;
+		const msg = h.stage.locator('.tr-hint[data-error="true"]');
+		await expect(msg).toBeVisible();
+		const id = (await msg.getAttribute('id'))!;
+		const text = (await msg.innerText()).trim();
 		for (const el of [start, end]) {
 			await expect(el).toHaveAttribute('aria-invalid', 'true');
 			await expect(el).toHaveAttribute('aria-describedby', id);
-			expect(await validity(el)).toBe((await alert.innerText()).trim());
+			expect(await validity(el)).toBe(text);
 		}
+		await expect.poll(said).toEqual([text]);
 		expect(await h.val('value')).toEqual({ start: '2026-03-10T00:00', end: '2026-03-12T23:59' });
 		await start.fill('2026-03-10 10:30');
 		await start.press('Enter');
 		expect(await h.val('value')).toEqual({ start: '2026-03-10T10:30', end: '2026-03-12T23:59' });
-		await expect(h.stage.getByRole('alert')).toHaveCount(0);
+		await expect(msg).toHaveCount(0);
 		expect(await validity(start)).toBe('');
 		await expect(start).not.toHaveAttribute('aria-describedby');
+		expect(await said()).toHaveLength(1);
 	});
 });
