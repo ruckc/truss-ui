@@ -1,3 +1,22 @@
+## [1.94.0](https://github.com/ruckc/truss-ui/compare/v1.93.0...v1.94.0) (2027-01-01)
+
+### Features
+
+* **network:** controlled editing through the op stream ([6787369](https://github.com/ruckc/truss-ui/commit/6787369fd39e1cd6f7e3cc4ddecb64d485f4c243))
+* **network:** docs page with live examples, and an SSR test ([c1206dd](https://github.com/ruckc/truss-ui/commit/c1206ddd6b1eb9ac79925e0644f592ccb2ef5005))
+* **network:** keyboard, screen-reader and presence behaviour ([89dbf1e](https://github.com/ruckc/truss-ui/commit/89dbf1e43bb3a0615b024b1578865fcf79f913ec))
+* **network:** new @ruckc/truss-network package with a canvas 2D renderer ([8df2800](https://github.com/ruckc/truss-ui/commit/8df2800bd2393e9ada87d926e6f9275c1f4e2578)), references [truss-ui#447](https://github.com/truss-ui/issues/447)
+* **table:** stacked rows below a container width for Table and DataTable ([#449](https://github.com/ruckc/truss-ui/issues/449)) ([7cf1ac0](https://github.com/ruckc/truss-ui/commit/7cf1ac09ea3c224c55da6c99e17eae456c153f17))
+
+### Bug Fixes
+
+* **network:** gesture teardown, time-axis contract, shown positions, keyboard links, resize redraw ([80b482d](https://github.com/ruckc/truss-ui/commit/80b482dafb3a48b95c80e5e454f091166d58b20c)), references [#447](https://github.com/ruckc/truss-ui/issues/447)
+* **network:** package README, prepack and sideEffects; ships outside npm for now; CI frame-budget step ([7441734](https://github.com/ruckc/truss-ui/commit/744173456dade10fb604472e38a829df0da63b0d)), references [#447](https://github.com/ruckc/truss-ui/issues/447)
+* **network:** self-loops, linear applyOps removals, stable overview while dragging, link ends clear labels ([8fd3460](https://github.com/ruckc/truss-ui/commit/8fd346042e7db2f2e6be2dfaec384122330ce5d3)), references [#447](https://github.com/ruckc/truss-ui/issues/447)
+* **network:** version in lockstep with the other packages (1.93.0) ([669389c](https://github.com/ruckc/truss-ui/commit/669389c7388853b489310c6648186c8fb75979b3))
+* **table:** keep small buttons in action cells at least 24px in every density ([#449](https://github.com/ruckc/truss-ui/issues/449)) ([d2f7a23](https://github.com/ruckc/truss-ui/commit/d2f7a2316a55b3b728494dd15e0df9164013edaf)), references [#443](https://github.com/ruckc/truss-ui/issues/443)
+* **table:** stacked state read from the container query, scoped observers, role and sort fixes ([#449](https://github.com/ruckc/truss-ui/issues/449)) ([9eea3fb](https://github.com/ruckc/truss-ui/commit/9eea3fb8bce1f89b97149a17628aa85bdb55b55d))
+
 ## [1.93.0](https://github.com/ruckc/truss-ui/compare/v1.92.2...v1.93.0) (2027-01-01)
 
 ### Features
