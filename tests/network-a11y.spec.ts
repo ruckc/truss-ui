@@ -51,9 +51,13 @@ test.describe('keyboard', () => {
 		expect((await h.events('activate')).map((e) => e.args[0])).toEqual([{ type: 'entity', id: 'c' }]);
 		await h.page.keyboard.press('Escape');
 		expect(await h.val('selection')).toEqual([]);
-		// Escape with nothing to do, and keys the chart does not use, are left to the page
-		const used = await app(h).evaluate((el) => ['Escape', 'q', 'Tab'].map((key) => !el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))));
-		expect(used).toEqual([false, false, false]);
+		// Escape with nothing to do, and keys the chart does not use, are left to the page; so is Shift+Tab on an entity (Tab itself goes to
+		// the focused entity's links first, #447 review: Charlie has one)
+		const key = (k: string, shiftKey = false) => app(h).evaluate((el, [kk, s]) => !el.dispatchEvent(new KeyboardEvent('keydown', { key: kk as string, shiftKey: s as boolean, bubbles: true, cancelable: true })), [k, shiftKey] as const);
+		expect([await key('Escape'), await key('q'), await key('Tab', true)]).toEqual([false, false, false]);
+		expect(await key('Tab')).toBe(true);
+		expect(await active(h)).toBe('Bravo to Charlie');
+		expect(await key('Tab')).toBe(false);
 		expect(await changes(h)).toEqual([]);
 	});
 

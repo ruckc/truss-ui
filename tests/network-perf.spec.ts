@@ -31,6 +31,48 @@ async function frames(h: Harness, steps: (i: number) => { dx?: number; dy?: numb
 	}, [n, steps.toString()] as const);
 }
 
+/** Frame times while one entity is dragged with synthetic pointer events, one move an animation frame. */
+async function dragFrames(h: Harness, id: string, n: number) {
+	return h.page.evaluate(async ([count, target]) => {
+		const w = window as any;
+		const e = w.__h.call('position', target) as { x: number; y: number };
+		const at = w.__h.call('toClient', { x: e.x + 8, y: e.y + 8 }) as { x: number; y: number };
+		const canvas = document.querySelector('#stage canvas') as HTMLCanvasElement;
+		const got: number[] = [];
+		const obs = new PerformanceObserver((list) => { for (const m of list.getEntries()) if (m.name === 'truss-network:frame') got.push(m.duration); });
+		obs.observe({ entryTypes: ['measure'] });
+		const raf = () => new Promise((res) => requestAnimationFrame(() => res(null)));
+		const fire = (type: string, dx: number) => canvas.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 7, isPrimary: true, pointerType: 'mouse', button: 0, buttons: 1, clientX: at.x + dx, clientY: at.y + dx / 2 }));
+		fire('pointerdown', 0);
+		await raf();
+		for (let i = 1; i <= count; i++) {
+			fire('pointermove', i * 3);
+			await raf();
+		}
+		fire('pointerup', count * 3);
+		await raf();
+		obs.disconnect();
+		return got.slice(1);
+	}, [n, id] as const);
+}
+
+/** Milliseconds from handing the chart a fully changed document to the end of the next frame, `rounds` times. */
+async function changedDocument(h: Harness, rounds: number) {
+	return h.page.evaluate(async (n) => {
+		const w = window as any;
+		const raf = () => new Promise((res) => requestAnimationFrame(() => res(null)));
+		const out: number[] = [];
+		for (let r = 1; r <= n; r++) {
+			await raf();
+			const t0 = performance.now();
+			w.__h.call('touchAll');
+			await raf();
+			out.push(performance.now() - t0);
+		}
+		return out;
+	}, rounds);
+}
+
 const stats = (xs: number[]) => {
 	const s = [...xs].sort((a, b) => a - b);
 	const q = (p: number) => s[Math.min(s.length - 1, Math.floor(p * s.length))];
@@ -53,11 +95,22 @@ test('5,000 entities and 10,000 links pan and zoom within the frame budget at ev
 	report.overview = stats(await frames(h, (i) => ({ dx: i % 20 < 10 ? 80 : -80 }), 60));
 	// zooming in and out through the levels
 	report.zoom = stats(await frames(h, (i) => ({ zoom: true, dy: i < 30 ? -60 : 60 }), 60));
+	// dragging an entity at overview zoom: the overview layer stays as it is, the dragged item is drawn on top
+	await h.page.evaluate(() => (window as any).__h.call('fit', undefined, { animate: false }));
+	await h.set('selection', ['n0']);
+	report.overviewDrag = stats(await dragFrames(h, 'n0', 60));
+	// the app hands back a changed document: every entity and link a new object (a remote batch touching everything)
+	report.changedDocument = stats(await changedDocument(h, 5));
 	console.log(`network frame times (ms): ${JSON.stringify(report)}`);
 	// precise V8 coverage (COVERAGE=1, every CI shard) slows every block many times over: the frames are still drawn and counted, but the
 	// budget is only enforced in uninstrumented runs, where it measures the renderer rather than the instrumentation
 	const timed = process.env.COVERAGE !== '1';
 	for (const [k, v] of Object.entries(report)) {
+		if (k === 'changedDocument') {
+			// a whole new document (every item a new object) is reconciled and drawn within a second; 3 to 6 s before the list kept its rows
+			if (timed) expect(v.max, 'changed document: reconcile and draw').toBeLessThan(1000);
+			continue;
+		}
 		expect(v.n, `${k}: frames measured`).toBeGreaterThanOrEqual(50);
 		if (timed) expect(v.p95, `${k}: 95th percentile frame time`).toBeLessThan(BUDGET_P95);
 	}

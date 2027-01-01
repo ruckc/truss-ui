@@ -250,8 +250,13 @@ test.describe('concurrency', () => {
 		expect(await srText(h)).toContain('phantom');
 		await press(h, { x: 60, y: 330 });
 		expect(await h.val('selection')).toEqual(['ghosted']);
-		// selected, then its end disappears: it leaves the selection
+		// selected, then its end disappears: it is not drawn or listed, yet stays selected (it is still in the document; #447 review:
+		// only removed items leave the selection), so it is selected again, drawn, when its end comes back
 		await h.set('remote', [{ op: 'remove', id: 'ghost', type: 'entity' }]);
+		await h.settle(30);
+		expect(await srText(h)).not.toContain('phantom');
+		expect(await h.val('selection')).toEqual(['ghosted']);
+		await h.set('remote', [{ op: 'remove', id: 'ghosted', type: 'link' }]);
 		await h.settle(30);
 		expect(await h.val('selection')).toEqual([]);
 	});

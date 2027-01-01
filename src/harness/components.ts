@@ -12,6 +12,7 @@ import { PdfViewer, PdfDialog, ReviewPanel } from '@ruckc/truss-pdf';
 import { Network } from '@ruckc/truss-network';
 import * as netFx from './network-fixtures';
 import NetworkAppHarness from './NetworkAppHarness.svelte';
+import NetworkPerfHarness from './NetworkPerfHarness.svelte';
 import { samplePdf, badPdf, pdfAnnotations, reviewItems, reviewFilters, reviewActions, reviewStatuses } from './pdf-fixtures';
 import PdfReviewHarness from './PdfReviewHarness.svelte';
 import MergeViewHarness from './MergeViewHarness.svelte';
@@ -944,10 +945,11 @@ export const builders: Record<string, Builder> = {
 	},
 	/** The performance fixture: 5,000 entities and 10,000 links (`n` / `m` override the counts). */
 	NetworkPerf: {
-		component: Network,
+		component: NetworkPerfHarness,
 		props: (c) => {
-			const doc = netFx.large((c.n as number) ?? 5000, (c.m as number) ?? 10000);
-			return { label: 'Large chart', entities: doc.entities, links: doc.links, viewport: { x: 0, y: 0, zoom: 1 } };
+			const p: Record<string, any> = clean({ n: c.n, m: c.m });
+			bind(p, 'selection', []);
+			return p;
 		},
 		settle: 100
 	},

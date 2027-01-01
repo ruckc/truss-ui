@@ -53,3 +53,20 @@ describe('Network on the server', () => {
 		assert.deepEqual(next.entities[0], { id: 'a', kind: 'box', x: 5, y: 6 });
 	});
 });
+
+describe('the @ruckc/truss-network package', () => {
+	test('packs like its siblings (prepack builds dist, README, sideEffects) and ships outside npm for now', async () => {
+		const { readFileSync, existsSync } = await import('node:fs');
+		const pkg = JSON.parse(readFileSync('packages/network/package.json', 'utf8'));
+		const pdf = JSON.parse(readFileSync('packages/pdf/package.json', 'utf8'));
+		assert.equal(pkg.scripts.prepack, 'npm run package');
+		assert.deepEqual(pkg.sideEffects, pdf.sideEffects);
+		assert.deepEqual(pkg.files, ['dist', 'README.md']);
+		assert.ok(existsSync('packages/network/README.md'));
+		assert.equal(pkg.version, JSON.parse(readFileSync('package.json', 'utf8')).version, 'the version moves in lockstep');
+		const release = readFileSync('.releaserc.json', 'utf8');
+		assert.doesNotMatch(release, /packages\/network/, 'not published to npm');
+		assert.match(release, /--workspace packages\/pdf/);
+		assert.match(readFileSync('scripts/set-version.mjs', 'utf8'), /'packages\/network'/);
+	});
+});

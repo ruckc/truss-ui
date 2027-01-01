@@ -27,7 +27,9 @@ test.describe('applyOps', () => {
 			// ops apply in order: a set after a remove of the same id does nothing; a move after an add moves the new item
 			const ordered = applyOps(doc, [{ op: 'remove', id: 'a', type: 'entity' }, { op: 'set', id: 'a', type: 'entity', patch: { label: 'late' } }, { op: 'add', type: 'entity', item: { id: 'd', kind: 'circle', x: 0, y: 0, size: 10 } }, { op: 'move', id: 'd', x: 7, y: 8 }]);
 			return {
-				freshArrays: none.entities !== doc.entities && none.links !== doc.links,
+				// a collection the batch left alone is handed back as the same array (cheap to compare); a changed one is a new array
+				sameArrays: none.entities === doc.entities && none.links === doc.links && moved.links === doc.links && setLink.entities === doc.entities && missing.entities === doc.entities,
+				freshArrays: moved.entities !== doc.entities && setLink.links !== doc.links && removed.entities !== doc.entities,
 				noneKeeps: none.entities[0] === a && none.links[0] === l,
 				moved: [moved.entities[0], moved.entities[0] === a, moved.entities[1] === b],
 				yOnly: yOnly.entities[1],
@@ -43,6 +45,7 @@ test.describe('applyOps', () => {
 				untouched: doc.entities[0] === a && a.x === 0 && !('z' in a)
 			};
 		});
+		expect(r.sameArrays).toBe(true);
 		expect(r.freshArrays).toBe(true);
 		expect(r.noneKeeps).toBe(true);
 		expect(r.moved).toEqual([{ id: 'a', kind: 'box', x: 3, y: 4, width: 10, height: 10, label: 'A', color: 'red' }, false, true]);
@@ -398,5 +401,166 @@ test.describe('icons, navigation and colours', () => {
 		});
 		expect(r.primary).toBe('#1f5fbf');
 		expect(r.surface).toBe('#ffffff');
+	});
+});
+
+test.describe('review fixes (#447)', () => {
+	test('applyOps removes 5,000 entities and 10,000 links in one batch in linear time, keeping the rest identical', async ({ h }) => {
+		const r = await h.page.evaluate(() => {
+			const { applyOps } = (window as any).__h.lib.networkOps;
+			const { large } = (window as any).__h.lib.networkFixtures;
+			const doc = large(10000, 20000);
+			const ops = [...doc.links.slice(0, 10000).map((l: { id: string }) => ({ op: 'remove', id: l.id, type: 'link' })), ...doc.entities.slice(0, 5000).map((e: { id: string }) => ({ op: 'remove', id: e.id, type: 'entity' }))];
+			const t0 = performance.now();
+			const next = applyOps(doc, ops);
+			const ms = performance.now() - t0;
+			// a removal and a re-add of the same id in one batch: the item comes back at the end
+			const again = applyOps(doc, [{ op: 'remove', id: 'n0', type: 'entity' }, { op: 'add', type: 'entity', item: { ...doc.entities[0], label: 'back' } }]);
+			return {
+				ms,
+				sizes: [next.entities.length, next.links.length],
+				kept: next.entities[0] === doc.entities[5000] && next.links[0] === doc.links[10000],
+				again: [again.entities.length, again.entities.at(-1).id, again.entities.at(-1).label, again.entities[0] === doc.entities[1]]
+			};
+		});
+		console.log(`applyOps: 15,000 removals in ${r.ms.toFixed(1)} ms`);
+		expect(r.sizes).toEqual([5000, 10000]);
+		expect(r.kept).toBe(true);
+		expect(r.again).toEqual([10000, 'n0', 'back', true]);
+		// 16.5 s before (a filter per removal); linear now, with a wide margin for instrumented and busy runs
+		expect(r.ms).toBeLessThan(process.env.COVERAGE === '1' ? 2000 : 500);
+	});
+
+	test('linksByEnd lists the links of a 60,000-link hub in one linear pass, a self-loop once, skipping hidden items', async ({ h }) => {
+		const r = await h.page.evaluate(() => {
+			const { linksByEnd } = (window as any).__h.lib.networkNav;
+			const n = 60000;
+			const links = Array.from({ length: n }, (_, i) => ({ id: `l${i}`, from: 'hub', to: `s${i}` }));
+			const t0 = performance.now();
+			const all = linksByEnd(links, () => true, () => true);
+			const ms = performance.now() - t0;
+			const small = linksByEnd(
+				[{ id: 'a', from: 'x', to: 'y' }, { id: 'self', from: { id: 'x', x: 3 }, to: 'x' }, null, { id: 'hid', from: 'x', to: 'y' }, { id: 'gone', from: 'x', to: 'z' }, { id: 'b', from: 'y', to: 'x' }],
+				(id: string) => id !== 'hid',
+				(id: string) => id !== 'z'
+			);
+			return { ms, hub: all.get('hub').length, leaf: all.get('s7').map((l: { id: string }) => l.id), x: small.get('x').map((l: { id: string }) => l.id), y: small.get('y').map((l: { id: string }) => l.id), z: small.has('z') };
+		});
+		console.log(`linksByEnd: 60,000-link hub in ${r.ms.toFixed(1)} ms`);
+		expect([r.hub, r.leaf]).toEqual([60000, ['l7']]);
+		expect(r.x).toEqual(['a', 'self', 'b']);
+		expect(r.y).toEqual(['a', 'b']);
+		expect(r.z).toBe(false);
+		// a copy per link (the old `[...list, l]`) is 1.8 billion element copies here, many seconds; one pass is a few ms
+		expect(r.ms).toBeLessThan(process.env.COVERAGE === '1' ? 2000 : 500);
+	});
+
+	test('a link end clears the whole entity: never through the label and rows under an icon or a circle; the shape edge otherwise', async ({ h }) => {
+		const r = await h.page.evaluate(() => {
+			const lib = (window as any).__h.lib;
+			const sc = new lib.networkScene.Scene((t: string, s: number) => t.length * s * 0.55, () => '1 Jan');
+			const rows = [{ label: 'Role', value: 'Courier' }, { label: 'Phone', value: '+1 555 0100' }];
+			const entities = [
+				// an icon (48 at 0,0) with a label and two rows under it (its footprint reaches y ≈ 48 + 4 + 15 + 30)
+				{ id: 'i', kind: 'icon', icon: 'user', x: 0, y: 0, label: 'Person with a long enough name to wrap', attributes: rows },
+				{ id: 'below', kind: 'box', x: -56, y: 300, width: 160, height: 60 },
+				{ id: 'side', kind: 'box', x: 300, y: -6, width: 160, height: 60 },
+				// down and a little to the side: the ray crosses the wide label (wider than the icon) but not the rows' narrow ends
+				{ id: 'diag', kind: 'box', x: 120, y: 300, width: 60, height: 40 },
+				{ id: 'c', kind: 'circle', x: 600, y: 0, size: 64, label: 'Circle', attributes: rows },
+				{ id: 'cb', kind: 'box', x: 552, y: 300, width: 160, height: 60 },
+				{ id: 'b', kind: 'box', x: 1000, y: 0, width: 160, height: 64, label: 'Box', attributes: rows },
+				{ id: 'bb', kind: 'box', x: 1000, y: 300, width: 160, height: 60 },
+				{ id: 'e', kind: 'event', x: 1400, y: 0, width: 180, height: 72, start: '2024-01-01', label: 'Event', attributes: rows },
+				{ id: 'eb', kind: 'box', x: 1410, y: 300, width: 160, height: 60 },
+				{ id: 'bare', kind: 'icon', icon: 'user', x: 2000, y: 0 },
+				{ id: 'bareb', kind: 'box', x: 1944, y: 300, width: 160, height: 60 }
+			];
+			const L = (id: string, from: string, to: string) => ({ id, from, to });
+			sc.sync(entities, [L('down', 'i', 'below'), L('up', 'below', 'i'), L('sideways', 'i', 'side'), L('diagonal', 'i', 'diag'), L('circle', 'c', 'cb'), L('box', 'b', 'bb'), L('event', 'e', 'eb'), L('bare', 'bare', 'bareb')]);
+			const bottom = (id: string) => sc.eg.get(id).bounds.y + sc.eg.get(id).bounds.height;
+			const inText = (id: string, p: { x: number; y: number }) => lib.networkGeometry.outside(sc.eg.get(id)).some((q: { x: number; y: number; width: number; height: number }) => p.x >= q.x && p.x <= q.x + q.width && p.y >= q.y && p.y <= q.y + q.height);
+			/** Whether a straight link's segment crosses any of an entity's text rects (sampled). */
+			const crosses = (id: string, a: { x: number; y: number }, b: { x: number; y: number }) => Array.from({ length: 200 }, (_, k) => ({ x: a.x + ((b.x - a.x) * k) / 199, y: a.y + ((b.y - a.y) * k) / 199 })).some((p) => inText(id, p));
+			const g = (id: string) => sc.lg.get(id);
+			const shapeBottom = (id: string) => sc.eg.get(id).shape.y + sc.eg.get(id).shape.height;
+			return {
+				down: { a: g('down').a.y, footprint: bottom('i'), shape: shapeBottom('i'), crosses: crosses('i', g('down').a, g('down').b) },
+				up: { b: g('up').b.y, footprint: bottom('i'), crosses: crosses('i', g('up').a, g('up').b) },
+				sideways: { a: g('sideways').a, shapeRight: sc.eg.get('i').shape.x + sc.eg.get('i').shape.width },
+				diagonal: crosses('i', g('diagonal').a, g('diagonal').b),
+				circle: { a: g('circle').a.y, footprint: bottom('c'), crosses: crosses('c', g('circle').a, g('circle').b) },
+				box: { a: g('box').a.y, shape: shapeBottom('b'), outside: lib.networkGeometry.outside(sc.eg.get('b')).length },
+				event: { a: g('event').a.y, shape: shapeBottom('e'), outside: lib.networkGeometry.outside(sc.eg.get('e')).length },
+				bare: { a: g('bare').a.y, shape: shapeBottom('bare') }
+			};
+		});
+		// an icon's link leaving downwards starts below its rows, and one arriving from below ends there: neither runs through its text
+		expect(r.down.footprint).toBeGreaterThan(r.down.shape + 40);
+		expect(r.down.a).toBeGreaterThan(r.down.footprint);
+		expect(r.down.a).toBeLessThan(r.down.footprint + 6);
+		expect(r.down.crosses).toBe(false);
+		expect(r.up.b).toBeGreaterThan(r.up.footprint);
+		expect(r.up.crosses).toBe(false);
+		// sideways the ray misses the text: the end stays at the icon's edge (round icon: radius 24 + clearance from the centre)
+		expect(r.sideways.a.x).toBeGreaterThan(r.sideways.shapeRight);
+		expect(r.sideways.a.x).toBeLessThan(r.sideways.shapeRight + 6);
+		expect(r.sideways.a.y).toBeCloseTo(24, 0);
+		expect(r.diagonal).toBe(false);
+		// a circle's label and rows sit under it too
+		expect(r.circle.a).toBeGreaterThan(r.circle.footprint);
+		expect(r.circle.crosses).toBe(false);
+		// a box and an event hold their text inside: the end is at the shape's edge, as before
+		expect([r.box.outside, r.event.outside]).toEqual([0, 0]);
+		expect(r.box.a).toBeGreaterThan(r.box.shape);
+		expect(r.box.a).toBeLessThan(r.box.shape + 6);
+		expect(r.event.a).toBeGreaterThan(r.event.shape);
+		expect(r.event.a).toBeLessThan(r.event.shape + 6);
+		// an icon with no label: its edge
+		expect(r.bare.a).toBeGreaterThan(r.bare.shape);
+		expect(r.bare.a).toBeLessThan(r.bare.shape + 6);
+	});
+
+	test('a patch never writes __proto__, constructor or prototype', async ({ h }) => {
+		const r = await h.page.evaluate(() => {
+			const { applyOps, patchItem } = (window as any).__h.lib.networkOps;
+			const a = { id: 'a', kind: 'box', x: 0, y: 0 };
+			const patch = JSON.parse('{"__proto__": {"polluted": true}, "constructor": {"prototype": {"polluted": true}}, "prototype": 1, "label": "ok"}');
+			const out = patchItem(a, patch);
+			const only = patchItem(a, JSON.parse('{"__proto__": {"polluted": true}}'));
+			const viaOps = applyOps({ entities: [a], links: [] }, [{ op: 'set', id: 'a', type: 'entity', patch }]).entities[0];
+			return {
+				out: [Object.getPrototypeOf(out) === Object.prototype, (out as any).polluted, Object.hasOwn(out, 'constructor'), Object.hasOwn(out, 'prototype'), out.label],
+				same: only === a,
+				global: ({} as any).polluted,
+				viaOps: [Object.getPrototypeOf(viaOps) === Object.prototype, viaOps.label]
+			};
+		});
+		expect(r.out).toEqual([true, undefined, false, false, 'ok']);
+		expect(r.same).toBe(true);
+		expect(r.global).toBeUndefined();
+		expect(r.viaOps).toEqual([true, 'ok']);
+	});
+
+	test('culling reuses its buffers: no arrays allocated per frame', async ({ h }) => {
+		const r = await h.page.evaluate(() => {
+			const lib = (window as any).__h.lib;
+			const sc = new lib.networkScene.Scene((t: string, s: number) => t.length * s * 0.5, () => '');
+			const doc = lib.networkFixtures.large(200, 300);
+			sc.sync(doc.entities, doc.links);
+			const all = { x: -1e6, y: -1e6, width: 2e6, height: 2e6 };
+			const e1 = sc.visibleEntities(all);
+			const n1 = e1.length;
+			const e2 = sc.visibleEntities(all, (id: string) => id === 'n0');
+			const n2 = e2.length;
+			const l1 = sc.visibleLinks(all);
+			const l2 = sc.visibleLinks({ x: 0, y: 0, width: 1, height: 1 });
+			// more entities than the buffer holds: it grows
+			const big = lib.networkFixtures.large(900, 10);
+			sc.sync(big.entities, big.links);
+			const e3 = sc.visibleEntities(all);
+			return { same: e1 === e2 && l1 === l2 && e3 === e1, n1, n2, grown: e3.length };
+		});
+		expect(r).toEqual({ same: true, n1: 200, n2: 199, grown: 900 });
 	});
 });
