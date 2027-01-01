@@ -110,6 +110,7 @@
 	--tr-row-hover-bg: initial;
 	--tr-row-selected-bg: initial;
 	--tr-row-selected-edge: initial;
+	--tr-row-selected-edge-rtl: initial;
 	--tr-row-checked-bg: initial;
 	--tr-row-radius: initial;
 	--tr-row-rule-color: initial;
@@ -234,7 +235,6 @@
 	--tr-arch-rule: initial;
 	--tr-arch-signal: initial;
 	--tr-primary-sheen: initial;
-	--tr-row-selected-edge-rtl: initial;
 	--tr-tactile-hairline: initial;
 	--tr-tactile-highlight: initial;
 	--tr-tactile-raised: initial;
