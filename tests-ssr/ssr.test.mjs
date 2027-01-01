@@ -14,7 +14,7 @@ const results = {};
 
 before(async () => {
 	await startCoverage();
-	vite = await createServer({ root: process.cwd(), server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', logLevel: 'error' });
+	vite = await createServer({ root: process.cwd(), cacheDir: `node_modules/.vite/ssr-${new URL(import.meta.url).pathname.split("/").pop()}`, server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', logLevel: 'error' });
 	// load svelte/server through Vite too, so it shares one copy of Svelte's server runtime with the components
 	({ render } = await vite.ssrLoadModule('svelte/server'));
 	K = await vite.ssrLoadModule('/src/lib/index.ts');

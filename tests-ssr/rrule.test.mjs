@@ -14,7 +14,7 @@ const CHILD = process.env.RRULE_TZ_CHILD === '1';
 let vite, R, C;
 before(async () => {
 	await startCoverage();
-	vite = await createServer({ root: process.cwd(), server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', logLevel: 'error' });
+	vite = await createServer({ root: process.cwd(), cacheDir: `node_modules/.vite/ssr-${new URL(import.meta.url).pathname.split("/").pop()}`, server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', logLevel: 'error' });
 	R = await vite.ssrLoadModule('/src/lib/rrule.ts');
 	C = await vite.ssrLoadModule('/src/harness/rrule-cases.ts');
 });

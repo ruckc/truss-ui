@@ -7,7 +7,7 @@ import { createServer } from 'vite';
 let vite, V, E;
 before(async () => {
 	await startCoverage();
-	vite = await createServer({ root: process.cwd(), server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', logLevel: 'error' });
+	vite = await createServer({ root: process.cwd(), cacheDir: `node_modules/.vite/ssr-${new URL(import.meta.url).pathname.split("/").pop()}`, server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', logLevel: 'error' });
 	V = await vite.ssrLoadModule('/src/lib/viewport.ts');
 	E = await vite.ssrLoadModule('/src/lib/env.ts');
 });

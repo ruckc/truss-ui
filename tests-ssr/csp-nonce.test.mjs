@@ -8,7 +8,7 @@ import { createServer } from 'vite';
 let vite, csp, render, Gen, Page, Ssr, Graph;
 before(async () => {
 	await startCoverage();
-	vite = await createServer({ root: process.cwd(), server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', logLevel: 'error' });
+	vite = await createServer({ root: process.cwd(), cacheDir: `node_modules/.vite/ssr-${new URL(import.meta.url).pathname.split("/").pop()}`, server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', logLevel: 'error' });
 	csp = await vite.ssrLoadModule('/src/lib/csp.ts');
 	({ render } = await vite.ssrLoadModule('svelte/server'));
 	Gen = (await vite.ssrLoadModule('/src/lib/components/GeneratedStyle.svelte')).default;

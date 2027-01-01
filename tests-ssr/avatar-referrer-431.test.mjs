@@ -10,7 +10,7 @@ let vite, render, K, Comment, createRawSnippet;
 
 before(async () => {
 	await startCoverage();
-	vite = await createServer({ root: process.cwd(), server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', logLevel: 'error' });
+	vite = await createServer({ root: process.cwd(), cacheDir: `node_modules/.vite/ssr-${new URL(import.meta.url).pathname.split("/").pop()}`, server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', logLevel: 'error' });
 	({ render } = await vite.ssrLoadModule('svelte/server'));
 	({ createRawSnippet } = await vite.ssrLoadModule('svelte'));
 	K = await vite.ssrLoadModule('/src/lib/index.ts');
