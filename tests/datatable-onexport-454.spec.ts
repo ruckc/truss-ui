@@ -3,7 +3,7 @@ import type { Harness } from './fixtures';
 
 // #454: DataTable's onexport reports each successful copy or download from the Copy / Export menu (format, row count, action),
 // custom exporters included (format = the exporter's label), and each Control+C copy of rows (source 'keyboard'), for audit
-// records. A refused clipboard write reports nothing.
+// records. A refused clipboard write reports nothing, and a callback that throws breaks neither the menu nor the page.
 
 const columns = [{ key: 'id', header: '#', type: 'number' }, { key: 'name', header: 'Name' }];
 const rows = Array.from({ length: 5 }, (_, i) => ({ id: i + 1, name: `row-${i + 1}` }));
@@ -73,6 +73,25 @@ test.describe('DataTable onexport (#454)', () => {
 		await h.stage.locator('tbody tr[data-index="1"]').focus();
 		await h.page.keyboard.press('Control+c');
 		await expect.poll(async () => (await reported(h)).at(-1)).toEqual({ format: 'tsv', rows: 2, action: 'copy', source: 'keyboard' });
+	});
+
+	test('an onexport that throws is logged; the copy, the download and the menu keep working', async ({ h }) => {
+		await h.page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+		await h.mount('DataTable', { rows: 5 }, { props: { columns, rows, pagination: false }, fns: { onexport: '(ev) => (e) => { ev("export", e); throw new Error("audit down"); }' } });
+		await pick(h, 'Copy as CSV');
+		await expect.poll(() => reported(h)).toHaveLength(1);
+		await expect.poll(() => h.page.evaluate(() => navigator.clipboard.readText())).toContain('#,Name');
+		const [dl] = await Promise.all([h.page.waitForEvent('download'), pick(h, 'Download JSON')]);
+		expect(dl.suggestedFilename()).toBe('Table.json');
+		await h.stage.locator('tbody tr[data-index="0"]').focus();
+		await h.page.keyboard.press('Control+c');
+		await expect.poll(() => reported(h)).toHaveLength(3);
+		await pick(h, 'Copy as TSV'); // the menu still opens and works
+		await expect.poll(() => reported(h)).toHaveLength(4);
+		// each failure went to console.error, none escaped as an uncaught error or unhandled rejection
+		await expect.poll(() => h.errors.filter((e) => e.startsWith('console.error') && e.includes('audit down')).length).toBe(4);
+		expect(h.errors.filter((e) => !e.startsWith('console.error'))).toEqual([]);
+		h.errors.length = 0;
 	});
 
 	test('without onexport the menu still copies and downloads', async ({ h }) => {

@@ -1396,7 +1396,7 @@
 		else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'c') {
 			if (getSelection()?.toString()) return; // let the browser copy highlighted text
 			e.preventDefault();
-			void copyPicked('tsv', { focus: f.row, header: false }).then((rows) => { if (rows != null) onexport?.({ format: 'tsv', rows, action: 'copy', source: 'keyboard' }); });
+			void copyPicked('tsv', { focus: f.row, header: false }).then((rows) => { if (rows != null) reportExport({ format: 'tsv', rows, action: 'copy', source: 'keyboard' }); });
 		}
 		else if (dragRows && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'x') { e.preventDefault(); cutRows(f.row); }
 		else if (ondroprow && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v' && peekCut()) { e.preventDefault(); pasteOnRow(f.row); }
@@ -1585,10 +1585,18 @@
 	export async function copyRows(format: ExportFormat | ExportSerializer<T> = 'tsv', opts: { scope?: 'auto' | 'all'; header?: boolean; focus?: T } = {}): Promise<boolean> {
 		return (await copyPicked(format, opts)) != null;
 	}
+	/** Tells `onexport`; an app callback that throws is logged, so it neither breaks the menu nor becomes an unhandled rejection. */
+	function reportExport(e: DataTableExportEvent) {
+		try {
+			onexport?.(e);
+		} catch (err) {
+			console.error('DataTable: onexport failed', err);
+		}
+	}
 	/** The menu's copy entries: copy, then tell `onexport` (only when it worked). */
 	async function menuCopy(format: ExportFormat | ExportSerializer<T>, name: string) {
 		const rows = await copyPicked(format, {});
-		if (rows != null) onexport?.({ format: name, rows, action: 'copy', source: 'menu' });
+		if (rows != null) reportExport({ format: name, rows, action: 'copy', source: 'menu' });
 	}
 	function download(format: 'csv' | 'json') {
 		const picked = rowsFor('auto');
@@ -1598,7 +1606,7 @@
 		a.href = url; a.download = `${caption.replace(/[^\w-]+/g, '-').replace(/^-|-$/g, '') || 'table'}.${format}`;
 		a.click();
 		setTimeout(() => URL.revokeObjectURL(url), 1000);
-		onexport?.({ format, rows: picked.length, action: 'download', source: 'menu' });
+		reportExport({ format, rows: picked.length, action: 'download', source: 'menu' });
 	}
 	let copyOpen = $state(false);
 	const copyItems = $derived<MenuEntry[]>([
