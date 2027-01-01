@@ -19137,6 +19137,16 @@
 				"doc": "Extra entries in the toolbar's Copy / Export menu, e.g. SQL `VALUES`."
 			},
 			{
+				"name": "formulaGuard",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "CSV and TSV (copy, download, `exportRows`, `copyRows`) prefix text that a spreadsheet would run as a formula (it starts with `=`, `+`, `-`, `@`, TAB or CR, or one of the first four after leading spaces) with `'`; plain numbers stay numbers. Default true. Set false only for exports read by programs that are not spreadsheets. JSON and custom `exporters` are never changed (an exporter can call `guardFormula` itself)."
+			},
+			{
 				"name": "filterable",
 				"type": "boolean | 'row' | 'menu' | 'both'",
 				"required": false,

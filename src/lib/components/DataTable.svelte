@@ -294,6 +294,7 @@
 		header,
 		headerMenu,
 		exporters,
+		formulaGuard = true,
 		// column filtering / sorting
 		filterable = false,
 		filters = $bindable({}),
@@ -520,6 +521,13 @@
 		headerExtra?: Snippet<[column: Column<T>]>;
 		/** Extra entries in the toolbar's Copy / Export menu, e.g. SQL `VALUES`. */
 		exporters?: { label: string; serialize: ExportSerializer<T> }[];
+		/**
+		 * CSV and TSV (copy, download, `exportRows`, `copyRows`) prefix text that a spreadsheet would run as a formula (it starts with
+		 * `=`, `+`, `-`, `@`, TAB or CR, or one of the first four after leading spaces) with `'`; plain numbers stay numbers. Default true.
+		 * Set false only for exports read by programs that are not spreadsheets. JSON and custom `exporters` are never changed
+		 * (an exporter can call `guardFormula` itself).
+		 */
+		formulaGuard?: boolean;
 
 		/** Show a filter row; columns opt in with `filter`. */
 		/**
@@ -1541,19 +1549,19 @@
 	 * Reach it with `bind:this`. Only visible columns are included; collapsed tree children are not.
 	 */
 	export function exportRows(format: ExportFormat | ExportSerializer<T>, opts: { scope?: 'auto' | 'all'; header?: boolean } = {}): string {
-		return serializeRows(rowsFor(opts.scope ?? 'auto'), cols, format, { header: opts.header, locale });
+		return serializeRows(rowsFor(opts.scope ?? 'auto'), cols, format, { header: opts.header, locale, formulaGuard });
 	}
 	/** Copy rows to the clipboard (TSV by default) and confirm with a toast. Returns whether it worked. */
 	export async function copyRows(format: ExportFormat | ExportSerializer<T> = 'tsv', opts: { scope?: 'auto' | 'all'; header?: boolean; focus?: T } = {}): Promise<boolean> {
 		const picked = rowsFor(opts.scope ?? 'auto', opts.focus);
-		const ok = await writeClipboard(serializeRows(picked, cols, format, { header: opts.header, locale }));
+		const ok = await writeClipboard(serializeRows(picked, cols, format, { header: opts.header, locale, formulaGuard }));
 		const name = typeof format === 'string' ? format.toUpperCase() : L.customFormat;
 		if (ok) toasts.success(L.copied(picked.length, fmt(picked.length), name));
 		else toasts.danger(L.copyFailed);
 		return ok;
 	}
 	function download(format: 'csv' | 'json') {
-		const text = serializeRows(rowsFor('auto'), cols, format, { locale });
+		const text = serializeRows(rowsFor('auto'), cols, format, { locale, formulaGuard });
 		const url = URL.createObjectURL(new Blob([text], { type: format === 'csv' ? 'text/csv;charset=utf-8' : 'application/json' }));
 		const a = document.createElement('a');
 		a.href = url; a.download = `${caption.replace(/[^\w-]+/g, '-').replace(/^-|-$/g, '') || 'table'}.${format}`;

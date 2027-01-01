@@ -9,6 +9,11 @@ export type ExportOptions = {
 	header?: boolean;
 	/** Locale for the default display formatters. Defaults to the runtime locale. */
 	locale?: string;
+	/**
+	 * Guard CSV / TSV text against spreadsheet formula injection (CWE-1236) with `guardFormula`. Default true; set false only
+	 * when the file goes to a program that is not a spreadsheet and must see the text exactly. JSON is never changed.
+	 */
+	formulaGuard?: boolean;
 };
 
 const nf = new Map<string, Intl.NumberFormat>();
@@ -87,15 +92,38 @@ export function titleValue<T>(row: T, column: Column<T>): string | undefined {
 	return isoValue((row as Record<string, unknown>)[column.key], column.type);
 }
 
-/** Plain text for export: `Column.format` when given, otherwise the raw value (ISO dates, un-grouped numbers, JSON). */
-function exportText<T>(row: T, c: Column<T>): string {
+/** Characters that make a spreadsheet read a cell as a formula (TAB and CR: it may drop them, then read what follows). */
+const FORMULA_START = /^[=+\-@\t\r]/;
+/** The same after leading whitespace, which a spreadsheet may trim on import: `" =1"` is guarded too. */
+const FORMULA_AFTER_SPACE = /^\s+[=+\-@]/;
+/** A plain number such as `-12.5`, `+3`, `1e-9` or `.5` (surrounding spaces allowed): a spreadsheet reads it as a number, never a formula. */
+const PLAIN_NUMBER = /^ *[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)? *$/i;
+
+/**
+ * Guards one text value against spreadsheet formula injection (CWE-1236, OWASP "CSV Injection"): text that starts with `=`, `+`,
+ * `-`, `@`, TAB or CR, or with `=`, `+`, `-` or `@` after leading whitespace, gets a leading `'`, so Excel, Sheets and LibreOffice
+ * show it as text instead of running it. Plain numbers (`-12.5`, `+3`) are returned unchanged, so they stay numbers. Quote the
+ * result for the format afterwards (the `'` goes inside the quotes). DataTable's CSV and TSV use it; call it from a custom exporter
+ * that writes a format a spreadsheet opens.
+ */
+export function guardFormula(text: string): string {
+	return (FORMULA_START.test(text) || FORMULA_AFTER_SPACE.test(text)) && !PLAIN_NUMBER.test(text) ? `'${text}` : text;
+}
+
+/**
+ * Plain text for export: `Column.format` when given, otherwise the raw value (ISO dates, un-grouped numbers, JSON).
+ * `guard` applies `guardFormula` to text; a raw number (or bigint) is a number and never guarded.
+ */
+function exportText<T>(row: T, c: Column<T>, guard: boolean): string {
 	const v = (row as Record<string, unknown>)[c.key];
-	if (c.format) return c.format(v as never, row);
+	const g = (s: string) => (guard ? guardFormula(s) : s);
+	if (c.format) return g(c.format(v as never, row));
 	if (v == null) return '';
-	if (c.type === 'date' || c.type === 'datetime') return isoValue(v, c.type) ?? String(v);
+	if (c.type === 'date' || c.type === 'datetime') return g(isoValue(v, c.type) ?? String(v));
+	if (typeof v === 'number' || typeof v === 'bigint') return String(v);
 	if (v instanceof Date) return v.toISOString();
-	if (typeof v === 'object') return safeJson(v);
-	return String(v);
+	if (typeof v === 'object') return g(safeJson(v));
+	return g(String(v));
 }
 
 /** RFC 4180: quote a field holding a quote, delimiter, CR or LF; double embedded quotes. */
@@ -103,17 +131,18 @@ function field(s: string, delim: string) {
 	return s.includes('"') || s.includes(delim) || s.includes('\n') || s.includes('\r') ? `"${s.replaceAll('"', '""')}"` : s;
 }
 
-function delimited<T>(rows: T[], columns: Column<T>[], delim: string, eol: string, header: boolean) {
+function delimited<T>(rows: T[], columns: Column<T>[], delim: string, eol: string, opts: ExportOptions) {
+	const guard = opts.formulaGuard !== false;
 	const lines: string[] = [];
-	if (header) lines.push(columns.map((c) => field(c.header, delim)).join(delim));
-	for (const r of rows) lines.push(columns.map((c) => field(exportText(r, c), delim)).join(delim));
+	if (opts.header !== false) lines.push(columns.map((c) => field(guard ? guardFormula(c.header) : c.header, delim)).join(delim));
+	for (const r of rows) lines.push(columns.map((c) => field(exportText(r, c, guard), delim)).join(delim));
 	return lines.join(eol);
 }
 
-/** CSV per RFC 4180 (comma separated, CRLF line breaks, no trailing newline). */
-export const toCsv = <T>(rows: T[], columns: Column<T>[], opts: ExportOptions = {}) => delimited(rows, columns, ',', '\r\n', opts.header !== false);
-/** Tab separated, spreadsheet-friendly: fields with tabs, quotes or line breaks are quoted the way Excel and Sheets expect. */
-export const toTsv = <T>(rows: T[], columns: Column<T>[], opts: ExportOptions = {}) => delimited(rows, columns, '\t', '\n', opts.header !== false);
+/** CSV per RFC 4180 (comma separated, CRLF line breaks, no trailing newline). Text is guarded with `guardFormula` unless `formulaGuard: false`. */
+export const toCsv = <T>(rows: T[], columns: Column<T>[], opts: ExportOptions = {}) => delimited(rows, columns, ',', '\r\n', opts);
+/** Tab separated, spreadsheet-friendly: fields with tabs, quotes or line breaks are quoted the way Excel and Sheets expect. Text is guarded with `guardFormula` unless `formulaGuard: false`. */
+export const toTsv = <T>(rows: T[], columns: Column<T>[], opts: ExportOptions = {}) => delimited(rows, columns, '\t', '\n', opts);
 /** JSON array of objects keyed by column key. Values keep their type (numbers stay numbers; dates become ISO strings); `Column.format` is not applied. */
 export function toJson<T>(rows: T[], columns: Column<T>[]): string {
 	const out = rows.map((r) => {
