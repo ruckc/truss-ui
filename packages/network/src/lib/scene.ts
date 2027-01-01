@@ -1,9 +1,16 @@
-import { ATTR_FONT, endId, endX, entityGeom, fanOffsets, labelPlace, linkGeom, linkHit, outside, union, type Anchor, type EntityGeom, type LinkGeom, type Measure } from './geometry.js';
+import { ATTR_FONT, clampTo, endId, endX, entityGeom, fanOffsets, labelPlace, linkGeom, linkHit, outside, positive, union, type Anchor, type EntityGeom, type LinkGeom, type Measure } from './geometry.js';
 import { SpatialIndex, contains } from './spatial.js';
-import type { HitTarget, Id, NetworkEntity, NetworkLink, Point, Rect } from './types.js';
+import { chartTimes, sameScale, timeScale, validTime, type TimeScale } from './time.js';
+import type { HitTarget, Id, LinkEnd, NetworkEntity, NetworkLink, Point, Rect, TimeAxis } from './types.js';
 
-/** Fields a running gesture shows instead of the document's (a drag's position, a resize's size). */
-export type Override = Partial<Record<'x' | 'y' | 'width' | 'height' | 'size', number>> & { bends?: Point[] };
+/**
+ * Fields a running gesture shows instead of the document's (a drag's position, a resize's size, an event's times while a time is dragged,
+ * a link end moved along a theme line).
+ */
+export type Override = Partial<Record<'x' | 'y' | 'width' | 'height' | 'size' | 'start' | 'end', number>> & { bends?: Point[]; from?: LinkEnd; to?: LinkEnd };
+
+/** The least width of an event whose width comes from its time span (proportional axis) when its own width is not usable. */
+export const EVENT_MIN_W = 180;
 
 /** What a new `entities` / `links` value changed, by id. */
 export type SyncResult = { added: Id[]; removed: Id[]; changed: Id[] };
@@ -46,12 +53,69 @@ export class Scene {
 	private lFlags = new Uint8Array(0);
 	private eOut: NetworkEntity[] = [];
 	private lOut: NetworkLink[] = [];
+	/** The time axis, and its mapping for the document's times (null without an axis). */
+	axis: TimeAxis | null = null;
+	time: TimeScale | null = null;
+	/** While a time is dragged, the mapping stays as it was (a new earliest time would shift everything under the pointer). */
+	private frozen = false;
+	private stale = false;
+	private warned = false;
 
 	constructor(
 		/** Text widths in chart units (the chart's font). */
 		readonly measure: Measure,
-		private format: (e: NetworkEntity & { kind: 'event' }) => string
+		private format: (e: NetworkEntity & { kind: 'event' }) => string,
+		/** Reports an unusable time once (the item is placed as untimed). */
+		private warn: (message: string) => void = (m) => console.warn(m)
 	) {}
+
+	/** Sets the time axis (null for none) and lays out again whatever it places. */
+	setAxis(axis: TimeAxis | null) {
+		this.axis = axis && typeof axis === 'object' ? axis : null;
+		if (this.retime(this.prevEntities, this.prevLinks, true)) this.relayout();
+	}
+
+	/**
+	 * Recomputes the time mapping for a document; true when it places anything differently (the timed items are laid out again then). While
+	 * frozen (a time is being dragged) it keeps the mapping and recomputes it when thawed.
+	 */
+	private retime(entities: readonly NetworkEntity[], links: readonly NetworkLink[], force = false): boolean {
+		if (this.frozen && !force) {
+			this.stale = true;
+			return false;
+		}
+		this.stale = false;
+		const prev = this.time;
+		if (!this.axis) {
+			this.time = null;
+			return prev !== null;
+		}
+		const { times, bad } = chartTimes(entities, links, this.axis.mode);
+		if (bad.length && !this.warned) {
+			this.warned = true;
+			this.warn(`[truss-network] ${bad.length} item(s) carry a time that is not a finite epoch-millisecond value (first: ${JSON.stringify(bad[0])}); they are placed as untimed.`);
+		}
+		this.time = timeScale(this.axis, times);
+		return !sameScale(prev, this.time);
+	}
+
+	/** Keeps the time mapping as it is (a time drag) or, thawed, brings it up to date with the document (laying out again what it moves). */
+	freezeTime(on: boolean) {
+		this.frozen = on;
+		if (!on && this.stale && this.retime(this.prevEntities, this.prevLinks)) this.relayout();
+	}
+
+	/** Whether an entity is placed by its time: an event with a usable start, on a time axis. */
+	timed(e: NetworkEntity | undefined): boolean {
+		return !!this.time && e?.kind === 'event' && validTime(e.start);
+	}
+
+	/** Where a link end sits on a theme line: at its time on a time axis (`t` wins), else its `x`; undefined for the nearest point. */
+	lineX(end: LinkEnd): number | undefined {
+		if (typeof end === 'string') return undefined;
+		if (this.time && validTime(end.t)) return this.time.x(end.t);
+		return endX(end);
+	}
 
 	/** Reconciles a new document. Unchanged objects keep their geometry; returns what changed. */
 	sync(entities: readonly NetworkEntity[], links: readonly NetworkLink[]): SyncResult {
@@ -59,21 +123,24 @@ export class Scene {
 		if (entities === this.prevEntities && links === this.prevLinks) return res;
 		this.version++;
 		const touched = new Set<Id>();
-		if (entities !== this.prevEntities) this.syncEntities(entities, res, touched);
+		// a new mapping moves every timed item (and the links at them): they count as touched
+		const retimed = !!this.axis && this.retime(entities, links);
+		if (retimed) for (const e of entities) if (e && typeof e.id === 'string' && (e.kind === 'event' || e.kind === 'themeline')) touched.add(e.id);
+		if (entities !== this.prevEntities || touched.size) this.syncEntities(entities, res, touched);
 		this.syncLinks(links, res, touched);
 		this.prevEntities = entities;
 		this.prevLinks = links;
 		// the echo of a running gesture (only items it overrides changed) leaves the document's own picture as it was
 		const echo = !res.added.length && !res.removed.length && res.changed.every((id) => this.overrides.has(id) && this.entities.has(id));
-		if (!echo) this.docVersion++;
+		if (!echo || retimed) this.docVersion++;
 		return res;
 	}
 
 	/** Forgets everything (a document that could not be reconciled is then laid out from scratch). Overrides are kept. */
 	reset() {
-		const overrides = this.overrides;
-		Object.assign(this, new Scene(this.measure, this.format));
-		this.overrides = overrides;
+		const { overrides, axis, warned, warn } = this;
+		Object.assign(this, new Scene(this.measure, this.format, warn));
+		Object.assign(this, { overrides, axis, warned });
 		this.docVersion = this.version = this.version + 1;
 	}
 
@@ -178,8 +245,25 @@ export class Scene {
 	}
 
 	private layoutEntity(id: Id) {
-		const e = this.shown(id)!;
-		const g = entityGeom(e, { x: Number.isFinite(e.x) ? e.x : 0, y: Number.isFinite(e.y) ? e.y : 0 }, this.measure, this.format);
+		let e = this.shown(id)!;
+		let x = Number.isFinite(e.x) ? e.x : 0;
+		let span: { x0?: number; x1?: number } | undefined;
+		const time = this.time;
+		if (time && e.kind === 'event' && validTime(e.start)) {
+			// placed by its start; on a proportional axis as wide as its span, never narrower than its own width
+			x = time.x(e.start);
+			if (time.mode === 'proportional' && validTime(e.end)) {
+				const w = positive(e.width, EVENT_MIN_W);
+				const span = time.x(e.end) - x;
+				if (span > w) e = { ...e, width: span };
+			}
+		} else if (time && e.kind === 'themeline') {
+			span = {};
+			if (validTime(e.start)) span.x0 = time.x(e.start);
+			if (validTime(e.end)) span.x1 = time.x(e.end);
+			if (span.x0 !== undefined && span.x1 !== undefined && span.x1 < span.x0) [span.x0, span.x1] = [span.x1, span.x0];
+		}
+		const g = entityGeom(e, { x: Number.isFinite(x) ? x : 0, y: Number.isFinite(e.y) ? e.y : 0 }, this.measure, this.format, span);
 		this.eg.set(id, g);
 		if (e.kind === 'themeline') this.eIndex.delete(id);
 		else this.eIndex.set(id, g.bounds);
@@ -189,7 +273,7 @@ export class Scene {
 		const id = endId(end);
 		const g = this.eg.get(id);
 		if (!g) return null;
-		return { center: g.center, shape: g.shape, round: g.round, line: g.line ? { y: g.line.y, x: endX(end) } : null, parts: outside(g) };
+		return { center: g.center, shape: g.shape, round: g.round, line: g.line ? { y: g.line.y, x: this.lineX(end), x0: g.line.x0, x1: g.line.x1 } : null, parts: outside(g) };
 	}
 
 	private layoutLink(id: Id) {
@@ -293,9 +377,19 @@ export class Scene {
 		for (const id of [...this.themelines].reverse()) {
 			if (skip(id)) continue;
 			const g = this.eg.get(id)!;
-			if (Math.abs(p.y - g.line!.y) <= Math.max(tol, g.line!.width / 2)) return { type: 'themeline', id, at: { x: p.x } };
+			const line = g.line!;
+			if (p.x < (line.x0 ?? -Infinity) - tol || p.x > (line.x1 ?? Infinity) + tol) continue;
+			if (Math.abs(p.y - line.y) <= Math.max(tol, line.width / 2)) return { type: 'themeline', id, at: this.lineAt(id, p.x) };
 		}
 		return { type: 'background' };
+	}
+
+	/** A point on a theme line, as a hit target reports it: its x (kept within the line), and its time on a time axis (whole milliseconds). */
+	lineAt(id: Id, x: number): { x: number; t?: number } {
+		const line = this.eg.get(id)?.line;
+		const at = clampTo(x, line?.x0, line?.x1);
+		const t = this.time?.t(at);
+		return this.time && validTime(t) ? { x: at, t: Math.round(t) } : { x: at };
 	}
 
 	/** Entities (not theme lines) whose shape lies inside `r`, and drawable links with both ends inside it: a marquee selection. */
@@ -318,7 +412,12 @@ export class Scene {
 			if (!g.line) {
 				x0 = Math.min(x0, b.x);
 				x1 = Math.max(x1, b.x + b.width);
-			}
+			} else
+				for (const v of [g.line.x0, g.line.x1])
+					if (v !== undefined) {
+						x0 = Math.min(x0, v);
+						x1 = Math.max(x1, v);
+					}
 			y0 = Math.min(y0, b.y - (g.line ? 20 : 0));
 			y1 = Math.max(y1, b.y + b.height);
 		}

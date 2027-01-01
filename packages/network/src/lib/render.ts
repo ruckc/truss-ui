@@ -1,7 +1,8 @@
-import { ATTR_FONT, LINE_H, finite, type EntityGeom, type LinkGeom, type TextBlock } from './geometry.js';
+import { ATTR_FONT, LINE_H, endId, finite, type EntityGeom, type LinkGeom, type TextBlock } from './geometry.js';
 import type { GlyphCache } from './icons.js';
 import type { Scene } from './scene.js';
 import { alpha, intentColor, type ColorCache, type Palette } from './theme.js';
+import { breakX, RULER_FONT, RULER_H, ruler as rulerOf, type Ruler, type TimeScale, type Zone } from './time.js';
 import type { Id, LineStyle, NetworkEntity, NetworkLink, Peer, Point, Rect, Viewport } from './types.js';
 
 /** Zoom below which labels are not drawn. */
@@ -69,7 +70,13 @@ export type DrawState = {
 	grid: { size: number; visible: boolean };
 	/** Entity showing resize handles, link showing bend handles. */
 	handles: Id | null;
+	/** Also handles at a link's theme-line ends (time editing: drag one along its line to set its time). */
+	endHandles?: boolean;
+	/** The time axis: its mapping and zone, whether the ruler shows, and the text measure its labels use. */
+	axis?: TimeAxisState | null;
 };
+
+export type TimeAxisState = { time: TimeScale; zone: Zone; ruler: boolean; measure: (text: string) => number };
 
 /** The chart rectangle a view shows. */
 export const viewRect = (v: Viewport, width: number, height: number): Rect => ({ x: v.x, y: v.y, width: width / v.zoom, height: height / v.zoom });
@@ -100,6 +107,7 @@ export function draw(ctx: CanvasRenderingContext2D, scene: Scene, s: DrawState):
 	const pad = 40 / z;
 	const cull = { x: vr.x - pad, y: vr.y - pad, width: vr.width + 2 * pad, height: vr.height + 2 * pad };
 	let count = 0;
+	if (s.axis?.time.breaks.length) drawBreakLines(ctx, s.axis.time, s, vr);
 	for (const id of scene.themelines) if (!s.hidden.has(id)) drawThemeLine(ctx, scene.entities.get(id) as NetworkEntity & { kind: 'themeline' }, scene.eg.get(id)!, s, vr);
 	if (z >= LOD_DOT || !overview(ctx, scene, s)) {
 		// links first: the next visible* call reuses its array, so draw each before asking for the other
@@ -112,7 +120,65 @@ export function draw(ctx: CanvasRenderingContext2D, scene: Scene, s: DrawState):
 		else for (const e of entities) if (e.kind !== 'themeline') drawEntity(ctx, e, scene.eg.get(e.id)!, s);
 	}
 	drawOverlays(ctx, scene, s, vr);
+	if (s.axis?.ruler) drawRuler(ctx, s, s.axis);
 	return count;
+}
+
+/** The ruler of a view (what the canvas and the PNG draw, and the screen-reader text describes). */
+export const viewRuler = (a: TimeAxisState, view: Viewport, width: number): Ruler => rulerOf(a.time, a.zone, { x: view.x, zoom: view.zoom, width }, a.measure);
+
+/** Ordered axis: a faint dashed line down the chart where a gap between times was collapsed. */
+function drawBreakLines(ctx: CanvasRenderingContext2D, time: TimeScale, s: DrawState, vr: Rect) {
+	const z = s.view.zoom;
+	ctx.save();
+	ctx.strokeStyle = alpha(s.palette.outline, 0.35);
+	ctx.lineWidth = 1 / z;
+	ctx.setLineDash([4 / z, 4 / z]);
+	ctx.beginPath();
+	for (const i of time.breaks) {
+		const x = breakX(time, i);
+		if (x < vr.x || x > vr.x + vr.width) continue;
+		ctx.moveTo(x, vr.y);
+		ctx.lineTo(x, vr.y + vr.height);
+	}
+	ctx.stroke();
+	ctx.restore();
+}
+
+/**
+ * The ruler: a band along the top of the view (screen space: it stays while the view pans vertically, and follows horizontal pans and
+ * zooms), with a tick and a label at each calendar boundary the zoom allows, and break markers (ordered) where gaps were collapsed.
+ */
+function drawRuler(ctx: CanvasRenderingContext2D, s: DrawState, a: TimeAxisState) {
+	const p = s.palette;
+	const r = viewRuler(a, s.view, s.width);
+	ctx.setTransform(s.dpr, 0, 0, s.dpr, 0, 0);
+	ctx.globalAlpha = 1;
+	ctx.setLineDash([]);
+	ctx.fillStyle = p.surface;
+	ctx.fillRect(0, 0, s.width, RULER_H);
+	ctx.fillStyle = p.outlineVariant;
+	ctx.fillRect(0, RULER_H - 1, s.width, 1);
+	ctx.strokeStyle = p.outline;
+	ctx.lineWidth = 1;
+	ctx.beginPath();
+	for (const t of r.ticks) {
+		const x = Math.round(t.x) + 0.5;
+		ctx.moveTo(x, RULER_H - 9);
+		ctx.lineTo(x, RULER_H - 1);
+	}
+	// a break: two slanted strokes across the band's lower edge
+	for (const x of r.breaks)
+		for (const d of [-2, 2]) {
+			ctx.moveTo(x + d - 3, RULER_H + 1);
+			ctx.lineTo(x + d + 3, RULER_H - 11);
+		}
+	ctx.stroke();
+	ctx.font = `${RULER_FONT}px ${p.font}`;
+	ctx.fillStyle = p.onSurfaceVariant;
+	ctx.textAlign = 'left';
+	ctx.textBaseline = 'middle';
+	for (const t of r.ticks) ctx.fillText(t.label, t.x + 4, RULER_H / 2 - 2);
 }
 
 /** Whether a gesture shows a link somewhere else than the document: it, or one of its ends, has an override. */
@@ -501,9 +567,14 @@ function drawDots(ctx: CanvasRenderingContext2D, scene: Scene, entities: Network
 	ctx.globalAlpha = 1;
 }
 
-function drawThemeLine(ctx: CanvasRenderingContext2D, e: NetworkEntity & { kind: 'themeline' }, g: EntityGeom, s: DrawState, vr: Rect) {
+function drawThemeLine(ctx: CanvasRenderingContext2D, e: NetworkEntity & { kind: 'themeline' }, g: EntityGeom, s: DrawState, view: Rect) {
 	const z = s.view.zoom;
 	const line = g.line!;
+	// a bounded line (its start and end on a time axis) is drawn only where it is
+	const a = Math.max(view.x, line.x0 ?? -Infinity);
+	const b = Math.min(view.x + view.width, line.x1 ?? Infinity);
+	if (b < a) return;
+	const vr = { ...view, x: a, width: b - a };
 	const col = accent(s, e) ?? s.palette.onSurfaceVariant;
 	ctx.globalAlpha = s.dimmed.has(e.id) ? 0.25 : 1;
 	if (s.highlighted.has(e.id)) {
@@ -558,8 +629,10 @@ function outline(ctx: CanvasRenderingContext2D, scene: Scene, id: Id, color: str
 		ctx.strokeStyle = color;
 		ctx.lineWidth = width;
 		if (eg.line) {
-			ctx.strokeRect(vr.x - 10, eg.shape.y - pad, vr.width + 20, eg.shape.height + 2 * pad);
-			return { x: vr.x + 4 * width, y: eg.shape.y - pad };
+			const a = Math.max(vr.x - 10, (eg.line.x0 ?? -Infinity) - pad);
+			const b = Math.min(vr.x + vr.width + 10, (eg.line.x1 ?? Infinity) + pad);
+			ctx.strokeRect(a, eg.shape.y - pad, Math.max(0, b - a), eg.shape.height + 2 * pad);
+			return { x: a + 4 * width, y: eg.shape.y - pad };
 		}
 		const r = eg.shape;
 		shapePath(ctx, { x: r.x - pad, y: r.y - pad, width: r.width + 2 * pad, height: r.height + 2 * pad }, eg.round && !eg.label?.lines.length ? 'circle' : 'rounded', pad * 1.5);
@@ -624,13 +697,20 @@ function drawOverlays(ctx: CanvasRenderingContext2D, scene: Scene, s: DrawState,
 		ctx.setLineDash([]);
 	}
 	if (s.handles) {
-		for (const h of handlePoints(scene, s.handles)) {
+		for (const h of handlePoints(scene, s.handles, !!s.endHandles)) {
 			ctx.fillStyle = h.kind === 'mid' ? p.surface : p.primary;
 			ctx.strokeStyle = h.kind === 'mid' ? p.primary : p.surface;
 			ctx.lineWidth = 1.5 * k;
 			ctx.beginPath();
 			if (h.kind === 'resize') ctx.rect(h.x - 4 * k, h.y - 4 * k, 8 * k, 8 * k);
-			else ctx.arc(h.x, h.y, (h.kind === 'mid' ? 3.5 : 4.5) * k, 0, Math.PI * 2);
+			else if (h.kind === 'end') {
+				// a diamond: it slides along its line
+				ctx.moveTo(h.x, h.y - 5.5 * k);
+				ctx.lineTo(h.x + 5.5 * k, h.y);
+				ctx.lineTo(h.x, h.y + 5.5 * k);
+				ctx.lineTo(h.x - 5.5 * k, h.y);
+				ctx.closePath();
+			} else ctx.arc(h.x, h.y, (h.kind === 'mid' ? 3.5 : 4.5) * k, 0, Math.PI * 2);
 			ctx.fill();
 			ctx.stroke();
 		}
@@ -690,13 +770,14 @@ function drawOverlays(ctx: CanvasRenderingContext2D, scene: Scene, s: DrawState,
 	}
 }
 
-export type Handle = { kind: 'resize' | 'bend' | 'mid'; x: number; y: number; index: number; corner?: 'nw' | 'ne' | 'sw' | 'se' | 'e' };
+export type Handle = { kind: 'resize' | 'bend' | 'mid' | 'end'; x: number; y: number; index: number; corner?: 'nw' | 'ne' | 'sw' | 'se' | 'e' };
 
 /**
  * The handles of the item showing them: corners of a box or event, the bottom-right corner of an icon or circle (they stay square), the right
- * edge of a text block; the bends of a link and a "+" at the middle of each segment (drag it to add a bend there).
+ * edge of a text block; the bends of a link and a "+" at the middle of each segment (drag it to add a bend there); with `ends`, a link's
+ * ends on theme lines (index 0 `from`, 1 `to`: drag one along its line to set its time).
  */
-export function handlePoints(scene: Scene, id: Id): Handle[] {
+export function handlePoints(scene: Scene, id: Id, ends = false): Handle[] {
 	const e = scene.entities.get(id);
 	if (e) {
 		const r = scene.eg.get(id)!.shape;
@@ -708,9 +789,12 @@ export function handlePoints(scene: Scene, id: Id): Handle[] {
 		return [];
 	}
 	const g = scene.lg.get(id);
-	if (!g || g.ctrl) return [];
+	if (!g) return [];
+	const l = scene.links.get(id)!;
+	const tips: Handle[] = ends ? [l.from, l.to].flatMap((end, i): Handle[] => (scene.eg.get(endId(end))?.line ? [{ kind: 'end', ...(i ? g.b : g.a), index: i }] : [])) : [];
+	if (g.ctrl) return tips;
 	const pts = [g.a, ...g.bends, g.b];
-	const out: Handle[] = g.bends.map((b, i) => ({ kind: 'bend', x: b.x, y: b.y, index: i }));
+	const out: Handle[] = [...tips, ...g.bends.map((b, i): Handle => ({ kind: 'bend', x: b.x, y: b.y, index: i }))];
 	for (let i = 1; i < pts.length; i++) out.push({ kind: 'mid', x: (pts[i - 1].x + pts[i].x) / 2, y: (pts[i - 1].y + pts[i].y) / 2, index: i - 1 });
 	return out;
 }

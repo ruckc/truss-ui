@@ -112,7 +112,10 @@ export type TextEntity = EntityBase & {
 	align?: 'start' | 'center' | 'end';
 };
 
-/** A box that carries a date/time (an event). On a time axis, its x comes from `start` (and its width from `end` in proportional mode). */
+/**
+ * A box that carries a date/time (an event). On a time axis, its x comes from `start` (and its width from `end` in proportional mode, never
+ * less than `width`); an event whose `start` is not a usable time is placed as untimed, by its own x.
+ */
 export type EventEntity = EntityBase & {
 	kind: 'event';
 	start: TimeValue;
@@ -189,8 +192,10 @@ export type NetworkOp =
 	| { op: 'add'; item: NetworkItem; type: 'entity' | 'link' }
 	| { op: 'remove'; id: Id; type: 'entity' | 'link' }
 	/**
-	 * A position change (the most frequent op, kept small). A theme line's moves carry `y` only. With `timeAxis` set, a timed item (an event)
-	 * also moves vertically only and its moves carry `y` only. No op from a gesture ever touches `start`, `end` or a link end's `t`.
+	 * A position change (the most frequent op, kept small). A theme line's moves carry `y` only. With `timeAxis` set, a timed item (an event
+	 * with a start) also moves vertically only and its moves carry `y` only. No op from a gesture touches `start`, `end` or a link end's
+	 * `t` unless `timeEditable` is set: then a horizontal drag or nudge of an event reports a `set` of `start` (and `end`, shifted by the same
+	 * amount) in the same change as its `y` move, and a link end dragged along a theme line a `set` of that end with its new `t`.
 	 */
 	| { op: 'move'; id: Id; x?: number; y: number }
 	| { op: 'set'; id: Id; type: 'entity'; patch: Patch<NetworkEntity> }
@@ -268,9 +273,15 @@ export type GridOptions = {
 };
 
 export type TimeAxis = {
-	/** `proportional`: x is linear in time. `ordered`: distinct times are evenly spaced in order, gaps collapsed (with a break marker). */
+	/**
+	 * `proportional`: x is linear in time. `ordered`: distinct times are evenly spaced in order, gaps collapsed (a gap over three times the
+	 * median one gets a break marker on the ruler and, faintly, across the chart).
+	 */
 	mode: 'proportional' | 'ordered';
-	/** Chart units per millisecond at zoom 1 (proportional), or units between consecutive times (ordered). */
+	/**
+	 * Chart units per millisecond at zoom 1 (proportional; default: the chart's time span takes 2,000 units), or units between consecutive
+	 * times (ordered; default 120). The defaults follow the chart's times, so set `scale` and `origin` when times are edited.
+	 */
 	scale?: number;
 	/** Where t = origin sits (x = 0). Default: the earliest time in the chart. */
 	origin?: TimeValue;
@@ -316,13 +327,15 @@ export type NetworkProps = {
 	mode?: Mode;
 	grid?: GridOptions;
 	/**
-	 * A time axis: timed items (events) then drag vertically only and their moves carry no `x`, and they show no resize handles. The axis
-	 * itself (the ruler, placing items by time) arrives in a later release (P2); until then this only switches that behaviour on.
+	 * A time axis: an event's x comes from its `start` (and, proportional, its width from its `end`), a theme line spans its `start`..`end`,
+	 * a link end with `t` attaches at that time, and a ruler (`ruler`, default on) runs along the top. Untimed items keep their own x. Timed
+	 * items drag vertically only, their moves carry no `x`, and they show no resize handles.
 	 */
 	timeAxis?: TimeAxis | null;
 	/**
-	 * Times are evidence: no gesture changes `start`, `end` or a link end's `t`. `true` (horizontal drags on a time axis set the time)
-	 * arrives with the time axis in a later release (P2); until then it has no effect and logs a warning.
+	 * Times are evidence: by default no gesture changes `start`, `end` or a link end's `t`. `true`, on a time axis: a horizontal drag or a
+	 * Ctrl/⌘+arrow nudge of an event sets its time, and a link end dragged along a theme line sets its `t` (snapped to the ruler's ticks when
+	 * the grid snaps). Read-only wins. Without a time axis it has no effect (and logs a warning).
 	 */
 	timeEditable?: boolean;
 	/** IANA zone for dates on event frames and the ruler (default the browser's). */
@@ -443,7 +456,7 @@ export type NetworkLabels = {
 	peerSelected: string;
 	/** Name of the inline label field. */
 	editLabel: string;
-	/** Name of the time ruler (P2). */
+	/** Name of the time ruler (its screen-reader equivalent states the visible range). */
 	timeAxis: string;
 	/** Name of the minimap (P2). */
 	minimap: string;

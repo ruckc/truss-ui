@@ -35,8 +35,8 @@ export type EntityGeom = {
 	media: Media | null;
 	/** An event's date line. */
 	date: TextBlock | null;
-	/** A theme line: its y and stroke width (it spans the whole chart). */
-	line: { y: number; width: number } | null;
+	/** A theme line: its y, stroke width and, on a time axis, where it starts and ends (absent: it spans the chart that way). */
+	line: { y: number; width: number; x0?: number; x1?: number } | null;
 };
 
 /** Breaks `text` into at most `max` lines no wider than `width`, words first, then characters; an overflow ends in an ellipsis. */
@@ -126,10 +126,10 @@ function inside(e: NetworkEntity, shape: Rect, left: number, top: number, bold: 
 const centerOf = (r: Rect): Point => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 });
 
 /**
- * The geometry of an entity at a position (`at`, the entity's own x/y unless a gesture overrides it) and size. `format` turns an event's
- * start (and end) into its date line.
+ * The geometry of an entity at a position (`at`, the entity's own x/y unless a gesture overrides it, or its time's x on a time axis) and
+ * size. `format` turns an event's start (and end) into its date line. `span` bounds a theme line (its start and end on a time axis).
  */
-export function entityGeom(e: NetworkEntity, at: Point, measure: Measure, format: (e: NetworkEntity & { kind: 'event' }) => string): EntityGeom {
+export function entityGeom(e: NetworkEntity, at: Point, measure: Measure, format: (e: NetworkEntity & { kind: 'event' }) => string, span?: { x0?: number; x1?: number }): EntityGeom {
 	const { x, y } = at;
 	const base = { media: null, date: null, line: null, round: false, attrs: [], label: null } as Omit<EntityGeom, 'shape' | 'bounds' | 'center'>;
 	switch (e.kind) {
@@ -172,9 +172,14 @@ export function entityGeom(e: NetworkEntity, at: Point, measure: Measure, format
 		}
 		case 'themeline': {
 			const w = positive(e.width, 3);
-			const shape = { x: -1e9, y: y - w / 2, width: 2e9, height: w };
-			const label = e.label ? { lines: [e.label], x: 0, y: y - LINE_H - 2, align: 'start' as const, size: LABEL_FONT, bold: true, width: measure(e.label, LABEL_FONT, true) } : null;
-			return { ...base, shape, bounds: shape, center: { x: 0, y }, line: { y, width: w }, label };
+			const { x0, x1 } = span ?? {};
+			const left = x0 ?? -1e9;
+			const shape = { x: left, y: y - w / 2, width: Math.max(0, (x1 ?? 1e9) - left), height: w };
+			const label = e.label ? { lines: [e.label], x: x0 ?? 0, y: y - LINE_H - 2, align: 'start' as const, size: LABEL_FONT, bold: true, width: measure(e.label, LABEL_FONT, true) } : null;
+			const line: NonNullable<EntityGeom['line']> = { y, width: w };
+			if (x0 !== undefined) line.x0 = x0;
+			if (x1 !== undefined) line.x1 = x1;
+			return { ...base, shape, bounds: shape, center: { x: x0 ?? 0, y }, line, label };
 		}
 	}
 }
@@ -185,7 +190,7 @@ export function entityGeom(e: NetworkEntity, at: Point, measure: Measure, format
  * An end resolved against the entities: an entity's shape, or a point on a theme line (its `x` if set, else the point nearest the other end).
  * `parts` are the rest of the entity's visual footprint outside its shape (the label block and attribute rows under an icon or a circle).
  */
-export type Anchor = { center: Point; shape: Rect; round: boolean; line: { y: number; x: number | undefined } | null; parts?: Rect[] };
+export type Anchor = { center: Point; shape: Rect; round: boolean; line: { y: number; x: number | undefined; x0?: number; x1?: number } | null; parts?: Rect[] };
 
 /** The label block and attribute rows drawn outside an entity's shape (under an icon or a circle); empty when everything is inside it. */
 export function outside(g: EntityGeom): Rect[] {
@@ -262,7 +267,9 @@ export function clip(anchor: Anchor, to: Point): Point {
 const quad = (a: Point, c: Point, b: Point, t: number): Point => ({ x: (1 - t) ** 2 * a.x + 2 * (1 - t) * t * c.x + t * t * b.x, y: (1 - t) ** 2 * a.y + 2 * (1 - t) * t * c.y + t * t * b.y });
 
 /** The resolved point of an end before clipping: an entity's centre, or its point on a theme line. */
-const raw = (an: Anchor, toward: Point): Point => (an.line ? { x: an.line.x ?? toward.x, y: an.line.y } : an.center);
+const raw = (an: Anchor, toward: Point): Point => (an.line ? { x: clampTo(an.line.x ?? toward.x, an.line.x0, an.line.x1), y: an.line.y } : an.center);
+/** A point on a theme line stays on it: within its start and end (a bounded line on a time axis). */
+export const clampTo = (x: number, lo: number | undefined, hi: number | undefined) => Math.min(hi ?? Infinity, Math.max(lo ?? -Infinity, x));
 const at = (an: Anchor, toward: Point): Point => (an.line ? raw(an, toward) : clip(an, toward));
 
 /**

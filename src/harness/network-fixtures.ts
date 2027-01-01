@@ -140,3 +140,28 @@ export function themelines(): { entities: NetworkEntity[]; links: NetworkLink[] 
 	];
 	return { entities, links };
 }
+
+/**
+ * A large timed chart for the time axis (#447 P2): `n` events in 70 rows, six hours apart along the time, with some spans and labels, and `m`
+ * links between neighbours (theme lines every tenth row, links to them at a time). With `scale` 220 units per six hours, it is as wide as
+ * the `large` chart.
+ */
+export function timedLarge(n = 5000, m = 2000): { entities: NetworkEntity[]; links: NetworkLink[]; scale: number } {
+	const r = rng(4470);
+	const t0 = Date.UTC(2026, 0, 1);
+	const H6 = 6 * 3_600_000;
+	const entities: NetworkEntity[] = [];
+	for (let i = 0; i < n; i++) {
+		const row = i % 70;
+		const start = t0 + Math.floor(i / 70) * H6 + Math.floor(r() * 3_600_000);
+		entities.push({ id: `v${i}`, kind: 'event', start, end: i % 4 === 0 ? start + H6 * 2 : undefined, x: 0, y: row * 90, width: 150, height: 56, label: `Event ${i}`, attributes: i % 5 === 0 ? [{ value: `Ref ${i}` }] : undefined });
+	}
+	for (let k = 0; k < 7; k++) entities.push({ id: `line${k}`, kind: 'themeline', x: 0, y: k * 900 + 75, label: `Line ${k}`, start: t0 + k * H6, end: t0 + (60 + k) * H6 });
+	const links: NetworkLink[] = [];
+	for (let j = 0; j < m; j++) {
+		const a = Math.floor(r() * n);
+		if (j % 10 === 0) links.push({ id: `w${j}`, from: { id: `line${j % 7}`, t: t0 + Math.floor(a / 70) * H6 }, to: `v${a}`, direction: 'forward' });
+		else links.push({ id: `w${j}`, from: `v${a}`, to: `v${(a + (j % 2 ? 1 : 70)) % n}`, label: j % 25 === 0 ? 'rel' : undefined });
+	}
+	return { entities, links, scale: 220 / H6 };
+}

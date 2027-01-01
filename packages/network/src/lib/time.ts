@@ -1,0 +1,443 @@
+import type { LinkEnd, NetworkEntity, NetworkLink, TimeAxis, TimeValue } from './types.js';
+
+/**
+ * The time axis (truss-ui#447 P2): time ⇄ x, calendar ticks in a time zone, and the ruler's labels. Pure (Intl aside): the scene, the
+ * renderer, hit testing, layout, the exports and the editor all go through it, so a time is placed the same way everywhere.
+ */
+
+export const SECOND = 1000;
+export const MINUTE = 60 * SECOND;
+export const HOUR = 60 * MINUTE;
+export const DAY = 24 * HOUR;
+/** The range a Date holds (±100,000,000 days): a time outside it cannot be formatted, so it counts as no time. */
+export const TIME_MAX = 8.64e15;
+/** Chart units the chart's time span takes by default (proportional). */
+export const DEFAULT_SPAN_UNITS = 2000;
+/** Chart units between consecutive times by default (ordered). */
+export const DEFAULT_GAP_UNITS = 120;
+/** A gap between consecutive times this many times the median gap is collapsed visibly (ordered): a break marker shows it. */
+export const BREAK_RATIO = 3;
+/** Height of the ruler band, in CSS pixels (and chart units in an export). */
+export const RULER_H = 28;
+/** Least room between two ruler labels, in pixels. */
+export const LABEL_GAP = 12;
+/** The ruler's label font size. */
+export const RULER_FONT = 11;
+
+/** A usable time: a finite number of epoch milliseconds a Date can hold. */
+export const validTime = (t: unknown): t is number => typeof t === 'number' && Number.isFinite(t) && Math.abs(t) <= TIME_MAX;
+
+/** A time axis's mapping for one chart. */
+export type TimeScale = {
+	mode: 'proportional' | 'ordered';
+	/** Units per millisecond (proportional), or units between consecutive distinct times (ordered). */
+	scale: number;
+	/** The time at x = 0. */
+	origin: number;
+	/** Ordered: the chart's distinct times, ascending. Empty in proportional mode. */
+	times: Float64Array;
+	/** Ordered: the median gap between consecutive times (a day when there are fewer than two): the rate beyond the first and last. */
+	gap: number;
+	/** Ordered: indices `i` whose gap to `times[i + 1]` is collapsed visibly (over BREAK_RATIO times the median gap), ascending. */
+	breaks: number[];
+	/** The earliest and latest time in the chart (NaN for none). */
+	min: number;
+	max: number;
+	x(t: number): number;
+	t(x: number): number;
+	/** Ordered: the fractional index of a time among `times` (extrapolated at `gap` beyond either end). Proportional: days from the origin. */
+	index(t: number): number;
+};
+
+/** Times found in a chart, and how many present ones were unusable (not finite, or out of range). */
+export type ChartTimes = { times: number[]; bad: string[] };
+
+const endT = (end: LinkEnd) => (typeof end === 'string' ? undefined : end.t);
+
+/**
+ * The times a chart places: events' starts (and, proportional, their ends), theme lines' bounds and link ends' `t`. Values that are present
+ * but unusable are reported by item id in `bad` (the item is then placed as untimed).
+ */
+export function chartTimes(entities: readonly (NetworkEntity | null | undefined)[], links: readonly (NetworkLink | null | undefined)[], mode: TimeAxis['mode']): ChartTimes {
+	const times: number[] = [];
+	const bad: string[] = [];
+	const take = (id: string, v: unknown, required = false) => {
+		if (validTime(v)) times.push(v);
+		else if (v !== undefined || required) bad.push(id);
+	};
+	for (const e of entities) {
+		if (!e) continue;
+		if (e.kind === 'event') {
+			take(e.id, e.start, true);
+			if (mode === 'proportional') take(e.id, e.end);
+			else if (e.end !== undefined && !validTime(e.end)) bad.push(e.id);
+		} else if (e.kind === 'themeline') {
+			take(e.id, e.start);
+			take(e.id, e.end);
+		}
+	}
+	for (const l of links) {
+		if (!l) continue;
+		for (const end of [l.from, l.to]) if (end && typeof end === 'object') take(l.id, endT(end));
+	}
+	return { times, bad };
+}
+
+const positive = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0;
+
+/** The mapping of a time axis for a chart's times (in any order, duplicates and all; unusable values are skipped). */
+export function timeScale(axis: TimeAxis, input: readonly number[]): TimeScale {
+	const mode = axis.mode === 'ordered' ? 'ordered' : 'proportional';
+	let min = Infinity;
+	let max = -Infinity;
+	for (const t of input) {
+		if (!validTime(t)) continue;
+		if (t < min) min = t;
+		if (t > max) max = t;
+	}
+	const any = min <= max;
+	if (!any) min = max = NaN;
+	if (mode === 'proportional') {
+		const span = any ? max - min : 0;
+		const scale = positive(axis.scale) ? axis.scale : DEFAULT_SPAN_UNITS / (span > 0 ? span : DAY);
+		const origin = validTime(axis.origin) ? axis.origin : any ? min : 0;
+		return { mode, scale, origin, times: new Float64Array(0), gap: DAY, breaks: [], min, max, x: (t) => (t - origin) * scale, t: (x) => x / scale + origin, index: (t) => (t - origin) / DAY };
+	}
+	const sorted = Float64Array.from(input.filter(validTime)).sort();
+	let n = 0;
+	for (let i = 0; i < sorted.length; i++) if (i === 0 || sorted[i] !== sorted[n - 1]) sorted[n++] = sorted[i];
+	const times = sorted.slice(0, n);
+	const gaps = Array.from({ length: Math.max(0, n - 1) }, (_, i) => times[i + 1] - times[i]);
+	const median = gaps.length ? [...gaps].sort((a, b) => a - b)[gaps.length >> 1] : DAY;
+	const gap = median > 0 ? median : DAY;
+	const breaks = gaps.flatMap((g, i) => (g > BREAK_RATIO * gap ? [i] : []));
+	const scale = positive(axis.scale) ? axis.scale : DEFAULT_GAP_UNITS;
+	/** The fractional index of a time among the distinct times (extrapolated at the median gap beyond either end). */
+	const index = (t: number): number => {
+		if (!n) return (t - (validTime(axis.origin) ? axis.origin : 0)) / gap;
+		if (t <= times[0]) return (t - times[0]) / gap;
+		if (t >= times[n - 1]) return n - 1 + (t - times[n - 1]) / gap;
+		let lo = 0;
+		let hi = n - 1;
+		while (hi - lo > 1) {
+			const mid = (lo + hi) >> 1;
+			if (times[mid] <= t) lo = mid;
+			else hi = mid;
+		}
+		return lo + (t - times[lo]) / (times[lo + 1] - times[lo]);
+	};
+	const timeAt = (k: number): number => {
+		if (!n) return k * gap + (validTime(axis.origin) ? axis.origin : 0);
+		if (k <= 0) return times[0] + k * gap;
+		if (k >= n - 1) return times[n - 1] + (k - (n - 1)) * gap;
+		const i = Math.floor(k);
+		return times[i] + (k - i) * (times[i + 1] - times[i]);
+	};
+	const origin = validTime(axis.origin) ? axis.origin : n ? times[0] : 0;
+	const o = index(origin);
+	return { mode, scale, origin, times, gap, breaks, min, max, x: (t) => (index(t) - o) * scale, t: (x) => timeAt(x / scale + o), index };
+}
+
+/** Whether two scales place every time alike (the scene lays timed items out again only when they do not). */
+export function sameScale(a: TimeScale | null, b: TimeScale | null): boolean {
+	if (!a || !b) return a === b;
+	if (a.mode !== b.mode || a.scale !== b.scale || a.origin !== b.origin || a.times.length !== b.times.length) return false;
+	for (let i = 0; i < a.times.length; i++) if (a.times[i] !== b.times[i]) return false;
+	return true;
+}
+
+/** The x of a break marker between `times[i]` and `times[i + 1]` (ordered): halfway between them. */
+export const breakX = (s: TimeScale, i: number) => (s.x(s.times[i]) + s.x(s.times[i + 1])) / 2;
+
+/* ───────────── time zones ───────────── */
+
+/** Wall-clock fields: year (astronomical: 0 is 1 BC), month 1–12, day, hour, minute, second, millisecond. */
+export type Wall = [number, number, number, number, number, number, number];
+
+/** A wall clock as if it were UTC (its "naive" milliseconds), for any year (Date.UTC maps 0–99 to the 1900s). */
+export function naive(y: number, mo: number, d = 1, h = 0, mi = 0, s = 0, ms = 0): number {
+	const dt = new Date(0);
+	dt.setUTCFullYear(y, mo - 1, d);
+	dt.setUTCHours(h, mi, s, ms);
+	return dt.getTime();
+}
+/** The wall-clock fields of naive milliseconds. */
+export function wallOf(v: number): Wall {
+	const d = new Date(v);
+	return [d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds(), d.getUTCMilliseconds()];
+}
+
+const UTC = /^(utc|etc\/utc|etc\/gmt|gmt|z)$/i;
+
+/**
+ * An IANA time zone (the browser's when none is given or the name is not one the browser knows): wall clocks ⇄ instants, through Intl,
+ * so calendar ticks fall on local midnights and month starts across DST changes.
+ */
+export class Zone {
+	/** The zone as given and accepted, or undefined for the browser's. */
+	readonly name: string | undefined;
+	private parts: Intl.DateTimeFormat | null;
+	private memo = new Map<number, number>();
+	private formats = new Map<string, Intl.DateTimeFormat>();
+	constructor(timeZone?: string) {
+		let name: string | undefined;
+		try {
+			if (timeZone) new Intl.DateTimeFormat(undefined, { timeZone });
+			name = timeZone || undefined;
+		} catch {
+			name = undefined;
+		}
+		this.name = name;
+		const resolved = name ?? new Intl.DateTimeFormat().resolvedOptions().timeZone;
+		this.parts = UTC.test(resolved ?? '') ? null : new Intl.DateTimeFormat('en-US', { timeZone: name, hourCycle: 'h23', era: 'short', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' });
+	}
+	/** The wall clock of an instant, as naive milliseconds. */
+	wall(t: number): number {
+		if (!this.parts) return t;
+		const f: Record<string, string> = {};
+		for (const p of this.parts.formatToParts(t)) f[p.type] = p.value;
+		const y = Number(f.year);
+		const ms = ((t % SECOND) + SECOND) % SECOND;
+		return naive(f.era === 'BC' || f.era === 'B' ? 1 - y : y, Number(f.month), Number(f.day), Number(f.hour) % 24, Number(f.minute), Number(f.second), ms);
+	}
+	/** The instant a wall clock (naive milliseconds) names; in a DST gap, the one an offset either side gives (ticks dedupe). */
+	instant(v: number): number {
+		if (!this.parts) return v;
+		let t = this.memo.get(v);
+		if (t !== undefined) return t;
+		t = v - (this.wall(v) - v);
+		const off = this.wall(t) - t;
+		if (off !== v - t) t = v - off;
+		if (this.memo.size > 4096) this.memo.clear();
+		this.memo.set(v, t);
+		return t;
+	}
+	/** A formatter in this zone (cached by options). */
+	format(opts: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+		const key = JSON.stringify(opts);
+		let f = this.formats.get(key);
+		if (!f) this.formats.set(key, (f = new Intl.DateTimeFormat(undefined, { ...opts, timeZone: this.name })));
+		return f;
+	}
+}
+
+/* ───────────── ticks ───────────── */
+
+export type Unit = 'ms' | 'second' | 'minute' | 'hour' | 'day' | 'week' | 'month' | 'year';
+/** A tick step: `n` of a calendar unit, and its shortest length in milliseconds (a DST day is 23 hours, February 28 days). */
+export type Step = { unit: Unit; n: number; min: number };
+
+const step = (unit: Unit, n: number, min: number): Step => ({ unit, n, min });
+/** Every step the ruler uses, finest first. */
+export const STEPS: readonly Step[] = [
+	...[1, 10, 100].map((n) => step('ms', n, n)),
+	...[1, 5, 15, 30].map((n) => step('second', n, n * SECOND)),
+	...[1, 5, 15, 30].map((n) => step('minute', n, n * MINUTE)),
+	...[1, 3, 6, 12].map((n) => step('hour', n, n * HOUR - (n > 1 ? HOUR : 0))),
+	step('day', 1, 23 * HOUR),
+	step('week', 1, 7 * DAY - HOUR),
+	...[1, 3, 6].map((n) => step('month', n, n * 28 * DAY)),
+	...[1, 2, 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000].map((n) => step('year', n, n * 365 * DAY))
+];
+
+/** The start of the step's period that holds `t` (a wall-clock boundary in the zone: a local midnight, a month start, a year a multiple of `n`). */
+export function floorTime(t: number, s: Step, zone: Zone): number {
+	if (s.unit === 'ms') return Math.floor(t / s.n) * s.n;
+	const [y, mo, d, h, mi, sec] = wallOf(zone.wall(t));
+	const fl = (v: number) => Math.floor(v / s.n) * s.n;
+	let w: number;
+	switch (s.unit) {
+		case 'second': w = naive(y, mo, d, h, mi, fl(sec)); break;
+		case 'minute': w = naive(y, mo, d, h, fl(mi)); break;
+		case 'hour': w = naive(y, mo, d, fl(h)); break;
+		case 'day': w = naive(y, mo, d); break;
+		case 'week': {
+			const day = naive(y, mo, d);
+			w = day - ((new Date(day).getUTCDay() + 6) % 7) * DAY;
+			break;
+		}
+		case 'month': w = naive(y, fl(mo - 1) + 1); break;
+		default: w = naive(fl(y), 1);
+	}
+	const out = zone.instant(w);
+	// a DST gap can put the boundary after t: the one before it
+	return out > t ? zone.instant(addWall(w, s, -1)) : out;
+}
+
+/** Naive wall-clock milliseconds moved by `k` steps (calendar months and years, not fixed lengths). */
+export function addWall(w: number, s: Step, k: number): number {
+	const n = s.n * k;
+	switch (s.unit) {
+		case 'ms': return w + n;
+		case 'second': return w + n * SECOND;
+		case 'minute': return w + n * MINUTE;
+		case 'hour': return w + n * HOUR;
+		case 'day': return w + n * DAY;
+		case 'week': return w + n * 7 * DAY;
+		case 'month': {
+			const [y, mo, d, h, mi, sec, ms] = wallOf(w);
+			return naive(y, mo + n, d, h, mi, sec, ms);
+		}
+		default: {
+			const [y, mo, d, h, mi, sec, ms] = wallOf(w);
+			return naive(y + n, mo, d, h, mi, sec, ms);
+		}
+	}
+}
+
+/** `t` moved by `k` steps on the wall clock in the zone (a keyboard nudge: a month later is the same day and time next month). */
+export function shiftTime(t: number, s: Step, k: number, zone: Zone): number {
+	if (s.unit === 'ms' || s.unit === 'second' || s.unit === 'minute') return t + k * s.n * (s.unit === 'ms' ? 1 : s.unit === 'second' ? SECOND : MINUTE);
+	return zone.instant(addWall(zone.wall(t), s, k));
+}
+
+/** The boundaries of `s` from the one at or before `a` through the first after `b`, at most `cap` of them (deduplicated across DST gaps). */
+export function boundaries(a: number, b: number, s: Step, zone: Zone, cap = 2000): number[] {
+	const out: number[] = [];
+	const first = floorTime(a, s, zone);
+	if (s.unit === 'ms') {
+		for (let t = first; out.length < cap; t += s.n) {
+			out.push(t);
+			if (t > b) break;
+		}
+		return out;
+	}
+	let w = zone.wall(first);
+	for (let i = 0; out.length < cap && i < cap * 2; i++) {
+		const t = zone.instant(w);
+		if (!out.length || t > out[out.length - 1]) out.push(t);
+		if (t > b) break;
+		w = addWall(w, s, 1);
+	}
+	return out;
+}
+
+/** The nearest boundary of `s` to `t` (snapping a dragged time to the ruler's ticks). */
+export function snapTime(t: number, s: Step, zone: Zone): number {
+	const [a, b] = boundaries(t, t, s, zone, 3);
+	return b === undefined || t - a <= b - t ? a : b;
+}
+
+/** Label formats per unit, and the one a tick at a larger boundary (a midnight, a January, a New Year) uses instead. */
+const FORMATS: Record<Unit, [Intl.DateTimeFormatOptions, Intl.DateTimeFormatOptions | null]> = {
+	ms: [{ hour: '2-digit', minute: '2-digit', second: '2-digit', fractionalSecondDigits: 3, hourCycle: 'h23' }, null],
+	second: [{ hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }, null],
+	minute: [{ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }, { month: 'short', day: 'numeric' }],
+	hour: [{ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }, { month: 'short', day: 'numeric' }],
+	day: [{ month: 'short', day: 'numeric' }, { year: 'numeric', month: 'short', day: 'numeric' }],
+	week: [{ month: 'short', day: 'numeric' }, { year: 'numeric', month: 'short', day: 'numeric' }],
+	month: [{ month: 'short' }, { year: 'numeric' }],
+	year: [{ year: 'numeric' }, null]
+};
+/** Before year 1: the era is named too. */
+const ERA_BEFORE = naive(1, 1);
+
+/** A tick's label: the unit's format, or the larger one at a larger boundary (so the ruler says which day, month or year it is in). */
+export function tickLabel(t: number, s: Step, zone: Zone): string {
+	const [y, mo, d, h, mi, sec] = wallOf(zone.wall(t));
+	const [fine, big] = FORMATS[s.unit];
+	const bigger =
+		!!big &&
+		((s.unit === 'minute' || s.unit === 'hour') ? h === 0 && mi === 0 && sec === 0 : s.unit === 'month' ? mo === 1 : mo === 1 && d === 1 && (s.unit === 'day' || s.unit === 'week'));
+	const opts = bigger ? big! : fine;
+	return zone.format(t < ERA_BEFORE && 'year' in opts ? { ...opts, era: 'short' } : opts).format(t);
+}
+
+/** The ruler's format for an ordered axis: dates when every time is a local midnight, else dates and times (seconds when any has them). */
+export function orderedFormat(times: Float64Array, zone: Zone): Intl.DateTimeFormatOptions {
+	let time = false;
+	let seconds = false;
+	// a sample is enough to pick a format (the widest label is still measured on screen)
+	const k = Math.max(1, Math.ceil(times.length / 256));
+	for (let i = 0; i < times.length; i += k) {
+		const [, , , h, mi, sec, ms] = wallOf(zone.wall(times[i]));
+		if (h || mi || sec || ms) time = true;
+		if (sec || ms) seconds = true;
+	}
+	return time ? { dateStyle: 'short', timeStyle: seconds ? 'medium' : 'short' } : { dateStyle: 'medium' };
+}
+
+/** One tick of the ruler: its time, where it is (pixels from the view's left edge), its label and the label's width. */
+export type Tick = { t: TimeValue; x: number; label: string; width: number };
+export type Ruler = { ticks: Tick[]; step: Step | null; breaks: number[] };
+
+export type RulerView = { x: number; zoom: number; width: number };
+
+/** Label widths per measure, zone and unit (a unit's usual label, from a sample with two-digit fields; a wider one at a larger boundary may drop its neighbour). */
+const widths = new WeakMap<(text: string) => number, Map<string, number>>();
+const SAMPLE = naive(2000, 9, 28, 23, 58, 58, 888);
+
+/** The finest step whose ticks sit at least a label (plus LABEL_GAP) apart at this zoom (proportional). */
+export function rulerStep(s: TimeScale, zone: Zone, zoom: number, measure: (text: string) => number): Step {
+	const px = s.scale * zoom;
+	let memo = widths.get(measure);
+	if (!memo) widths.set(measure, (memo = new Map()));
+	for (const st of STEPS) {
+		const key = `${zone.name ?? ''}|${st.unit}`;
+		let w = memo.get(key);
+		if (w === undefined) memo.set(key, (w = measure(zone.format(FORMATS[st.unit][0]).format(SAMPLE))));
+		if (st.min * px >= w + LABEL_GAP) return st;
+	}
+	return STEPS[STEPS.length - 1];
+}
+
+const clampT = (t: number) => Math.max(-TIME_MAX, Math.min(TIME_MAX, t));
+
+/**
+ * The ruler for a view: ticks at calendar boundaries of the step the zoom allows (proportional), or at the distinct times, thinned to fit
+ * (ordered); break markers (ordered) at pixel positions. Work is proportional to what is visible. Labels sit right of their tick; one that
+ * would touch the previous label is dropped, so no two overlap.
+ */
+export function ruler(s: TimeScale, zone: Zone, view: RulerView, measure: (text: string) => number): Ruler {
+	const px = (x: number) => (x - view.x) * view.zoom;
+	const x0 = view.x;
+	const x1 = view.x + view.width / view.zoom;
+	const raw: { t: number; label: string }[] = [];
+	let st: Step | null = null;
+	const breaks: number[] = [];
+	if (s.mode === 'proportional') {
+		st = rulerStep(s, zone, view.zoom, measure);
+		const [a, b] = [clampT(s.t(x0)), clampT(s.t(x1))];
+		for (const t of boundaries(a, b, st, zone, 400)) raw.push({ t, label: '' });
+	} else if (s.times.length) {
+		const fmt = zone.format(orderedFormat(s.times, zone));
+		const n = s.times.length;
+		const k0 = Math.max(0, Math.ceil(s.index(s.t(x0))));
+		const k1 = Math.min(n - 1, Math.floor(s.index(s.t(x1))));
+		const wide = measure(fmt.format(s.times[Math.min(n - 1, k0)])) + LABEL_GAP;
+		const every = Math.max(1, Math.ceil(wide / (s.scale * view.zoom)));
+		for (let i = Math.ceil(k0 / every) * every; i <= k1; i += every) raw.push({ t: s.times[i], label: fmt.format(s.times[i]) });
+		for (const i of s.breaks) {
+			const bx = breakX(s, i);
+			if (bx >= x0 && bx <= x1) breaks.push(px(bx));
+		}
+	}
+	const ticks: Tick[] = [];
+	let right = -Infinity;
+	for (const r of raw) {
+		const x = px(s.x(r.t));
+		if (x < -0.5 || x > view.width + 0.5) continue;
+		const label = r.label || tickLabel(r.t, st!, zone);
+		const width = measure(label);
+		if (x + 4 < right + LABEL_GAP) continue;
+		ticks.push({ t: r.t, x, label, width });
+		right = x + 4 + width;
+	}
+	return { ticks, step: st, breaks };
+}
+
+/** The nearest of the distinct times to `t` (ordered snapping), or `t` when there are none. */
+export function nearestTime(s: TimeScale, t: number): number {
+	const n = s.times.length;
+	if (!n) return t;
+	return s.times[Math.max(0, Math.min(n - 1, Math.round(s.index(t))))];
+}
+
+/** The visible range of a view as text (the screen-reader equivalent of the ruler): a localised range, with times when a tick is under a day. */
+export function rangeText(s: TimeScale, zone: Zone, view: RulerView, st: Step | null): string {
+	const a = clampT(s.t(view.x));
+	const b = clampT(s.t(view.x + view.width / view.zoom));
+	const fine = st ? st.min < DAY : Math.abs(b - a) < 2 * DAY;
+	const f = zone.format(fine ? { dateStyle: 'medium', timeStyle: st && st.min < MINUTE ? 'medium' : 'short' } : { dateStyle: 'medium' });
+	return f.formatRange(Math.min(a, b), Math.max(a, b));
+}

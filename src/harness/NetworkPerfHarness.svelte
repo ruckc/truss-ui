@@ -3,10 +3,12 @@
 	// arrays from applyOps), not deep proxies, so what is timed is the chart. `touchAll` hands it a document in which every item changed.
 	import { untrack } from 'svelte';
 	import { Network, applyOps, type NetworkChange, type NetworkEntity, type NetworkLink, type Id, type LayoutKind, type LayoutOptions } from '@ruckc/truss-network';
-	import { large } from './network-fixtures';
+	import { large, timedLarge } from './network-fixtures';
 
-	let { n = 5000, m = 10000, selection = $bindable([]) }: { n?: number; m?: number; selection?: Id[] } = $props();
-	const doc = untrack(() => large(n, m));
+	// `timed`: the time-axis fixture instead (events placed by time on a proportional axis, n events and m links)
+	let { n = 5000, m = 10000, timed = false, selection = $bindable([]) }: { n?: number; m?: number; timed?: boolean; selection?: Id[] } = $props();
+	const doc = untrack(() => (timed ? timedLarge(n, m) : large(n, m)));
+	const timeAxis = 'scale' in doc ? { mode: 'proportional' as const, scale: doc.scale } : null;
 	let entities = $state.raw<NetworkEntity[]>(doc.entities);
 	let links = $state.raw<NetworkLink[]>(doc.links);
 	let net = $state<ReturnType<typeof Network>>();
@@ -34,4 +36,4 @@
 	}
 </script>
 
-<Network bind:this={net} label="Large chart" {entities} {links} bind:selection viewport={{ x: 0, y: 0, zoom: 1 }} {onchange} />
+<Network bind:this={net} label="Large chart" {entities} {links} {timeAxis} bind:selection viewport={{ x: 0, y: 0, zoom: 1 }} {onchange} />

@@ -26,7 +26,8 @@
 	import { cssvars } from './cssvars.js';
 	import { Scene } from './scene.js';
 	import { Editor } from './editor.js';
-	import { draw, Layer, Pictures, viewRect } from './render.js';
+	import { draw, Layer, Pictures, viewRect, viewRuler, type TimeAxisState } from './render.js';
+	import { rangeText, rulerStep, RULER_FONT, Zone } from './time.js';
 	import { buildSvg } from './export-svg.js';
 	import { cull, exportSet, MAX_PAGES, PICTURE_BUDGET, pictureSource, pngScale, printPages, printPlan, readable, themed, toPng, type ExportSet, type Orientation, type PageSize, type PrintFit } from './export.js';
 	import { readPalette, ColorCache, type Palette } from './theme.js';
@@ -51,11 +52,14 @@
 		mode?: Mode;
 		/** Grid cell size, snapping of drags and resizes, and a dot grid. */
 		grid?: GridOptions;
-		/** A time axis: events drag vertically only (moves without `x`) and have no resize handles. The axis itself arrives in P2. */
+		/**
+		 * A time axis: events are placed by their start (proportional: as wide as their span), bounded theme lines span their times, link ends
+		 * attach at their `t`, and a ruler runs along the top. Timed events drag vertically only and have no resize handles.
+		 */
 		timeAxis?: TimeAxis | null;
-		/** Time editing arrives with the time axis (P2); until then no gesture changes a time and `true` logs a warning. */
+		/** On a time axis, horizontal drags and Ctrl/⌘+arrow nudges of events set their times, and a link end dragged along a theme line sets its `t`. */
 		timeEditable?: boolean;
-		/** IANA zone for event dates (default the browser's). */
+		/** IANA zone for event dates and the ruler (default the browser's). */
 		timeZone?: string;
 		/** Hidden, dimmed and highlighted ids (search results, filters). Hidden items take no clicks and leave keyboard navigation and the list. */
 		emphasis?: Emphasis;
@@ -222,15 +226,22 @@
 		return w;
 	};
 	const formats = new Map<string, Intl.DateTimeFormat>();
+	/** An event's date line: its `dateFormat` (default date and time) in its own zone if it names one, else the chart's `timeZone`. */
 	const formatDate = (e: NetworkEntity & { kind: 'event' }) => {
 		const opts = e.dateFormat ?? { dateStyle: 'medium', timeStyle: 'short' };
 		const k = JSON.stringify(opts);
 		let f = formats.get(k);
 		if (!f) {
+			const zoned = timeZone && !opts.timeZone ? { ...opts, timeZone } : opts;
 			try {
-				f = new Intl.DateTimeFormat(undefined, { ...opts, timeZone });
+				f = new Intl.DateTimeFormat(undefined, zoned);
 			} catch {
-				f = new Intl.DateTimeFormat(undefined, opts);
+				// a zone (or an option) the browser does not know: the browser's zone, then the defaults
+				try {
+					f = new Intl.DateTimeFormat(undefined, { ...opts, timeZone: undefined });
+				} catch {
+					f = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+				}
 			}
 			formats.set(k, f);
 		}
@@ -240,6 +251,12 @@
 	};
 
 	const scene = new Scene(measure, formatDate);
+	/** The zone the ruler's ticks, time snapping and nudges follow. */
+	const zone = $derived(new Zone(timeZone));
+	const rulerOn = () => !!timeAxis && timeAxis.ruler !== false && !!scene.time;
+	const rulerMeasure = (text: string) => measure(text, RULER_FONT);
+	/** The time axis as the renderer takes it (null without one). */
+	const axisState = (): TimeAxisState | null => (scene.time ? { time: scene.time, zone, ruler: rulerOn(), measure: rulerMeasure } : null);
 	let palette: Palette;
 	let colors: ColorCache;
 	let glyphs = new GlyphCache(untrack(() => icons));
@@ -258,7 +275,10 @@
 
 	const editor = new Editor({
 		scene,
-		props: () => ({ readonly, mode, timeAxis: !!timeAxis, grid, hidden: (id) => hidden.has(id), reducedMotion: prefersReducedMotion, oncreate, onactivate, oncontextmenu }),
+		props: () => ({
+			readonly, mode, timeAxis: !!timeAxis, timeEditable: !!timeEditable, zone, grid, hidden: (id) => hidden.has(id), reducedMotion: prefersReducedMotion, oncreate, onactivate, oncontextmenu,
+			tickStep: () => (scene.time?.mode === 'proportional' && measureCtx ? rulerStep(scene.time, zone, view.zoom, rulerMeasure) : null)
+		}),
 		emit: (c) => onchange?.(c),
 		selection: () => selection,
 		select: (ids) => {
@@ -305,11 +325,34 @@
 			marquee: editor.g?.kind === 'marquee' ? editor.g.rect : null,
 			draft: draft(),
 			grid: { size: grid?.size ?? 16, visible: !!grid?.visible },
-			handles: editor.handlesFor()
+			handles: editor.handlesFor(),
+			endHandles: editor.timesEditable(),
+			axis: axisState()
 		});
+		axisText();
 		// one User Timing measure a frame, for profiling (and the perf check): kept out of the buffer, observers still see it
 		performance.measure('truss-network:frame', { start: t0 });
 		performance.clearMeasures('truss-network:frame');
+	}
+	/**
+	 * The ruler's screen-reader equivalent: the visible range, as text (named by `labels.timeAxis`). Brought up to date a little after the view
+	 * settles, not on every frame of a pan.
+	 */
+	let rangeLabel = $state('');
+	let rangeKey = '';
+	let rangeTimer: ReturnType<typeof setTimeout> | undefined;
+	function axisText() {
+		const a = axisState();
+		if (!a?.ruler) return;
+		const key = `${view.x}|${view.zoom}|${size.width}|${scene.docVersion}|${zone.name}`;
+		if (key === rangeKey) return;
+		rangeKey = key;
+		clearTimeout(rangeTimer);
+		rangeTimer = setTimeout(() => {
+			const now = axisState();
+			if (!alive || !now?.ruler) return;
+			rangeLabel = rangeText(now.time, now.zone, { x: view.x, zoom: view.zoom, width: size.width }, viewRuler(now, view, size.width).step);
+		}, 120);
 	}
 	function draft() {
 		const d = editor.g?.kind === 'link' && editor.g.started ? editor.g : editor.keyLink;
@@ -388,9 +431,23 @@
 		});
 	});
 
-	// time editing arrives with the time axis, in a later release: until then no gesture changes a time, whatever this says
+	// time editing needs a time axis: without one nothing is placed by time, so no gesture changes a time (said once)
+	let editWarned = false;
 	$effect(() => {
-		if (timeEditable) console.warn('[truss-network] `timeEditable` has no effect yet: time editing arrives with the time axis. No gesture changes start, end or t.');
+		if (!timeEditable || timeAxis || editWarned) return;
+		editWarned = true;
+		console.warn('[truss-network] `timeEditable` needs a `timeAxis`: without one no gesture changes start, end or t.');
+	});
+
+	// the time axis: what it places is laid out again when it (or any of its fields) changes
+	$effect.pre(() => {
+		const a = timeAxis;
+		void [a?.mode, a?.scale, a?.origin, a?.ruler];
+		untrack(() => {
+			scene.setAxis(a ? { ...a } : null);
+			rangeKey = '';
+			invalidate();
+		});
 	});
 
 	$effect.pre(() => {
@@ -432,7 +489,7 @@
 
 	// anything else that changes the picture
 	$effect(() => {
-		void [selection, hidden, dimmed, highlighted, peers, grid, mode, readonly, focusVisible, focusId];
+		void [selection, hidden, dimmed, highlighted, peers, grid, mode, readonly, focusVisible, focusId, timeEditable];
 		invalidate();
 	});
 
@@ -452,6 +509,7 @@
 		untrack(() => {
 			formats.clear();
 			scene.relayout();
+			rangeKey = '';
 			invalidate();
 		});
 	});
@@ -482,6 +540,7 @@
 			clearTimeout(sayTimer);
 			clearTimeout(remoteTimer);
 			clearTimeout(againTimer);
+			clearTimeout(rangeTimer);
 			layoutCtl?.abort();
 			finishAnimation();
 			runner?.destroy();
@@ -600,7 +659,7 @@
 		const lg = scene.lg.get(ed.id);
 		const k = view.zoom;
 		const toScreen = (p: Point) => ({ x: (p.x - view.x) * k, y: (p.y - view.y) * k });
-		if (g?.line) return { x: 8, y: (g.line.y - view.y) * k - 28, width: 220, size: 12, multiline: false };
+		if (g?.line) return { x: Math.max(8, ((g.line.x0 ?? -Infinity) - view.x) * k + 8), y: (g.line.y - view.y) * k - 28, width: 220, size: 12, multiline: false };
 		if (g) {
 			const r = g.label && g.label.align === 'center' ? { x: g.label.x - Math.max(g.shape.width, 140) / 2, y: g.label.y, width: Math.max(g.shape.width, 140) } : g.label ? { x: g.label.x - (g.label.align === 'start' ? 0 : g.label.width), y: g.label.y, width: g.label.width } : { x: g.shape.x, y: g.shape.y, width: g.shape.width };
 			const s = toScreen(r);
@@ -783,10 +842,11 @@
 	function prepare(options: ExportOptions) {
 		let sc = scene;
 		if (scene.overrides.size) {
-			sc = new Scene(measure, formatDate);
+			sc = new Scene(measure, formatDate, () => {});
+			sc.setAxis(scene.axis);
 			sc.sync(entities, links);
 		}
-		const set = exportSet(sc, options.scope ?? 'all', { hidden: (id) => hidden.has(id), selection: selSet, view: viewRect(view, size.width, size.height), labelWidth: (t) => measure(t, ATTR_FONT) });
+		const set = exportSet(sc, options.scope ?? 'all', { hidden: (id) => hidden.has(id), selection: selSet, view: viewRect(view, size.width, size.height), labelWidth: (t) => measure(t, ATTR_FONT), ruler: !!sc.time && rulerOn() });
 		return { sc, set, theme: themed(root, options.theme ?? 'current', { palette, colors }), pics: pictureSource((u) => pictures.get(u)), id: `trn-${uid}-${++exports}` };
 	}
 	type Prepared = ReturnType<typeof prepare>;
@@ -798,7 +858,8 @@
 			picture: (url) => p.pics.get(url),
 			title: label,
 			idPrefix: id,
-			size: paper
+			size: paper,
+			time: p.sc.time ? { scale: p.sc.time, zone, ruler: set.ruler ?? null, label: L.timeAxis } : null
 		});
 	}
 	function warnPictures(p: Prepared, what: string) {
@@ -843,7 +904,8 @@
 				styleKey, layer: new Layer(), again: () => {},
 				palette: p.theme.palette, colors: p.theme.colors, glyphs, pictures: pics, view: { x: rect.x, y: rect.y, zoom: 1 }, width: rect.width, height: rect.height, dpr: k,
 				selection: options.overlays ? selSet : new Set(), focus: null, hidden: skip, dimmed, highlighted, peers: options.overlays ? peers : [], editing: null,
-				marquee: null, draft: null, grid: { size: 16, visible: false }, handles: null
+				marquee: null, draft: null, grid: { size: 16, visible: false }, handles: null,
+				axis: p.sc.time ? { time: p.sc.time, zone, ruler: !!p.set.ruler, measure: rulerMeasure } : null
 			});
 			if (options.background !== 'transparent') {
 				ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -913,7 +975,7 @@
 	tabindex="0"
 	aria-label={label}
 	aria-roledescription={L.chart}
-	aria-describedby="{uid}-help"
+	aria-describedby={rangeLabel && rulerOn() ? `${uid}-help ${uid}-axis` : `${uid}-help`}
 	aria-activedescendant={activeId}
 	data-renderer="canvas"
 	{onkeydown}
@@ -952,6 +1014,10 @@
 		{/each}
 	</ul>
 	<p id="{uid}-help" class="sr-only">{L.instructions}</p>
+	{#if rangeLabel && timeAxis && timeAxis.ruler !== false}
+		<!-- the ruler's screen-reader equivalent: the visible range of time -->
+		<div id="{uid}-axis" class="sr-only" role="group" aria-label={L.timeAxis}>{rangeLabel}</div>
+	{/if}
 	<div class="sr-only" aria-live="polite">{announcement}</div>
 	{#if editing}
 		{#if boxOf(editing).multiline}

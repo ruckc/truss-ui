@@ -1,15 +1,22 @@
-import { endId } from './geometry.js';
+import { clampTo, endId } from './geometry.js';
 import { clampZoom, fitView, nearestInDirection, revealView, snap, zoomAround, type Direction } from './nav.js';
 import { handlePoints, type Handle } from './render.js';
 import type { Scene } from './scene.js';
+import { nearestTime, shiftTime, snapTime, validTime, STEPS, type Step, type Zone } from './time.js';
 import type { ChangeAction, ChangeOrigin, ContextMenuEvent, GridOptions, HitTarget, Id, LinkEnd, Mode, NetworkChange, NetworkEntity, NetworkItem, NetworkLink, NetworkOp, Point, Rect, Viewport } from './types.js';
 
 /** What the editor reads from the component, fresh on every use. */
 export type EditorProps = {
 	readonly: boolean;
 	mode: Mode;
-	/** A time axis is set: timed items (events, theme lines with a start) move vertically only, and their moves carry no `x`. */
+	/** A time axis is set: timed items (events with a start) move vertically only, and their moves carry no `x` (unless `timeEditable`). */
 	timeAxis: boolean;
+	/** On a time axis, horizontal drags and nudges of timed items set their times, and a link end dragged along a theme line sets its `t`. */
+	timeEditable: boolean;
+	/** The ruler's tick step at the current zoom (proportional axis), for snapping and nudging times; null otherwise. */
+	tickStep: () => Step | null;
+	/** The time zone ticks and nudges follow. */
+	zone: Zone;
 	grid: GridOptions | undefined;
 	hidden: (id: Id) => boolean;
 	reducedMotion: () => boolean;
@@ -36,16 +43,23 @@ export type EditorHost = {
 };
 
 type Pos = { x: number; y: number };
-type Drag = { kind: 'drag'; gid: string; started: boolean; at: Point; primary: Id; start: Map<Id, Pos>; now: Map<Id, Pos>; lines: Set<Id> };
+type Times = { start: number; end?: number };
+/**
+ * `lines`: items that move vertically only. `timed`: items whose horizontal moves set their times (time editing), with their times at the
+ * start; `times` their current ones, and `retimed` those the gesture has changed (their `set` ops are reported from then on).
+ */
+type Drag = { kind: 'drag'; gid: string; started: boolean; at: Point; primary: Id; start: Map<Id, Pos>; now: Map<Id, Pos>; lines: Set<Id>; timed: Map<Id, Times>; times: Map<Id, Times>; retimed: Set<Id> };
+/** A link end dragged along its theme line (time editing): `which` end, as it was and as it is now. */
+type EndDrag = { kind: 'end'; gid: string; started: boolean; at: Point; id: Id; which: 'from' | 'to'; start: LinkEnd; now: LinkEnd };
 type Resize = { kind: 'resize'; gid: string; started: boolean; at: Point; id: Id; handle: Handle; start: Record<string, number>; now: Record<string, number>; orig: Record<string, number | null> };
 type Bend = { kind: 'bend'; gid: string; started: boolean; at: Point; id: Id; index: number; insert: boolean; start: Point[] | undefined; now: Point[] };
 type Draft = { kind: 'link'; gid: string; started: boolean; at: Point; from: LinkEnd; fromPt: Point; to: Point; origin: ChangeOrigin };
 type Pan = { kind: 'pan'; last: Point; vel: Point; t: number; moved: boolean };
 type Marquee = { kind: 'marquee'; at: Point; rect: Rect; base: Id[] };
 type Press = { kind: 'press'; at: Point; target: HitTarget; wasOnly: boolean; shift: boolean };
-type Gesture = Drag | Resize | Bend | Draft | Pan | Marquee | Press;
+type Gesture = Drag | Resize | Bend | Draft | Pan | Marquee | Press | EndDrag;
 
-const ACTION = { drag: 'move', resize: 'resize', bend: 'bend', link: 'add-link' } as const;
+const ACTION = { drag: 'move', resize: 'resize', bend: 'bend', link: 'add-link', end: 'reconnect' } as const;
 const DRAG_PX = 3;
 const HIT_PX = 6;
 const SLOW_CLICK_MS = 450;
@@ -54,6 +68,8 @@ let seq = 0;
 export const newId = (prefix: string) => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${prefix}-${Date.now().toString(36)}-${++seq}`);
 
 const entityMove = (e: NetworkEntity, p: Pos, yOnly: boolean): NetworkOp => (yOnly ? { op: 'move', id: e.id, y: p.y } : { op: 'move', id: e.id, x: p.x, y: p.y });
+/** An event's times as a `set` patch. */
+const timesPatch = (t: Times): Record<string, number> => ({ ...t });
 const rectOf = (a: Point, b: Point): Rect => ({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(a.x - b.x), height: Math.abs(a.y - b.y) });
 
 /**
@@ -89,11 +105,26 @@ export class Editor {
 		return !this.p.readonly;
 	}
 	/**
-	 * Whether an entity moves vertically only: a theme line always, and on a time axis an event (it is placed by its time). Its moves carry
-	 * `y` alone. No gesture changes a time: time editing arrives with the axis itself, in a later release.
+	 * Whether an entity moves vertically only: a theme line always, and on a time axis a timed event (it is placed by its time) unless times
+	 * are editable. Its moves carry `y` alone.
 	 */
 	private yOnly(e: NetworkEntity) {
-		return e.kind === 'themeline' || (this.p.timeAxis && e.kind === 'event');
+		return e.kind === 'themeline' || (this.timedEvent(e) && !this.timesEditable());
+	}
+	/** An event placed by its time: on a time axis, with a usable start. */
+	private timedEvent(e: NetworkEntity) {
+		return this.p.timeAxis && e.kind === 'event' && validTime(e.start);
+	}
+	/** Whether gestures may change times: `timeEditable` on a time axis, and not read-only (read-only wins). */
+	timesEditable() {
+		return this.p.timeEditable && this.p.timeAxis && !!this.h.scene.time && this.editable();
+	}
+	/** A time snapped to the ruler: the nearest tick of the current step (proportional) or the nearest of the chart's times (ordered). */
+	private snapT(t: number): number {
+		const time = this.h.scene.time!;
+		if (time.mode === 'ordered') return nearestTime(time, t);
+		const st = this.p.tickStep();
+		return st ? snapTime(t, st, this.p.zone) : t;
 	}
 	/** The entity whose links Tab is going through. */
 	private tabOwner: Id | null = null;
@@ -123,7 +154,7 @@ export class Editor {
 		const id = this.handlesFor();
 		if (!id) return null;
 		const r = HIT_PX / this.zoom;
-		return handlePoints(this.h.scene, id).find((h) => Math.abs(h.x - p.x) <= r && Math.abs(h.y - p.y) <= r) ?? null;
+		return handlePoints(this.h.scene, id, this.timesEditable()).find((h) => Math.abs(h.x - p.x) <= r && Math.abs(h.y - p.y) <= r) ?? null;
 	}
 
 	/** The single selected, unlocked item that shows resize or bend handles (none when read-only or outside select mode). */
@@ -169,11 +200,16 @@ export class Editor {
 	}
 
 	private endAt(t: HitTarget & { id: Id }, at: Point): LinkEnd {
-		return t.type === 'themeline' ? { id: t.id, x: Math.round(at.x) } : t.id;
+		return t.type === 'themeline' ? this.lineEnd(t.id, at.x) : t.id;
+	}
+	/** A new link's end on a theme line: its x, and with time editing on a time axis its time there too. */
+	private lineEnd(id: Id, x: number): LinkEnd {
+		const at = this.h.scene.lineAt(id, x);
+		return this.timesEditable() && at.t !== undefined ? { id, x: Math.round(at.x), t: at.t } : { id, x: Math.round(at.x) };
 	}
 	private endPoint(t: HitTarget & { id: Id }, at: Point): Point {
 		const g = this.h.scene.eg.get(t.id)!;
-		return g.line ? { x: at.x, y: g.line.y } : g.center;
+		return g.line ? { x: clampTo(at.x, g.line.x0, g.line.x1), y: g.line.y } : g.center;
 	}
 
 	private startPan(client: Point) {
@@ -183,6 +219,14 @@ export class Editor {
 	private pressHandle(handle: Handle, at: Point) {
 		const id = this.handlesFor()!;
 		const gid = newId('g');
+		if (handle.kind === 'end') {
+			const which = handle.index ? 'to' : 'from';
+			const end = (this.h.scene.overrides.get(id)?.[which] ?? this.h.scene.links.get(id)![which]) as LinkEnd;
+			this.settling.delete(id);
+			this.h.scene.freezeTime(true);
+			this.g = { kind: 'end', gid, started: false, at, id, which, start: end, now: end };
+			return;
+		}
 		if (handle.kind === 'resize') {
 			const e = this.h.scene.shown(id)!;
 			const r = this.h.scene.eg.get(id)!.shape;
@@ -228,6 +272,7 @@ export class Editor {
 		if (g.kind === 'drag') this.moveDrag(g, at);
 		else if (g.kind === 'resize') this.moveResize(g, at);
 		else if (g.kind === 'bend') this.moveBend(g, at);
+		else if (g.kind === 'end') this.moveEnd(g, at);
 		else {
 			g.to = at;
 			this.h.invalidate();
@@ -251,7 +296,15 @@ export class Editor {
 		);
 		const primary = press.target.type === 'entity' && ids.includes(press.target.id) ? press.target.id : ids[0];
 		const lines = new Set(ids.filter((id) => this.yOnly(this.h.scene.entities.get(id)!)));
-		const g: Drag = { kind: 'drag', gid: newId('g'), started: true, at: press.at, primary, start, now: new Map(start), lines };
+		const timed = new Map<Id, Times>();
+		if (this.timesEditable())
+			for (const id of ids) {
+				const e = this.h.scene.shown(id)!;
+				if (e.kind === 'event' && this.timedEvent(e)) timed.set(id, validTime(e.end) ? { start: e.start, end: e.end } : { start: e.start });
+			}
+		// the mapping stays as it is while times are dragged (a new earliest time would move everything under the pointer)
+		if (timed.size) this.h.scene.freezeTime(true);
+		const g: Drag = { kind: 'drag', gid: newId('g'), started: true, at: press.at, primary, start, now: new Map(start), lines, timed, times: new Map(timed), retimed: new Set() };
 		this.g = g;
 		this.emit('begin', g.gid, [], 'pointer', 'move');
 		this.moveDrag(g, at);
@@ -271,25 +324,60 @@ export class Editor {
 		let dx = at.x - g.at.x;
 		let dy = at.y - g.at.y;
 		const s = this.snapSize();
+		const time = this.h.scene.time;
+		const lead = g.timed.get(g.primary);
 		if (s) {
 			const p0 = g.start.get(g.primary)!;
-			dx = g.lines.has(g.primary) ? dx : snap(p0.x + dx, s) - p0.x;
+			// a timed primary snaps to the ruler's ticks instead of the grid (below); the rest follow it by the same distance
+			dx = g.lines.has(g.primary) || lead ? dx : snap(p0.x + dx, s) - p0.x;
 			dy = snap(p0.y + dy, s) - p0.y;
 		}
+		if (s && lead && time) {
+			const x0 = time.x(lead.start);
+			dx = time.x(this.snapT(time.t(x0 + dx))) - x0;
+		}
 		for (const [id, p0] of g.start) {
+			const t0 = g.timed.get(id);
+			if (t0 && time) {
+				// its time follows the horizontal move (through the axis: in ordered mode, between the neighbouring times); `end` keeps the span
+				const start = Math.round(time.t(time.x(t0.start) + dx));
+				const now = t0.end === undefined ? { start } : { start, end: t0.end + (start - t0.start) };
+				if (start !== t0.start) g.retimed.add(id);
+				g.times.set(id, now);
+				g.now.set(id, { x: p0.x, y: p0.y + dy });
+				this.h.scene.override(id, { y: p0.y + dy, ...now });
+				continue;
+			}
 			const p = { x: g.lines.has(id) ? p0.x : p0.x + dx, y: p0.y + dy };
 			g.now.set(id, p);
 			this.h.scene.override(id, g.lines.has(id) ? { y: p.y } : p);
 		}
-		this.emit('update', g.gid, this.dragOps(g, g.now), 'pointer', 'move');
+		this.emit('update', g.gid, this.dragOps(g, g.now, g.times), 'pointer', 'move');
 		this.h.invalidate();
 	}
 
-	private dragOps(g: Drag, pos: Map<Id, Pos>): NetworkOp[] {
-		return [...pos].filter(([id]) => this.h.scene.entities.has(id)).map(([id, p]) => {
+	/** A drag's ops: a move per entity (`y` only for those that move vertically only or by time), and a `set` of the times it changed. */
+	private dragOps(g: Drag, pos: Map<Id, Pos>, times: Map<Id, Times>): NetworkOp[] {
+		return [...pos].filter(([id]) => this.h.scene.entities.has(id)).flatMap(([id, p]): NetworkOp[] => {
 			const e = this.h.scene.entities.get(id)!;
-			return entityMove(e, p, this.yOnly(e));
+			if (!g.timed.has(id)) return [entityMove(e, p, this.yOnly(e))];
+			const move: NetworkOp = { op: 'move', id, y: p.y };
+			return g.retimed.has(id) ? [move, { op: 'set', id, type: 'entity', patch: timesPatch(times.get(id)!) }] : [move];
 		});
+	}
+
+	/** A link end slides along its theme line: its time is the time where the pointer is (snapped to the ruler when snapping is on). */
+	private moveEnd(g: EndDrag, at: Point) {
+		const sc = this.h.scene;
+		const time = sc.time!;
+		const line = sc.eg.get(endId(g.start))?.line;
+		let t = time.t(clampTo(at.x, line?.x0, line?.x1));
+		if (this.snapSize()) t = this.snapT(t);
+		t = Math.round(t);
+		g.now = typeof g.start === 'string' ? { id: g.start, t } : { ...g.start, t };
+		sc.override(g.id, { [g.which]: g.now });
+		this.emit('update', g.gid, [{ op: 'set', id: g.id, type: 'link', patch: { [g.which]: g.now } }], 'pointer', 'reconnect');
+		this.h.invalidate();
 	}
 
 	private moveResize(g: Resize, at: Point) {
@@ -357,7 +445,7 @@ export class Editor {
 		const g = this.g;
 		if (!g) return;
 		// turned read-only while the gesture ran: it is cancelled (with its begin values), never ended
-		if ((g.kind === 'drag' || g.kind === 'resize' || g.kind === 'bend' || g.kind === 'link') && !this.editable()) {
+		if ((g.kind === 'drag' || g.kind === 'resize' || g.kind === 'bend' || g.kind === 'link' || g.kind === 'end') && !this.editable()) {
 			this.cancel();
 			return;
 		}
@@ -379,10 +467,14 @@ export class Editor {
 			case 'link':
 				return this.finishLink(g, at);
 		}
+		if (g.kind === 'end' || (g.kind === 'drag' && g.timed.size)) this.h.scene.freezeTime(false);
 		if (!g.started) return;
 		if (g.kind === 'drag') {
-			this.emit('end', g.gid, this.dragOps(g, g.now), 'pointer', 'move');
+			this.emit('end', g.gid, this.dragOps(g, g.now, g.times), 'pointer', 'move');
 			this.settle([...g.now.keys()]);
+		} else if (g.kind === 'end') {
+			this.emit('end', g.gid, [{ op: 'set', id: g.id, type: 'link', patch: { [g.which]: g.now } }], 'pointer', 'reconnect');
+			this.settle([g.id]);
 		} else if (g.kind === 'resize') {
 			this.emit('end', g.gid, [{ op: 'set', id: g.id, type: 'entity', patch: g.now }], 'pointer', 'resize');
 			this.settle([g.id]);
@@ -411,7 +503,7 @@ export class Editor {
 	busy(): Set<Id> {
 		const g = this.g;
 		if (g?.kind === 'drag') return new Set(g.start.keys());
-		if (g?.kind === 'resize' || g?.kind === 'bend') return new Set([g.id]);
+		if (g?.kind === 'resize' || g?.kind === 'bend' || g?.kind === 'end') return new Set([g.id]);
 		return new Set();
 	}
 
@@ -474,7 +566,12 @@ export class Editor {
 		}
 		if (g.kind === 'drag') {
 			for (const id of g.start.keys()) this.h.scene.override(id, null);
-			this.emit('cancel', g.gid, this.dragOps(g, g.start), 'pointer', 'move');
+			if (g.timed.size) this.h.scene.freezeTime(false);
+			this.emit('cancel', g.gid, this.dragOps(g, g.start, g.timed), 'pointer', 'move');
+		} else if (g.kind === 'end') {
+			this.h.scene.override(g.id, null);
+			this.h.scene.freezeTime(false);
+			if (g.started) this.emit('cancel', g.gid, this.h.scene.links.has(g.id) ? [{ op: 'set', id: g.id, type: 'link', patch: { [g.which]: g.start } }] : [], 'pointer', 'reconnect');
 		} else if (g.kind === 'resize' && g.started) {
 			this.h.scene.override(g.id, null);
 			this.emit('cancel', g.gid, this.h.scene.entities.has(g.id) ? [{ op: 'set', id: g.id, type: 'entity', patch: g.orig }] : [], 'pointer', 'resize');
@@ -555,7 +652,7 @@ export class Editor {
 					g.now.delete(id);
 				}
 				if (!g.start.size) this.cancel();
-			} else if ((g.kind === 'resize' || g.kind === 'bend') && gone.has(g.id)) this.cancel();
+			} else if ((g.kind === 'resize' || g.kind === 'bend' || g.kind === 'end') && gone.has(g.id)) this.cancel();
 			else if (g.kind === 'press' && 'id' in g.target && gone.has(g.target.id)) this.g = null;
 			else if (g.kind === 'link' && gone.has(endId(g.from))) this.cancel();
 		}
@@ -574,7 +671,7 @@ export class Editor {
 		if (!g) return this.h.scene.lg.get(id)!.mid;
 		if (!g.line) return g.center;
 		const v = this.h.view();
-		return { x: v.x + this.h.size().width / v.zoom / 2, y: g.line.y };
+		return { x: clampTo(v.x + this.h.size().width / v.zoom / 2, g.line.x0, g.line.x1), y: g.line.y };
 	}
 
 	/** Entities keyboard navigation can reach (not hidden). */
@@ -697,7 +794,7 @@ export class Editor {
 			const kl = this.keyLink;
 			if (!id || id === endId(kl.from)) return true;
 			const g = this.h.scene.eg.get(id)!;
-			this.completeLink(kl, g.line ? { id, x: Math.round(this.centerOf(endId(kl.from)).x) } : id);
+			this.completeLink(kl, g.line ? this.lineEnd(id, this.centerOf(endId(kl.from)).x) : id);
 			return true;
 		}
 		if (!id) return false;
@@ -705,7 +802,7 @@ export class Editor {
 		const sc = this.h.scene;
 		const g = sc.eg.get(id);
 		const at = this.centerOf(id);
-		this.p.onactivate?.(g ? (g.line ? { type: 'themeline', id, at: { x: at.x } } : { type: 'entity', id }) : { type: 'link', id, segment: 0 });
+		this.p.onactivate?.(g ? (g.line ? { type: 'themeline', id, at: sc.lineAt(id, at.x) } : { type: 'entity', id }) : { type: 'link', id, segment: 0 });
 		return true;
 	}
 
@@ -736,7 +833,7 @@ export class Editor {
 		const g = id ? this.h.scene.eg.get(id) : undefined;
 		if (!id || !g || !this.editable() || this.keyLink || this.g) return false;
 		const at = this.centerOf(id);
-		this.keyLink = { kind: 'link', gid: newId('g'), started: true, at, from: g.line ? { id, x: Math.round(at.x) } : id, fromPt: at, to: at, origin: 'keyboard' };
+		this.keyLink = { kind: 'link', gid: newId('g'), started: true, at, from: g.line ? this.lineEnd(id, at.x) : id, fromPt: at, to: at, origin: 'keyboard' };
 		this.emit('begin', this.keyLink.gid, [], 'keyboard', 'add-link');
 		this.h.invalidate();
 		return true;
@@ -748,13 +845,26 @@ export class Editor {
 		if (!ids.length) return false;
 		const step = cell ? (this.p.grid?.size ?? 16) : 1;
 		const d = { left: [-step, 0], right: [step, 0], up: [0, -step], down: [0, step] }[dir];
-		const ops = ids.map((id) => {
+		const editTimes = this.timesEditable();
+		const ops = ids.map((id): NetworkOp => {
 			const e = this.h.scene.entities.get(id)!;
-			return entityMove(e, { x: e.x + d[0], y: e.y + d[1] }, this.yOnly(e));
+			// time editing: sideways, a timed event's time moves by one tick of the ruler (its end with it)
+			if (editTimes && d[0] && e.kind === 'event' && this.timedEvent(e)) {
+				const start = this.shiftT(e.start, Math.sign(d[0]));
+				return { op: 'set', id, type: 'entity', patch: timesPatch(validTime(e.end) ? { start, end: e.end + (start - e.start) } : { start }) };
+			}
+			return entityMove(e, { x: e.x + d[0], y: e.y + d[1] }, this.yOnly(e) || (editTimes && this.timedEvent(e)));
 		}).filter((op) => !(op.op === 'move' && op.x === undefined && d[1] === 0));
 		if (!ops.length) return true;
 		this.emit('once', undefined, ops, 'keyboard', 'nudge');
 		return true;
+	}
+
+	/** A time moved by `k` ticks of the ruler: calendar steps in the zone (proportional), or to the neighbouring times (ordered). */
+	private shiftT(t: number, k: number): number {
+		const time = this.h.scene.time!;
+		if (time.mode === 'ordered') return Math.round(time.t(time.x(t) + k * time.scale));
+		return shiftTime(t, this.p.tickStep() ?? STEPS.find((s) => s.unit === 'day')!, k, this.p.zone);
 	}
 
 	/** Removes the selection's unlocked items, and every link attached to a removed entity, in one batch. */

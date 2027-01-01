@@ -175,7 +175,9 @@ test.describe('gesture leaks', () => {
 
 test.describe('time axis contract', () => {
 	test('with a time axis an event drags vertically only (no x in its moves), has no resize handles, and no op touches a time', async ({ h }) => {
-		await mountApp(h, { sample: 'kinds' }, { viewport: { x: 550, y: 350, zoom: 1 }, timeAxis: { mode: 'proportional' } });
+		// one unit a minute, the origin set so the event e1 (09:30 on 14 March 2026) is placed at x 620, where the fixture draws it
+		const origin = Date.UTC(2026, 2, 14, 9, 30) - 620 * 60_000;
+		await mountApp(h, { sample: 'kinds' }, { viewport: { x: 550, y: 350, zoom: 1 }, timeAxis: { mode: 'proportional', origin, scale: 1 / 60_000, ruler: false } });
 		await drag(h, { x: 700, y: 440 }, { x: 760, y: 480 });
 		expect((await changes(h)).at(-1)!.ops).toEqual([{ op: 'move', id: 'e1', y: 440 }]);
 		// the event is selected, yet shows no handles: its bottom-right corner drags the event, not its size
@@ -196,19 +198,24 @@ test.describe('time axis contract', () => {
 		expect((await changes(h)).at(-1)!.ops).toEqual([{ op: 'move', id: 'e1', x: 680, y: 478 }]);
 	});
 
-	test('timeEditable has no effect yet and says so', async ({ h }) => {
-		await mountApp(h, { sample: 'kinds' }, { viewport: { x: 550, y: 350, zoom: 1 }, timeAxis: { mode: 'ordered' }, timeEditable: true });
-		expect(h.warnings.join('\n')).toContain('`timeEditable` has no effect yet');
+	test('timeEditable without a time axis has no effect and says so once; with an axis, a level sideways drag sets the time', async ({ h }) => {
+		await mountApp(h, { sample: 'kinds' }, { viewport: { x: -50, y: 350, zoom: 1 }, timeEditable: true, timeAxis: null });
+		expect(h.warnings.join('\n')).toContain('`timeEditable` needs a `timeAxis`');
 		h.warnings.length = 0;
-		// a sideways drag still changes no time: its moves carry no x (and, level, leave y as it was)
+		// no axis: the event moves like any item, and no op touches a time
 		await drag(h, { x: 700, y: 440 }, { x: 760, y: 440 });
-		const cs = await changes(h);
-		expect(cs.length).toBeGreaterThan(0);
-		for (const c of cs) for (const op of c.ops) {
-			expect(op).not.toHaveProperty('x');
-			expect(JSON.stringify(op)).not.toMatch(/"(start|end|t)":/);
-		}
-		expect(cs.at(-1)!.ops).toEqual([{ op: 'move', id: 'e1', y: 400 }]);
+		let cs = await changes(h);
+		expect(cs.at(-1)!.ops).toEqual([{ op: 'move', id: 'e1', x: 680, y: 400 }]);
+		for (const c of cs) for (const op of c.ops) expect(JSON.stringify(op)).not.toMatch(/"(start|end|t)":/);
+		// an ordered axis: e1 at x 0, e2 at x 120 (pressed along its top, above the text t1); half way between them is half way between their times, and the move keeps y alone
+		await h.set('timeAxis', { mode: 'ordered', ruler: false });
+		await h.settle(30);
+		await drag(h, { x: 100, y: 406 }, { x: 160, y: 406 });
+		cs = await changes(h);
+		const e1 = Date.UTC(2026, 2, 14, 9, 30);
+		const e2 = Date.UTC(2026, 2, 15);
+		expect(cs.at(-1)!.ops).toEqual([{ op: 'move', id: 'e1', y: 400 }, { op: 'set', id: 'e1', type: 'entity', patch: { start: e1 + (e2 - e1) / 2 } }]);
+		expect(h.warnings).toEqual([]);
 	});
 });
 

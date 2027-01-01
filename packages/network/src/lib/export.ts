@@ -2,25 +2,27 @@ import { endId, labelPlace, LINE_H, type LinkGeom } from './geometry.js';
 import { segRect } from './layout.js';
 import type { Scene } from './scene.js';
 import { ColorCache, readPalette, type Palette } from './theme.js';
+import { RULER_H } from './time.js';
 import type { ExportOptions, Id, NetworkEntity, NetworkLink, Rect } from './types.js';
 
 /** Room around the content of an `all` or `selection` export, in chart units. */
 export const EXPORT_MARGIN = 24;
 
-/** What an export draws: the viewBox, and the entities and links in paint order. */
-export type ExportSet = { rect: Rect; entities: NetworkEntity[]; links: NetworkLink[] };
+/** What an export draws: the viewBox, the entities and links in paint order, and the time ruler's band along its top (null for none). */
+export type ExportSet = { rect: Rect; entities: NetworkEntity[]; links: NetworkLink[]; ruler?: Rect | null };
 
 /**
  * The content of an export. `all`: every entity that is not hidden, and the drawable links between them. `selection`: the selected entities
  * and the links between them. `viewport`: what is on screen (the view rectangle is the picture). The first two fit the picture to the content
  * (labels, rows, loops, arrowheads and link labels included) plus a margin, in whole chart units.
  */
-export function exportSet(scene: Scene, scope: ExportOptions['scope'], o: { hidden: (id: Id) => boolean; selection: ReadonlySet<Id>; view: Rect; labelWidth: (text: string) => number }): ExportSet {
+export function exportSet(scene: Scene, scope: ExportOptions['scope'], o: { hidden: (id: Id) => boolean; selection: ReadonlySet<Id>; view: Rect; labelWidth: (text: string) => number; ruler?: boolean }): ExportSet {
 	if (scope === 'viewport') {
 		const entities = [...scene.visibleEntities(o.view, o.hidden)];
 		// a link whose path (or label) crosses the view is on screen, even with both ends off it
 		const links = scene.visibleLinks(o.view, (l) => o.hidden(l.id) || o.hidden(endId(l.from)) || o.hidden(endId(l.to))).filter((l) => crosses(scene.lg.get(l.id)!, o.view));
-		return { rect: o.view, entities, links };
+		// the ruler lies over the top of the view, as on screen
+		return { rect: o.view, entities, links, ruler: o.ruler ? { ...o.view, height: RULER_H } : null };
 	}
 	const pick = scope === 'selection' ? (id: Id) => o.selection.has(id) && !o.hidden(id) : (id: Id) => !o.hidden(id);
 	const entities = scene.order.filter((e) => pick(e.id));
@@ -39,9 +41,10 @@ export function exportSet(scene: Scene, scope: ExportOptions['scope'], o: { hidd
 		const g = scene.eg.get(e.id)!;
 		if (!g.line) add(g.bounds);
 		else {
-			// a theme line counts by its y, and its label (at the left edge) by its width
+			// a theme line counts by its y, and its label (at the left edge) by its width; a bounded one (time axis) by its ends too
 			lines.push({ x: 0, y: g.line.y - g.line.width / 2 - 4 - LINE_H, width: 0, height: LINE_H + 4 + g.line.width });
 			lineLabel = Math.max(lineLabel, (g.label?.width ?? 0) + ((e as NetworkEntity & { kind: 'themeline' }).icon ? 18 : 0));
+			for (const v of [g.line.x0, g.line.x1]) if (v !== undefined) add({ x: v, y: g.line.y, width: 0, height: 0 });
 		}
 	}
 	for (const l of links) {
@@ -56,8 +59,10 @@ export function exportSet(scene: Scene, scope: ExportOptions['scope'], o: { hidd
 	x1 = Math.max(x1, x0 + lineLabel);
 	const m = EXPORT_MARGIN;
 	const rx = Math.floor(x0 - m);
-	const ry = Math.floor(y0 - m);
-	return { rect: { x: rx, y: ry, width: Math.ceil(x1 + m) - rx, height: Math.ceil(y1 + m) - ry }, entities, links };
+	// the ruler takes a band above the content
+	const ry = Math.floor(y0 - m - (o.ruler ? RULER_H : 0));
+	const rect = { x: rx, y: ry, width: Math.ceil(x1 + m) - rx, height: Math.ceil(y1 + m) - ry };
+	return { rect, entities, links, ruler: o.ruler ? { x: rx, y: ry, width: rect.width, height: RULER_H } : null };
 }
 
 const overlaps = (a: Rect, b: Rect) => a.x <= b.x + b.width && b.x <= a.x + a.width && a.y <= b.y + b.height && b.y <= a.y + a.height;
@@ -74,6 +79,7 @@ export function crosses(g: LinkGeom, r: Rect, pad = 12): boolean {
 export function cull(scene: Scene, set: ExportSet, r: Rect): ExportSet {
 	return {
 		rect: r,
+		ruler: set.ruler && overlaps(set.ruler, r) ? set.ruler : null,
 		entities: set.entities.filter((e) => e.kind === 'themeline' || overlaps(scene.eg.get(e.id)!.bounds, { x: r.x - 12, y: r.y - 12, width: r.width + 24, height: r.height + 24 })),
 		links: set.links.filter((l) => crosses(scene.lg.get(l.id)!, r, 24))
 	};

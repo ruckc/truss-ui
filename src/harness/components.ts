@@ -951,7 +951,7 @@ export const builders: Record<string, Builder> = {
 	NetworkPerf: {
 		component: NetworkPerfHarness,
 		props: (c) => {
-			const p: Record<string, any> = clean({ n: c.n, m: c.m });
+			const p: Record<string, any> = clean({ n: c.n, m: c.m, timed: c.timed });
 			bind(p, 'selection', []);
 			return p;
 		},

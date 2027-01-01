@@ -3,6 +3,7 @@ import { glyphData, type GlyphData } from './icons.js';
 import { DASH, LOD_ICON_PX, accent, linkStroke, onColor } from './render.js';
 import type { Scene } from './scene.js';
 import { alpha, type ColorCache, type Palette } from './theme.js';
+import { breakX, RULER_FONT, ruler as rulerOf, type TimeScale, type Zone } from './time.js';
 import type { Id, NetworkEntity, NetworkLink, Peer, Point, Rect } from './types.js';
 
 /**
@@ -33,6 +34,8 @@ export type SvgInput = {
 	idPrefix?: string;
 	/** The document's size on paper (e.g. `190mm`), instead of the viewBox's size in pixels. */
 	size?: { width: string; height: string };
+	/** The time axis: its mapping (break lines on an ordered axis), its zone, the ruler's band (null for no ruler) and accessible name. */
+	time?: { scale: TimeScale; zone: Zone; ruler: Rect | null; label?: string } | null;
 };
 
 /** Distance from the top of a line's em box to its alphabetic baseline, as a share of the font size (the canvas draws with `top`). */
@@ -221,12 +224,13 @@ export function buildSvg(s: SvgInput): string {
 		return tag('g', { 'data-id': e.id, 'data-kind': e.kind, opacity: s.dimmed.has(e.id) ? 0.25 : null }, out);
 	}
 
-	/** A theme line across the whole picture, its icon and label at its start (the left edge). */
+	/** A theme line across the whole picture (or, bounded on a time axis, where it is), its icon and label at its start. */
 	function themeline(e: NetworkEntity & { kind: 'themeline' }, g: EntityGeom): string {
 		const line = g.line!;
 		const col = accent(s, e) ?? p.onSurfaceVariant;
-		const x0 = s.rect.x;
-		const x1 = s.rect.x + s.rect.width;
+		const x0 = Math.max(s.rect.x, line.x0 ?? -Infinity);
+		const x1 = Math.min(s.rect.x + s.rect.width, line.x1 ?? Infinity);
+		if (x1 < x0) return '';
 		let out = '';
 		if (s.highlighted.has(e.id)) out += tag('path', { d: `M${num(x0)} ${num(line.y)}H${num(x1)}`, stroke: alpha(p.warning, 0.35), 'stroke-width': line.width + 10 });
 		out += tag('path', { d: `M${num(x0)} ${num(line.y)}H${num(x1)}`, stroke: col, 'stroke-width': line.width, 'stroke-linecap': 'butt', 'stroke-dasharray': dash(DASH[e.style ?? 'solid'](line.width)) });
@@ -283,8 +287,10 @@ export function buildSvg(s: SvgInput): string {
 		if (e && eg && drawn.has(id)) {
 			const r = eg.shape;
 			if (eg.line) {
-				const d = roundRect(s.rect.x - 10, r.y - pad, s.rect.width + 20, r.height + 2 * pad, 0);
-				return { svg: tag('path', { d, fill: 'none', stroke: color, 'stroke-width': width }), at: { x: s.rect.x + 4 * width, y: r.y - pad } };
+				const a = Math.max(s.rect.x - 10, (eg.line.x0 ?? -Infinity) - pad);
+				const b = Math.min(s.rect.x + s.rect.width + 10, (eg.line.x1 ?? Infinity) + pad);
+				const d = roundRect(a, r.y - pad, Math.max(0, b - a), r.height + 2 * pad, 0);
+				return { svg: tag('path', { d, fill: 'none', stroke: color, 'stroke-width': width }), at: { x: a + 4 * width, y: r.y - pad } };
 			}
 			const d = shape({ x: r.x - pad, y: r.y - pad, width: r.width + 2 * pad, height: r.height + 2 * pad }, eg.round && !eg.label?.lines.length ? 'circle' : 'rounded', pad * 1.5);
 			return { svg: tag('path', { d, fill: 'none', stroke: color, 'stroke-width': width }), at: { x: r.x - pad, y: r.y - pad } };
@@ -336,14 +342,54 @@ export function buildSvg(s: SvgInput): string {
 		return out;
 	}
 
+	/* ───────────── time axis ───────────── */
+
+	/** Ordered axis: faint dashed lines down the picture where gaps between times were collapsed. */
+	function breakLines(time: TimeScale): string {
+		let d = '';
+		for (const i of time.breaks) {
+			const x = breakX(time, i);
+			if (x >= s.rect.x && x <= s.rect.x + s.rect.width) d += `M${num(x)} ${num(s.rect.y)}V${num(s.rect.y + s.rect.height)}`;
+		}
+		return d ? tag('path', { 'data-breaks': 'true', d, stroke: alpha(p.outline, 0.35), 'stroke-width': 1, 'stroke-dasharray': '4 4', fill: 'none' }) : '';
+	}
+
+	/** The ruler's band (the part of it in this picture): ticks and labels at zoom 1, break markers, as the canvas draws it. */
+	function rulerBand(t: NonNullable<SvgInput['time']>, band: Rect): string {
+		const x0 = Math.max(band.x, s.rect.x);
+		const x1 = Math.min(band.x + band.width, s.rect.x + s.rect.width);
+		const r = rulerOf(t.scale, t.zone, { x: x0, zoom: 1, width: x1 - x0 }, (text) => s.measure(text, RULER_FONT));
+		const h = band.height;
+		const y = band.y;
+		let ticks = '';
+		let labels = '';
+		for (const k of r.ticks) {
+			const x = x0 + k.x;
+			ticks += `M${num(x)} ${num(y + h - 9)}V${num(y + h - 1)}`;
+			labels += tag('text', { x: x + 4, y: y + h / 2 - 2 + RULER_FONT * MIDDLE, 'data-t': k.t }, esc(k.label));
+		}
+		let breaks = '';
+		for (const bx of r.breaks) for (const dd of [-2, 2]) breaks += `M${num(x0 + bx + dd - 3)} ${num(y + h + 1)}L${num(x0 + bx + dd + 3)} ${num(y + h - 11)}`;
+		return tag(
+			'g',
+			{ 'data-ruler': 'true', 'aria-label': t.label },
+			tag('rect', { x: x0, y, width: x1 - x0, height: h, fill: p.surface }) +
+				tag('rect', { x: x0, y: y + h - 1, width: x1 - x0, height: 1, fill: p.outlineVariant }) +
+				(ticks || breaks ? tag('path', { d: ticks + breaks, stroke: p.outline, 'stroke-width': 1, fill: 'none' }) : '') +
+				(labels ? tag('g', { 'font-size': RULER_FONT, fill: p.onSurfaceVariant }, labels) : '')
+		);
+	}
+
 	/* ───────────── the document ───────────── */
 	const drawn = new Set<Id>([...s.entities.map((e) => e.id), ...s.links.map((l) => l.id)]);
 	const { x, y, width, height } = s.rect;
 	let body = s.background ? tag('rect', { x, y, width, height, fill: s.background }) : '';
+	if (s.time?.scale.breaks.length) body += breakLines(s.time.scale);
 	for (const e of s.entities) if (e.kind === 'themeline') body += themeline(e, s.scene.eg.get(e.id)!);
 	body += links();
 	for (const e of s.entities) if (e.kind !== 'themeline') body += entity(e, s.scene.eg.get(e.id)!);
 	if (s.overlays) body += overlays(s.overlays);
+	if (s.time?.ruler) body += rulerBand(s.time, s.time.ruler);
 	const root = {
 		xmlns: 'http://www.w3.org/2000/svg',
 		'xmlns:xlink': 'http://www.w3.org/1999/xlink',
