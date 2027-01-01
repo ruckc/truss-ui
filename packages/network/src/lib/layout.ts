@@ -1164,77 +1164,130 @@ function minimizeCrossings(s: State) {
 /* ───────────── themeline-order ───────────── */
 
 /**
- * Orders the movable theme lines top to bottom so the links between them cross as few lines and each other as little as possible: each line
- * goes by the mean height of what it links to (barycentre), then neighbouring lines swap while that lowers the count. The lines keep the
- * heights they had between them (a set of slots), spread to `spacing` where two shared one.
+ * Orders the movable theme lines top to bottom so links cross as few theme lines as possible (a link "crosses" a movable line that lies
+ * strictly between the heights of its ends and is not one of them). Each line first goes by the mean height of what it links to
+ * (barycentre), or keeps the current order when that is better; then each line in turn moves to the slot where the count is lowest, while that lowers it.
+ *
+ * The lines keep the heights they had between them (a set of slots). Only lines that shared a height are spread, by `max(8, spacing / 2)`
+ * (and a line the spread then reaches, so no two end up on one height); lines on distinct heights keep exactly those heights.
+ *
+ * The count is kept incrementally: links between two movable lines are counted per pair, links to anything else per line and height, so a
+ * neighbour swap costs O(lines) and trying a line in every slot O(lines²); the passes stop after about `SWAP_BUDGET` swaps. Crossings between the links themselves are not counted (they
+ * depend on where the far ends sit along x, which this kind does not change).
  */
 function themelineOrder(s: State) {
 	const L = s.movable.filter((i) => s.nodes[i].line);
-	if (L.length < 2) return;
+	const n = L.length;
+	if (n < 2) return;
+	const gap = Math.max(8, s.spacing / 2);
 	const slots = L.map((i) => s.Y[i]).sort((a, b) => a - b);
-	for (let j = 1; j < slots.length; j++) slots[j] = Math.max(slots[j], slots[j - 1] + Math.max(8, s.spacing / 2));
-	const cost = () => {
-		// a link crossing a theme line it does not end on, plus link crossings between links that touch a movable line
-		let c = 0;
-		const touching: number[] = [];
-		for (let k = 0; k < s.edges.length; k++) {
-			const e = s.edges[k];
-			const [, ay, , by] = s.ends(k);
-			const [lo, hi] = ay < by ? [ay, by] : [by, ay];
-			let mine = false;
-			for (const i of L) {
-				if (i === e.a || i === e.b) mine = true;
-				else if (s.Y[i] > lo && s.Y[i] < hi) c += 2;
-			}
-			if (mine) touching.push(k);
+	for (let j = 1; j < n; j++) if (slots[j] <= slots[j - 1]) slots[j] = slots[j - 1] + gap;
+	const local = new Map<number, number>();
+	L.forEach((i, u) => local.set(i, u));
+	// links between movable lines, per pair; links to a fixed height, per line and height
+	const pair = new Float64Array(n * n);
+	const fixed: Map<number, number>[] = L.map(() => new Map());
+	for (const e of s.edges) {
+		const ua = local.get(e.a);
+		const ub = local.get(e.b);
+		if (ua !== undefined && ub !== undefined) {
+			pair[ua * n + ub]++;
+			pair[ub * n + ua]++;
+		} else if (ua !== undefined) fixed[ua].set(s.Y[e.b], (fixed[ua].get(s.Y[e.b]) ?? 0) + 1);
+		else if (ub !== undefined) fixed[ub].set(s.Y[e.a], (fixed[ub].get(s.Y[e.a]) ?? 0) + 1);
+	}
+	// F[u * n + p]: the lines crossed by u's links to fixed heights when u sits in slot p
+	const below = (y: number) => {
+		let [lo, hi] = [0, n];
+		while (lo < hi) {
+			const m = (lo + hi) >> 1;
+			if (slots[m] < y) lo = m + 1;
+			else hi = m;
 		}
-		for (let p = 0; p < touching.length; p++)
-			for (let q = p + 1; q < touching.length; q++) {
-				const e = s.edges[touching[p]];
-				const f = s.edges[touching[q]];
-				if (f.a === e.a || f.a === e.b || f.b === e.a || f.b === e.b) continue;
-				const [ax, ay, bx, by] = s.ends(touching[p]);
-				const [cx, cy, dx, dy] = s.ends(touching[q]);
-				if (segSeg(ax, ay, bx, by, cx, cy, dx, dy)) c++;
-			}
+		return lo;
+	};
+	const F = new Float64Array(n * n);
+	fixed.forEach((m, u) => {
+		for (const [y, w] of m) {
+			const lt = below(y);
+			const le = lt < n && slots[lt] === y ? lt + 1 : lt;
+			for (let p = 0; p < n; p++) F[u * n + p] += w * (y > slots[p] ? Math.max(0, lt - p - 1) : y < slots[p] ? Math.max(0, p - le) : 0);
+		}
+	});
+	const total = (order: number[]) => {
+		const pos = new Int32Array(n);
+		order.forEach((u, p) => (pos[u] = p));
+		let c = 0;
+		for (let u = 0; u < n; u++) {
+			c += F[u * n + pos[u]];
+			for (let v = u + 1; v < n; v++) if (pair[u * n + v]) c += pair[u * n + v] * (Math.abs(pos[u] - pos[v]) - 1);
+		}
 		return c;
 	};
 	// barycentres: the mean height of the far ends of each line's links
-	const bary = new Map<number, number>();
-	for (const i of L) {
+	const bary = L.map((i) => {
 		const far = s.inc[i].map((k) => (s.edges[k].a === i ? s.edges[k].b : s.edges[k].a));
-		bary.set(i, far.length ? far.reduce((t, j) => t + s.Y[j], 0) / far.length : s.Y[i]);
-	}
-	const order = [...L].sort((a, b) => bary.get(a)! - bary.get(b)! || s.Y[a] - s.Y[b] || a - b);
-	const apply = () => order.forEach((i, j) => (s.Y[i] = slots[j]));
-	// keep whichever is better: the barycentre order or the current one
-	const current = [...L].sort((a, b) => s.Y[a] - s.Y[b] || a - b);
-	current.forEach((i, j) => (s.Y[i] = slots[j]));
-	const keep = cost();
-	apply();
-	let best = cost();
-	if (keep < best) {
-		order.splice(0, order.length, ...current);
-		apply();
-		best = keep;
-	}
-	for (let pass = 0; pass < L.length && best > 0; pass++) {
+		return far.length ? far.reduce((t, j) => t + s.Y[j], 0) / far.length : s.Y[i];
+	});
+	const ids = L.map((_, u) => u);
+	const current = [...ids].sort((u, v) => s.Y[L[u]] - s.Y[L[v]] || u - v);
+	let order = [...ids].sort((u, v) => bary[u] - bary[v] || s.Y[L[u]] - s.Y[L[v]] || u - v);
+	let best = total(order);
+	const keep = total(current);
+	if (keep <= best) [order, best] = [current, keep];
+	const pos = new Int32Array(n);
+	order.forEach((u, p) => (pos[u] = p));
+	// what swapping the lines in slots j and j + 1 changes: their own fixed-height links, and their links to the other lines (links between
+	// two other lines, and to fixed heights from other lines, do not change: the two slots keep the same two lines' worth of crossings)
+	const delta = (j: number) => {
+		const [a, b] = [order[j], order[j + 1]];
+		let d = F[a * n + j + 1] + F[b * n + j] - F[a * n + j] - F[b * n + j + 1];
+		for (let v = 0; v < n; v++) {
+			if (v === a || v === b) continue;
+			const pv = pos[v];
+			const [wa, wb] = [pair[a * n + v], pair[b * n + v]];
+			if (wa) d += wa * (Math.abs(j + 1 - pv) - Math.abs(j - pv));
+			if (wb) d += wb * (Math.abs(j - pv) - Math.abs(j + 1 - pv));
+		}
+		return d;
+	};
+	let budget = SWAP_BUDGET;
+	const swap = (j: number) => {
+		const [a, b] = [order[j], order[j + 1]];
+		[order[j], order[j + 1]] = [b, a];
+		pos[a] = j + 1;
+		pos[b] = j;
+		budget--;
+	};
+	// each line in turn slides through every slot (a chain of neighbour swaps, O(lines) each) and stays in the best one
+	for (let pass = 0; pass < n && best > 0 && budget > 0; pass++) {
 		let better = false;
-		for (let j = 0; j + 1 < order.length; j++) {
-			[order[j], order[j + 1]] = [order[j + 1], order[j]];
-			apply();
-			const c = cost();
-			if (c < best) {
-				best = c;
+		for (let u = 0; u < n && budget > 0; u++) {
+			const p = pos[u];
+			let [acc, gain, to] = [0, 0, p];
+			for (let j = p; j + 1 < n; j++) {
+				acc += delta(j);
+				swap(j);
+				if (acc < gain) [gain, to] = [acc, j + 1];
+			}
+			for (let j = n - 2; j >= 0; j--) {
+				acc += delta(j);
+				swap(j);
+				if (acc < gain) [gain, to] = [acc, j];
+			}
+			for (let j = 0; j < to; j++) swap(j);
+			if (gain < 0) {
+				best += gain;
 				better = true;
-			} else {
-				[order[j], order[j + 1]] = [order[j + 1], order[j]];
-				apply();
 			}
 		}
 		if (!better) break;
 	}
+	order.forEach((u, p) => (s.Y[L[u]] = slots[p]));
 }
+
+/** About this many neighbour swaps are weighed in `themeline-order` (each costs O(lines)); a slide started is finished. */
+const SWAP_BUDGET = 20000;
 
 /* ───────────── entry point ───────────── */
 
@@ -1294,23 +1347,47 @@ export function focus(req: LayoutRequest): { req: LayoutRequest; index: number[]
 /**
  * Computes a layout. Only movable nodes change; fixed ones are obstacles. Every kind but `themeline-order` ends with the readability
  * post-pass (overlaps, links behind unrelated entities); theme lines move only in `themeline-order`, and vertically only.
+ *
+ * The result does not depend on the order of `nodes` or `edges`: both are put in a canonical order (by id) first. A node with a
+ * coordinate or extent that is not finite or beyond ±1e9 (`LIMIT`) is left where it is and out of the layout (neither moved nor an
+ * obstacle), after a console warning: no grid can cover such a span. It never throws for odd input.
  */
 export function computeLayout(req: LayoutRequest): LayoutResult {
 	const t0 = performance.now();
-	const part = req.kind === 'themeline-order' ? null : focus(req);
-	if (part) {
-		const sub = run(part.req);
-		const x = req.nodes.map((p) => p.x);
-		const y = req.nodes.map((p) => p.y);
-		part.index.forEach((i, k) => {
-			x[i] = sub.x[k];
-			y[i] = sub.y[k];
-		});
-		return { x, y, ms: performance.now() - t0 };
-	}
-	const out = run(req);
-	return { ...out, ms: performance.now() - t0 };
+	const x = req.nodes.map((p) => p.x);
+	const y = req.nodes.map((p) => p.y);
+	const sane = (v: number) => Number.isFinite(v) && Math.abs(v) <= LIMIT;
+	const keep = req.nodes.map((p, i) => i).filter((i) => {
+		const p = req.nodes[i];
+		return [p.x, p.y, p.l, p.t, p.r, p.b].every((v) => v === undefined || sane(v));
+	});
+	if (keep.length < req.nodes.length) console.warn(`[truss-network] ${req.nodes.length - keep.length} entities with coordinates that are not finite or beyond ±${LIMIT} were left where they are, out of the layout.`);
+	// canonical order: nodes by id (then by where they were, for equal ids), links by id, else by their ends
+	keep.sort((a, b) => cmp(req.nodes[a].id, req.nodes[b].id) || a - b);
+	const at = new Int32Array(req.nodes.length).fill(-1);
+	keep.forEach((i, k) => (at[i] = k));
+	const valid = (e: LayoutEdge) => Number.isInteger(e.a) && Number.isInteger(e.b) && e.a >= 0 && e.b >= 0 && e.a < at.length && e.b < at.length && at[e.a] >= 0 && at[e.b] >= 0;
+	const edgeKey = (e: LayoutEdge) => `${e.id ?? ''}\u0000${req.nodes[e.a].id}\u0000${req.nodes[e.b].id}\u0000${e.ax ?? ''}\u0000${e.bx ?? ''}`;
+	const edges = req.edges
+		.filter(valid)
+		.map((e) => ({ e, k: edgeKey(e) }))
+		.sort((p, q) => cmp(p.k, q.k))
+		.map(({ e }) => ({ ...e, a: at[e.a], b: at[e.b] }));
+	const canon: LayoutRequest = { ...req, nodes: keep.map((i) => req.nodes[i]), edges };
+	const part = canon.kind === 'themeline-order' ? null : focus(canon);
+	const index = part ? part.index : canon.nodes.map((_, k) => k);
+	const out = run(part ? part.req : canon);
+	index.forEach((k, j) => {
+		const i = keep[k];
+		x[i] = out.x[j];
+		y[i] = out.y[j];
+	});
+	return { x, y, ms: performance.now() - t0 };
 }
+
+/** Coordinates beyond this (or not finite) are left out of a layout. */
+export const LIMIT = 1e9;
+const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 function run(req: LayoutRequest): { x: number[]; y: number[] } {
 	const s = new State(req);
