@@ -57,6 +57,7 @@ await chart.layout('force', { ids: pathIds, signal: ctl.signal }); // only the p
 - Only `ids` move: by default the selected entities, else every visible one. Every other entity, locked ones and hidden ones stay where they are; visible ones are obstacles. Theme lines move only in `themeline-order`. With `timeAxis` set, events move vertically only, and their moves carry no `x`.
 - The result is one `onchange` batch: `phase: 'once'`, `origin: 'layout'`, `action: 'layout'`, with absolute, whole-unit `move` ops for the entities that moved (no batch when nothing moved).
 - It is reported at the **start** of the animation, with the final positions, so the document holds the result from the first frame and peers never see intermediate positions. The promise resolves when the animation ends. With reduced motion, `animate: false` or more than 400 entities moving, the result shows at once.
+- A labelled link keeps room for its label and at least 12 units of line on each side of it: hierarchical rows and layers space linked neighbours that far apart, and every kind then stretches links that are still too short.
 - Every kind but `themeline-order` ends with a readability pass: an entity that overlaps another, sits on a link it does not belong to, or has a link running behind an unrelated entity is moved to the nearest place where that stops (12 units of clearance). This matters most for find-path: `layout(kind, { ids: path })` lays the path out around the fixed chart.
 - Results are deterministic: the same document and options give the same moves, whatever the order of `entities` and `links`.
 - Edits made while a layout runs win. When the result arrives, an entity that was locked, hidden or removed meanwhile, that a gesture holds, or that moved since the layout started (here or at a peer) is left alone; the rest get the layout's absolute target. While the result animates, a peer's change to an animating entity ends its animation and shows at once, and a gesture ends the animation first.
@@ -65,6 +66,20 @@ await chart.layout('force', { ids: pathIds, signal: ctl.signal }); // only the p
 - `readonly`: `layout()` resolves without computing or reporting anything, like the other editing calls (`changeKind`). A read-only chart never reports ops, and a resolved promise lets a shared toolbar call it without a special case.
 - It runs in a module Web Worker, loaded through Vite's `?worker` import as a same-origin script: no `blob:` URL and no `eval`, so a CSP needs `worker-src 'self'` (or `script-src 'self'` when `worker-src` is unset). It works in a consuming app's `vite dev` (the import is kept away from the dependency optimizer) and `vite build`. Where no worker can start (another bundler, a stricter CSP), the layout runs on the main thread after a console warning.
 - Timing, measured on the shared CI runners in headless Chromium: a force layout of 5,000 entities and 10,000 links takes a few seconds in the worker while the chart keeps drawing within the frame budget; five entities among a few dozen fixed ones take well under 200 ms.
+
+## Export and print
+
+```ts
+const svg = await chart.exportSvg({ scope: 'selection', theme: 'light' }); // a standalone SVG document (a string)
+const png = await chart.exportPng({ scale: 3, background: 'transparent' }); // a Blob, image/png
+await chart.print({ pageSize: 'letter' }); // resolves when the print dialog closes
+```
+
+- Options (all three): `scope` is `all` (default: every entity that is not hidden, and the links between them), `selection` (the selected entities and the links between them) or `viewport` (what is on screen). `all` and `selection` fit the picture to the content plus a 24-unit margin. `overlays: true` adds selection outlines and presence (peers' selections, names and cursors); by default there are none. `background` is `theme` (the surface colour, default) or `transparent`. `theme` is `current` (default), `light` or `dark`, whatever the page shows: the colours are read from a hidden probe inside the chart in that scheme, so `var(--token)` and `light-dark()` data colours follow it too.
+- The SVG is built from the chart's model, not a screenshot: every entity kind, links with arrowheads, dash styles, bends, fans and self-loops, link labels (over a gap in the line, or beside a line too short for one), attribute rows, icon frames, emphasis (hidden items are left out, dimmed ones are translucent, highlighted ones haloed) and pictures. It matches the canvas at zoom 1. Icons are inline `<path>`s, text uses the chart's font-family stack, and there are no external references: a picture is embedded as a `data:` URL (a raster `data:` URL as it is, anything else redrawn as PNG; a picture that is still loading, failed, or comes from another origin without CORS is drawn as its icon). Every label, name, id and colour is escaped; characters XML cannot hold are dropped; app icon path data that is not plain path data is left out. Entity groups carry `data-id` and `data-kind`, links `data-id`.
+- `exportPng` draws with the canvas renderer into a detached canvas at `scale` device pixels per chart unit (default the screen's pixel ratio, at least 2). Above 16,384 pixels a side or 64 Mpx in all it lowers the scale, with a console warning, rather than fail. A picture that would taint the canvas is drawn as its icon, with a warning.
+- `print` cuts the chart, at its own size (a chart unit is 1/96 in), into `pageSize` pages (`a4` default, `letter` or `a3`) with 10 mm margins. Without `orientation` it takes the one that needs fewer pages. `theme` defaults to `light` here (paper). The pages are SVGs in a print-only container added to `<body>`; the component's stylesheet hides the rest of the page while printing (`@media print`, named `@page` rules). There are no inline styles or scripts, so a strict CSP allows it. The container goes on `afterprint`, when the promise resolves (a second `print()`, or unmounting, ends a pending one). If the dialog cannot open, the promise rejects and the container is removed.
+- All three work read-only, and reject with an `InvalidStateError` once the chart is unmounted (or before it mounts, as on the server).
 
 ## Keyboard
 
@@ -78,6 +93,6 @@ await chart.layout('force', { ids: pathIds, signal: ctl.signal }); // only the p
 
 ## Not yet
 
-- The time axis itself (the ruler, placing items by time), export and print arrive in a later release.
+- The time axis itself (the ruler, placing items by time) arrives in a later release.
 - With `timeAxis` set, events already drag vertically only. No gesture ever changes `start`, `end` or `t`.
 - `renderer="webgl"` falls back to the canvas renderer.

@@ -370,9 +370,11 @@ export interface NetworkApi {
 	 * newer `layout()`), reporting nothing. Read-only, it resolves without computing or reporting anything.
 	 */
 	layout(kind: LayoutKind, options?: LayoutOptions): Promise<void>;
+	/** A standalone SVG document of the chart, built from its model (not a screenshot). Rejects with an InvalidStateError once unmounted. */
 	exportSvg(options?: ExportOptions): Promise<string>;
+	/** An image/png of the chart, drawn by the canvas renderer at `scale` (default the pixel ratio, at least 2), lowered to fit canvas limits. */
 	exportPng(options?: ExportOptions & { scale?: number }): Promise<Blob>;
-	/** Opens the browser's print dialog for the chart, split into pages. */
+	/** Opens the browser's print dialog for the chart, split into pages (orientation chosen for the fewest when omitted); resolves when it closes. */
 	print(options?: ExportOptions & { pageSize?: 'a4' | 'letter' | 'a3'; orientation?: 'portrait' | 'landscape' }): Promise<void>;
 	/** Changes an entity's kind under the same id: reports a `replace` op (action `change-kind`, origin `api`); links, selection and focus stay on it. */
 	changeKind(id: Id, item: NetworkEntity): void;
@@ -402,10 +404,13 @@ export type LayoutOptions = {
 };
 
 export type ExportOptions = {
+	/** `all` (default): every entity not hidden; `selection`: the selected entities and the links between them; `viewport`: what is on screen. */
 	scope?: 'all' | 'selection' | 'viewport';
 	/** Include presence and selection outlines (default false). */
 	overlays?: boolean;
+	/** `theme` (default): the theme's surface colour; `transparent`: none. */
 	background?: 'theme' | 'transparent';
+	/** The colours' scheme, whatever the page shows (default `current`; `light` for print). */
 	theme?: 'light' | 'dark' | 'current';
 };
 

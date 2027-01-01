@@ -46,7 +46,23 @@
 	export const toClient = (p: { x: number; y: number }) => net!.toClient(p);
 	export const toChart = (p: { x: number; y: number }) => net!.toChart(p);
 	export const changeKind = (id: Id, item: NetworkEntity) => net!.changeKind(id, item);
-	export const later = (what: 'exportSvg' | 'exportPng' | 'print') => net![what]().then(() => 'ok', (e: DOMException) => `${e.name}: ${e.message}`);
+	/** Export and print, settled to something a test can read: the SVG text, the PNG's type, header bytes and corner pixels, or the error's name. */
+	const settled = <T,>(p: Promise<T>) => p.then((value) => ({ ok: true as const, value }), (e: Error) => ({ ok: false as const, error: `${e.name}: ${e.message}` }));
+	export const exportSvg = (options?: Parameters<ReturnType<typeof Network>['exportSvg']>[0]) => settled(net!.exportSvg(options));
+	export const exportPng = (options?: Parameters<ReturnType<typeof Network>['exportPng']>[0]) => settled(net!.exportPng(options).then(pngInfo));
+	export const print = (options?: Parameters<ReturnType<typeof Network>['print']>[0]) => settled(net!.print(options));
+	async function pngInfo(b: Blob) {
+		const bytes = [...new Uint8Array(await b.arrayBuffer()).slice(0, 24)];
+		const bmp = await createImageBitmap(b);
+		const c = document.createElement('canvas');
+		[c.width, c.height] = [bmp.width, bmp.height];
+		const ctx = c.getContext('2d')!;
+		ctx.drawImage(bmp, 0, 0);
+		const px = (x: number, y: number) => [...ctx.getImageData(x, y, 1, 1).data];
+		return { type: b.type, bytes, width: bmp.width, height: bmp.height, corner: px(0, 0), center: px(bmp.width >> 1, bmp.height >> 1) };
+	}
+	/** Keeps the chart instance on `window.__net`, so a test can call it after unmounting. */
+	export const keep = () => ((window as any).__net = net);
 	/** Runs a layout; `abortAfter` (ms, or 0 for at once) cancels it through a signal. Resolves to 'ok' or the error's name, with the time taken. */
 	export async function layout(kind: LayoutKind, options: LayoutOptions & { abortAfter?: number; groups?: Record<string, string> } = {}) {
 		const { abortAfter, groups, ...opts } = options;

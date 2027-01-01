@@ -26,7 +26,9 @@
 	import { cssvars } from './cssvars.js';
 	import { Scene } from './scene.js';
 	import { Editor } from './editor.js';
-	import { draw, Layer, Pictures } from './render.js';
+	import { draw, Layer, Pictures, viewRect } from './render.js';
+	import { buildSvg } from './export-svg.js';
+	import { exportSet, mountPrint, pictureData, pngScale, printPlan, themed, toPng, type ExportSet, type Orientation, type PageSize, type Themed } from './export.js';
 	import { readPalette, ColorCache, type Palette } from './theme.js';
 	import { GlyphCache } from './icons.js';
 	import { ATTR_FONT, endId, labelPlace, LINE_H } from './geometry.js';
@@ -483,6 +485,7 @@
 			layoutCtl?.abort();
 			finishAnimation();
 			runner?.destroy();
+			printing?.();
 			editor.destroy();
 		};
 	});
@@ -658,7 +661,6 @@
 	export function changeKind(id: Id, item: NetworkEntity) {
 		editor.changeKind(id, item, 'api');
 	}
-	const later = (what: string) => Promise.reject(new DOMException(`truss-network: ${what} is not available yet (P2)`, 'NotSupportedError'));
 
 	/* ───────────── layout ───────────── */
 	let runner: LayoutRunner | undefined;
@@ -771,20 +773,119 @@
 			if (layoutCtl === ctl) layoutCtl = null;
 		}
 	}
-	/** Exports SVG (P2: rejects with a NotSupportedError for now). */
-	export function exportSvg(options?: ExportOptions): Promise<string> {
-		void options;
-		return later('exportSvg');
+	/* ───────────── export and print ───────────── */
+	const unmounted = (what: string) => new DOMException(`truss-network: ${what} needs a mounted chart`, 'InvalidStateError');
+	/** What an export shows, and its colours (dispose of them once everything is drawn). */
+	function prepare(options: ExportOptions) {
+		const set = exportSet(scene, options.scope ?? 'all', { hidden: (id) => hidden.has(id), selection: selSet, view: viewRect(view, size.width, size.height), labelWidth: (t) => measure(t, ATTR_FONT) });
+		return { set, theme: themed(root, options.theme ?? 'current', { palette, colors }) };
 	}
-	/** Exports PNG (P2: rejects with a NotSupportedError for now). */
-	export function exportPng(options?: ExportOptions & { scale?: number }): Promise<Blob> {
-		void options;
-		return later('exportPng');
+	function svgOf(options: ExportOptions, set: ExportSet, theme: Themed): string {
+		return buildSvg({
+			scene, palette: theme.palette, colors: theme.colors, icons, measure, rect: set.rect, entities: set.entities, links: set.links, dimmed, highlighted,
+			overlays: options.overlays ? { selection: selSet, peers } : null,
+			background: options.background === 'transparent' ? null : theme.palette.surface,
+			picture: (url) => pictureData(url, (u) => pictures.get(u)),
+			title: label,
+			idPrefix: `trn-${uid}`
+		});
 	}
-	/** Prints (P2: rejects with a NotSupportedError for now). */
-	export function print(options?: ExportOptions): Promise<void> {
-		void options;
-		return later('print');
+	/**
+	 * A standalone SVG document of the chart, built from the scene (not a screenshot): `scope` `all` (default), `selection` or `viewport`;
+	 * `overlays` adds selection outlines and presence; `background` `theme` (default) or `transparent`; `theme` `current` (default), `light`
+	 * or `dark`, whatever the page shows. Rejects with an InvalidStateError once unmounted.
+	 */
+	export async function exportSvg(options: ExportOptions = {}): Promise<string> {
+		if (!alive) throw unmounted('exportSvg');
+		const { set, theme } = prepare(options);
+		try {
+			return svgOf(options, set, theme);
+		} finally {
+			theme.dispose();
+		}
+	}
+	/**
+	 * A PNG of the chart, drawn by the canvas renderer into a detached canvas at `scale` device pixels per chart unit (default the screen's
+	 * pixel ratio, at least 2), with the same options as `exportSvg`. Over the browser's canvas limits the scale is lowered, with a warning.
+	 */
+	export async function exportPng(options: ExportOptions & { scale?: number } = {}): Promise<Blob> {
+		if (!alive) throw unmounted('exportPng');
+		const { set, theme } = prepare(options);
+		const { rect } = set;
+		const asked = typeof options.scale === 'number' && Number.isFinite(options.scale) && options.scale > 0 ? options.scale : Math.max(2, window.devicePixelRatio);
+		const { scale, capped } = pngScale(rect.width, rect.height, asked);
+		if (capped) console.warn(`[truss-network] exportPng: ${rect.width} × ${rect.height} at scale ${asked} is over the canvas limits; drawn at scale ${scale.toFixed(3)} instead.`);
+		const canvas = document.createElement('canvas');
+		canvas.width = Math.max(1, Math.round(rect.width * scale));
+		canvas.height = Math.max(1, Math.round(rect.height * scale));
+		const ctx = canvas.getContext('2d')!;
+		const keep = new Set<Id>([...set.entities.map((e) => e.id), ...set.links.map((l) => l.id)]);
+		const skip = new Set<Id>([...scene.entities.keys(), ...scene.links.keys()].filter((id) => !keep.has(id)));
+		const paint = (pics: Pictures) => {
+			draw(ctx, scene, {
+				styleKey, layer: new Layer(), again: () => {},
+				palette: theme.palette, colors: theme.colors, glyphs, pictures: pics, view: { x: rect.x, y: rect.y, zoom: 1 }, width: rect.width, height: rect.height, dpr: scale,
+				selection: options.overlays ? selSet : new Set(), focus: null, hidden: skip, dimmed, highlighted, peers: options.overlays ? peers : [], editing: null,
+				marquee: null, draft: null, grid: { size: 16, visible: false }, handles: null
+			});
+			if (options.background === 'transparent') return;
+			ctx.setTransform(1, 0, 0, 1, 0, 0);
+			ctx.globalCompositeOperation = 'destination-over';
+			ctx.fillStyle = theme.palette.surface;
+			ctx.fillRect(0, 0, canvas.width, canvas.height);
+			ctx.globalCompositeOperation = 'source-over';
+		};
+		try {
+			paint(pictures);
+			try {
+				ctx.getImageData(0, 0, 1, 1);
+			} catch {
+				// a picture from another origin tainted the canvas: drawn again with the icons instead
+				console.warn('[truss-network] exportPng: a picture cannot be exported (another origin without CORS); its icon is drawn instead.');
+				paint({ get: () => null } as unknown as Pictures);
+			}
+		} finally {
+			theme.dispose();
+		}
+		return toPng(canvas);
+	}
+	let printing: (() => void) | null = null;
+	/**
+	 * Opens the browser's print dialog for the chart, at its own size cut into `pageSize` pages (a4, letter or a3; `orientation` chosen for the
+	 * fewest pages when omitted), with the export options (`theme` defaults to `light` here: paper). The pages are SVGs in a print-only
+	 * container, removed on `afterprint`, when the promise resolves.
+	 */
+	export async function print(options: ExportOptions & { pageSize?: PageSize; orientation?: Orientation } = {}): Promise<void> {
+		if (!alive) throw unmounted('print');
+		printing?.();
+		const opts = { ...options, theme: options.theme ?? 'light' };
+		const { set, theme } = prepare(opts);
+		let svg: string;
+		try {
+			svg = svgOf(opts, set, theme);
+		} finally {
+			theme.dispose();
+		}
+		const remove = mountPrint(svg, printPlan(set.rect, options.pageSize, options.orientation));
+		return new Promise<void>((resolve, reject) => {
+			const cleanup = () => {
+				window.removeEventListener('afterprint', done);
+				remove();
+				if (printing === done) printing = null;
+			};
+			const done = () => {
+				cleanup();
+				resolve();
+			};
+			printing = done;
+			window.addEventListener('afterprint', done);
+			try {
+				window.print();
+			} catch (err) {
+				cleanup();
+				reject(err);
+			}
+		});
 	}
 </script>
 
@@ -903,5 +1004,70 @@
 		outline-offset: 1px;
 		resize: none;
 		z-index: 1;
+	}
+	/* print(): a print-only container of page SVGs (added to <body> while printing); the rest of the page is hidden meanwhile */
+	:global(.trn-print) {
+		display: none;
+	}
+	@media print {
+		:global(html.trn-printing body > :not(.trn-print)) {
+			display: none !important;
+		}
+		:global(html.trn-printing body > .trn-print) {
+			display: block;
+		}
+		:global(.trn-print-page) {
+			break-after: page;
+			break-inside: avoid;
+		}
+		:global(.trn-print-page:last-child) {
+			break-after: auto;
+		}
+		:global(.trn-print-page > svg) {
+			display: block;
+		}
+		:global(.trn-print-page.trn-a4-portrait) {
+			page: trn-a4-portrait;
+		}
+		:global(.trn-print-page.trn-a4-landscape) {
+			page: trn-a4-landscape;
+		}
+		:global(.trn-print-page.trn-letter-portrait) {
+			page: trn-letter-portrait;
+		}
+		:global(.trn-print-page.trn-letter-landscape) {
+			page: trn-letter-landscape;
+		}
+		:global(.trn-print-page.trn-a3-portrait) {
+			page: trn-a3-portrait;
+		}
+		:global(.trn-print-page.trn-a3-landscape) {
+			page: trn-a3-landscape;
+		}
+	}
+	/* the margin matches PAGE_MARGIN_MM in export.ts */
+	@page trn-a4-portrait {
+		size: A4 portrait;
+		margin: 10mm;
+	}
+	@page trn-a4-landscape {
+		size: A4 landscape;
+		margin: 10mm;
+	}
+	@page trn-letter-portrait {
+		size: letter portrait;
+		margin: 10mm;
+	}
+	@page trn-letter-landscape {
+		size: letter landscape;
+		margin: 10mm;
+	}
+	@page trn-a3-portrait {
+		size: A3 portrait;
+		margin: 10mm;
+	}
+	@page trn-a3-landscape {
+		size: A3 landscape;
+		margin: 10mm;
 	}
 </style>
