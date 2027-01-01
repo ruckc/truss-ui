@@ -996,9 +996,23 @@ function hierarchical(s: State) {
 	const lx = new Array(k).fill(0);
 	const ly = new Array(k).fill(0);
 	// a labelled link between neighbours, in a row or between rows, needs room for its label and a stub of line on each side
+	// (the gap is between outlines; the drawn line stops CLEAR short of each, plus a pixel for rounding)
+	const jOf = new Map<number, number>();
+	M.forEach((i, j) => jOf.set(i, j));
 	const need = new Map<number, number>();
-	for (const e of s.edges) if (e.gap) need.set(key(Math.min(e.a, e.b), Math.max(e.a, e.b)), Math.max(e.gap, need.get(key(Math.min(e.a, e.b), Math.max(e.a, e.b))) ?? 0));
-	const gapOf = (p: number, q: number) => need.get(key(Math.min(M[p], M[q]), Math.max(M[p], M[q]))) ?? 0;
+	// the widest labelled link from each layer to the next, found from the links rather than row by row
+	const between = new Array<number>(depth).fill(s.spacing * 1.5);
+	for (const e of s.edges) {
+		const p = jOf.get(e.a);
+		const q = jOf.get(e.b);
+		if (!e.gap || p === undefined || q === undefined) continue;
+		const g = e.gap + 2 * CLEAR + 1;
+		const k2 = key(Math.min(p, q), Math.max(p, q));
+		need.set(k2, Math.max(g, need.get(k2) ?? 0));
+		const lo = Math.min(layer[p], layer[q]);
+		if (Math.abs(layer[p] - layer[q]) === 1) between[lo] = Math.max(between[lo], g);
+	}
+	const gapOf = (p: number, q: number) => need.get(key(Math.min(p, q), Math.max(p, q))) ?? 0;
 	let pos = 0;
 	const sign = dir === 'up' || dir === 'left' ? -1 : 1;
 	rows.forEach((row, d) => {
@@ -1013,9 +1027,7 @@ function hierarchical(s: State) {
 			if (vertical) [lx[j], ly[j]] = [u, v];
 			else [lx[j], ly[j]] = [v, u];
 		});
-		let between = s.spacing * 1.5;
-		for (const j of row) for (const o of rows[d + 1] ?? []) between = Math.max(between, gapOf(j, o));
-		pos += thick + between;
+		pos += thick + between[d];
 	});
 	centre(lx, ly);
 	place(s, M, lx, ly);
@@ -1458,7 +1470,8 @@ function run(req: LayoutRequest): { x: number[]; y: number[] } {
 		else if (req.kind === 'grouped') grouped(s);
 		else if (req.kind === 'minimize-crossings') minimizeCrossings(s);
 		else force(s);
-		stretch(s);
+		// hierarchical rows are already spaced for their labels; stretching along a link would break the rows
+		if (req.kind !== 'hierarchical') stretch(s);
 		if (req.kind === 'force') separate(s, large ? 4 : 12);
 		new Tidy(s).run(large ? 3 : 10, large ? 3 : 8);
 	}
