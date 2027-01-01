@@ -1,3 +1,14 @@
+## [1.93.0](https://github.com/ruckc/truss-ui/compare/v1.92.2...v1.93.0) (2027-01-01)
+
+### Features
+
+* **button:** 10px inline-end overhang on icon-only badges, countMax and a dot count ([#448](https://github.com/ruckc/truss-ui/issues/448)) ([d93aca4](https://github.com/ruckc/truss-ui/commit/d93aca459abebb83e9463408dafd3f8cd41536c1))
+
+### Bug Fixes
+
+* **button:** forced-colors badge, countMax up to 999, start clamp, 6px at sm, floor before the cap ([#448](https://github.com/ruckc/truss-ui/issues/448)) ([572b8d7](https://github.com/ruckc/truss-ui/commit/572b8d76a7e7e0737e10025c82133bf134fe60b8))
+* **docs:** de-duplicate union members when a prop is declared in several branches ([#448](https://github.com/ruckc/truss-ui/issues/448)) ([69ca230](https://github.com/ruckc/truss-ui/commit/69ca230f66e11aa448eb15144f1774a1a00e311f))
+
 ## [1.92.2](https://github.com/ruckc/truss-ui/compare/v1.92.1...v1.92.2) (2026-12-31)
 
 ### Bug Fixes
