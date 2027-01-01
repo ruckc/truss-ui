@@ -504,3 +504,72 @@ test.describe('review follow-ups (#449)', () => {
 		}
 	});
 });
+
+test.describe('compact density (#449)', () => {
+	for (const kind of kinds)
+		test(`${kind}: small action buttons stay at least 24px, as a table and as blocks, and the row holds them`, async ({ h }) => {
+			await h.page.evaluate(() => document.documentElement.setAttribute('data-density', 'compact'));
+			try {
+				for (const hostW of [360, 900]) {
+					await mount(h, { kind, hostW });
+					for (const name of ['Edit Project A', 'More actions for Project A']) {
+						const b = await box(h.stage.getByRole('button', { name }));
+						expect(Math.min(b.w, b.h), `${kind} ${hostW} ${name}`).toBeGreaterThanOrEqual(24);
+						const c = await box(cell(h, 0, 'Actions'));
+						expect(b.top, 'inside its cell').toBeGreaterThanOrEqual(c.top - 0.5);
+						expect(b.bottom, 'inside its cell').toBeLessThanOrEqual(c.bottom + 0.5);
+					}
+					// only the action cells: other small controls keep the compact size
+					if (kind === 'datatable' && hostW === 360) expect((await box(h.stage.getByRole('combobox', { name: 'Sort by' }))).h).toBeLessThan(24);
+					await expectNoAxeViolations(h);
+				}
+			} finally {
+				await h.page.evaluate(() => document.documentElement.removeAttribute('data-density'));
+			}
+		});
+});
+
+test.describe('Table semantics for app rows: more structures (#449)', () => {
+	test('a moved row, a row group added later and a footer: roles and headers stay right', async ({ h }) => {
+		await mount(h, { kind: 'table', hostW: 360 });
+		const table = h.stage.locator('table');
+		// a keyed reorder moves a row (removed, then added): it is marked again, with the same attributes
+		await table.evaluate((t) => { const tb = (t as HTMLTableElement).tBodies[0]; tb.append(tb.rows[0]); });
+		await h.settle(30);
+		expect(await row(h, 3).locator('td').evaluateAll((tds) => tds.map((td) => td.getAttribute('headers')?.replace(/^.*-/, '')))).toEqual(['h0', 'h1', 'h2', 'h3', 'h4', 'h5']);
+		// a second row group, added with its rows, and a footer (not a row group the stacked rows use: left alone)
+		await table.evaluate((t) => {
+			const tb = document.createElement('tbody');
+			tb.innerHTML = '<tr><td>More</td><td>Live</td></tr>';
+			const tf = document.createElement('tfoot');
+			tf.innerHTML = '<tr><td>Total</td></tr>';
+			t.append(tb, tf);
+		});
+		const extra = table.locator('tbody').nth(1);
+		await expect.poll(() => extra.getAttribute('role')).toBe('rowgroup');
+		expect(await extra.locator('tr').getAttribute('role')).toBe('row');
+		expect(await extra.locator('td').nth(1).getAttribute('headers')).toMatch(/-h1$/);
+		expect(await table.locator('tfoot tr').getAttribute('role')).toBeNull();
+		// rows added to that group later are marked too
+		await extra.evaluate((tb) => { const tr = document.createElement('tr'); tr.innerHTML = '<td>Later</td>'; tb.append(tr, document.createTextNode(' ')); });
+		await expect.poll(() => extra.locator('tr').nth(1).getAttribute('role')).toBe('row');
+	});
+
+	test('the first column that is not an action or hidden leads, an explicit secondary included; without one, nothing leads', async ({ h }) => {
+		await h.mount('Table', {}, { props: { columns: [{ header: 'A', stack: 'action' }, { header: 'B', stack: 'secondary' }, { header: 'C' }], stackBelow: 2000 } });
+		await h.settle(30);
+		const cells = h.stage.locator('tbody tr').first().locator('td');
+		expect(await cells.nth(1).evaluate((e) => getComputedStyle(e).fontWeight)).toBe('600');
+		expect(await cells.nth(2).evaluate((e) => getComputedStyle(e).order)).toBe('3');
+		// stackLabel shows only a string header on a shown cell: not on an empty header, nor on a hidden column
+		await h.mount('Table', {}, { props: { columns: [{ header: 'A', stackLabel: true }, { header: '', stackLabel: true }, { header: 'C', stack: 'hidden', stackLabel: true }], stackBelow: 2000 } });
+		await h.settle(30);
+		const lab = h.stage.locator('tbody tr').first().locator('td');
+		expect(await lab.evaluateAll((tds) => tds.map((td) => getComputedStyle(td, '::before').content))).toEqual(['"A" / ""', 'none', 'none'].map((x) => x));
+		await h.mount('Table', {}, { props: { columns: [{ header: 'A', stack: 'action' }, { header: 'B', stack: 'hidden' }, { header: 'C', stack: 'action' }], stackBelow: 2000 } });
+		await h.settle(30);
+		const c2 = h.stage.locator('tbody tr').first().locator('td');
+		expect(await c2.evaluateAll((tds) => tds.map((td) => getComputedStyle(td).order))).toEqual(['1', '0', '1']);
+		expect(await c2.nth(1).evaluate((e) => getComputedStyle(e).display)).toBe('none');
+	});
+});
