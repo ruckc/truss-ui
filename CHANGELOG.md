@@ -1,3 +1,16 @@
+## [1.95.0](https://github.com/ruckc/truss-ui/compare/v1.94.0...v1.95.0) (2027-01-01)
+
+### Features
+
+* **network:** layout() with six kinds in a CSP-safe Web Worker ([#447](https://github.com/ruckc/truss-ui/issues/447)) ([31c1af4](https://github.com/ruckc/truss-ui/commit/31c1af4928f57bb3c27b0ab0369dfa060d7ea737))
+
+### Bug Fixes
+
+* **network:** a selected link leaves its label gap ([f799fbe](https://github.com/ruckc/truss-ui/commit/f799fbe96ba689f08c841356dab0631da5c03759))
+* **network:** Ctrl/Cmd+A selects every visible entity and link ([b0b0be5](https://github.com/ruckc/truss-ui/commit/b0b0be565c984db97435cbbaabd2840310083c1c))
+* **network:** edits made while a layout runs win; no orphaned layout worker ([d9bbaf6](https://github.com/ruckc/truss-ui/commit/d9bbaf6e9abe904695c6d74f1353730098ec8e9c))
+* **network:** themeline-order keeps distinct heights and runs fast; layouts ignore input order and odd coordinates ([a22cf99](https://github.com/ruckc/truss-ui/commit/a22cf990084cd38ee89d814f3baea8df837bdafc))
+
 ## [1.94.0](https://github.com/ruckc/truss-ui/compare/v1.93.0...v1.94.0) (2027-01-01)
 
 ### Features
