@@ -231,7 +231,8 @@
 		 * `{ layers: [...], themed? }` drawn bottom to top (imagery, then label overlays). Only OSM tiles are `themed` (inverted in dark mode) by default.
 		 * A layer's `referrerPolicy` is the tile images' own referrer policy, which wins over the page's: unset for tile URLs (the page's policy applies),
 		 * `'strict-origin-when-cross-origin'` by default for OpenStreetMap's tiles (`'osm'`, `{ osm: true }`), whose usage policy refuses requests
-		 * without a `Referer`, so they load on a `no-referrer` page too, sending only the origin.
+		 * without a `Referer`, so they load on a `no-referrer` page too, sending only the origin. `referrerPolicy` needs OpenLayers 10.8 or later
+		 * (older 10.x versions ignore it; OpenLayers 10.7 sends OSM tiles with `'origin-when-cross-origin'` itself).
 		 */
 		basemap?: Basemap;
 		markers?: MapMarker[];
@@ -1005,7 +1006,7 @@
 							latLabelStyle: new Text({ font: '11px Inter Variable, system-ui', fill: new Fill({ color: T.outline }) }),
 							lonLabelStyle: new Text({ font: '11px Inter Variable, system-ui', fill: new Fill({ color: T.outline }) }) })];
 					} else baseLayers = tiles.map((t) => new TileLayer({
-						// #451: OpenLayers (10.8+) sets `referrerPolicy` on each tile <img> before its src, where it wins over the page's policy
+						// #451: OpenLayers 10.8+ sets `referrerPolicy` (older 10.x ignore the option) on each tile <img> before its src, where it wins over the page's policy
 						source: t.osm ? new OSM({ attributions: t.attribution, maxZoom: t.maxZoom, referrerPolicy: t.referrerPolicy }) : new XYZ({ url: t.url, attributions: t.attribution, maxZoom: t.maxZoom, ...(t.minZoom !== undefined && { minZoom: t.minZoom }), ...(t.crossOrigin !== undefined && { crossOrigin: t.crossOrigin }), ...(t.referrerPolicy !== undefined && { referrerPolicy: t.referrerPolicy }) }),
 						className: t.themed ? 'tr-basemap' : 'tr-basemap tr-basemap-plain', zIndex: 0, ...(t.opacity !== undefined && { opacity: t.opacity })
 					}));

@@ -28600,7 +28600,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "`'osm'` (default), `'none'` (a themed graticule), `{ url, attribution?, maxZoom?, crossOrigin?, referrerPolicy?, opacity?, themed? }` (XYZ tiles), `{ osm: true, ... }`, or a stack `{ layers: [...], themed? }` drawn bottom to top (imagery, then label overlays). Only OSM tiles are `themed` (inverted in dark mode) by default. A layer's `referrerPolicy` is the tile images' own referrer policy, which wins over the page's: unset for tile URLs (the page's policy applies), `'strict-origin-when-cross-origin'` by default for OpenStreetMap's tiles (`'osm'`, `{ osm: true }`), whose usage policy refuses requests without a `Referer`, so they load on a `no-referrer` page too, sending only the origin."
+				"doc": "`'osm'` (default), `'none'` (a themed graticule), `{ url, attribution?, maxZoom?, crossOrigin?, referrerPolicy?, opacity?, themed? }` (XYZ tiles), `{ osm: true, ... }`, or a stack `{ layers: [...], themed? }` drawn bottom to top (imagery, then label overlays). Only OSM tiles are `themed` (inverted in dark mode) by default. A layer's `referrerPolicy` is the tile images' own referrer policy, which wins over the page's: unset for tile URLs (the page's policy applies), `'strict-origin-when-cross-origin'` by default for OpenStreetMap's tiles (`'osm'`, `{ osm: true }`), whose usage policy refuses requests without a `Referer`, so they load on a `no-referrer` page too, sending only the origin. `referrerPolicy` needs OpenLayers 10.8 or later (older 10.x versions ignore it; OpenLayers 10.7 sends OSM tiles with `'origin-when-cross-origin'` itself)."
 			},
 			{
 				"name": "markers",

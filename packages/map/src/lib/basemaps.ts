@@ -20,7 +20,8 @@ export type BasemapTiles = {
 	crossOrigin?: 'anonymous' | 'use-credentials' | null;
 	/**
 	 * The referrer policy of the tile `<img>` requests (`'strict-origin-when-cross-origin'`, `'no-referrer'`, ...). It wins over the page's own
-	 * `Referrer-Policy` header or `<meta name="referrer">`. Default: unset, so the page's policy applies.
+	 * `Referrer-Policy` header or `<meta name="referrer">`. Default: unset, so the page's policy applies. Needs OpenLayers 10.8 or later:
+	 * older 10.x versions ignore it.
 	 */
 	referrerPolicy?: ReferrerPolicy;
 	/** 0 to 1. Default 1. */
@@ -42,6 +43,8 @@ export type BasemapOsm = {
 	 * The referrer policy of the tile `<img>` requests. Default `'strict-origin-when-cross-origin'` (for `basemap="osm"` too): OpenStreetMap's
 	 * tile usage policy refuses requests without a valid `Referer`, and the image's own policy wins over a stricter page policy
 	 * (`Referrer-Policy: no-referrer`, `<meta name="referrer" content="no-referrer">`), so the tiles load there too, sending only the origin.
+	 * Needs OpenLayers 10.8 or later. Older 10.x versions ignore it: OpenLayers 10.7 sends OSM tiles with `'origin-when-cross-origin'` itself,
+	 * and 10.0 to 10.6 leave them to the page's policy.
 	 */
 	referrerPolicy?: ReferrerPolicy;
 };
