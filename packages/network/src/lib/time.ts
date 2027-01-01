@@ -1,4 +1,4 @@
-import type { LinkEnd, NetworkEntity, NetworkLink, TimeAxis, TimeValue } from './types.js';
+import type { NetworkEntity, NetworkLink, TimeAxis, TimeValue } from './types.js';
 
 /**
  * The time axis (truss-ui#447 P2): time ⇄ x, calendar ticks in a time zone, and the ruler's labels. Pure (Intl aside): the scene, the
@@ -52,8 +52,6 @@ export type TimeScale = {
 /** Times found in a chart, and how many present ones were unusable (not finite, or out of range). */
 export type ChartTimes = { times: number[]; bad: string[] };
 
-const endT = (end: LinkEnd) => (typeof end === 'string' ? undefined : end.t);
-
 /**
  * The times a chart places: events' starts (and, proportional, their ends), theme lines' bounds and link ends' `t`. Values that are present
  * but unusable are reported by item id in `bad` (the item is then placed as untimed).
@@ -79,7 +77,7 @@ export function chartTimes(entities: readonly (NetworkEntity | null | undefined)
 	}
 	for (const l of links) {
 		if (!l) continue;
-		for (const end of [l.from, l.to]) if (end && typeof end === 'object') take(l.id, endT(end));
+		for (const end of [l.from, l.to]) if (end && typeof end === 'object') take(l.id, end.t);
 	}
 	return { times, bad };
 }
@@ -111,7 +109,8 @@ export function timeScale(axis: TimeAxis, input: readonly number[]): TimeScale {
 	const gaps = Array.from({ length: Math.max(0, n - 1) }, (_, i) => times[i + 1] - times[i]);
 	// the lower median: with two gaps, the smaller (a long gap among few is still a gap)
 	const median = gaps.length ? [...gaps].sort((a, b) => a - b)[(gaps.length - 1) >> 1] : DAY;
-	const gap = median > 0 ? median : DAY;
+	// distinct times: every gap is positive
+	const gap = median;
 	const breaks = gaps.flatMap((g, i) => (g > BREAK_RATIO * gap ? [i] : []));
 	const scale = positive(axis.scale) ? axis.scale : DEFAULT_GAP_UNITS;
 	/** The fractional index of a time among the distinct times (extrapolated at the median gap beyond either end). */
@@ -175,6 +174,13 @@ export function wallOf(v: number): Wall {
 
 const UTC = /^(utc|etc\/utc|etc\/gmt|gmt|z)$/i;
 
+/** Stores a value in a memo, emptied first when it is full (the memos here are rebuilt quickly). */
+function remember<K, V>(m: Map<K, V>, k: K, v: V, max: number): V {
+	if (m.size >= max) m.clear();
+	m.set(k, v);
+	return v;
+}
+
 /**
  * An IANA time zone (the browser's when none is given or the name is not one the browser knows): wall clocks ⇄ instants, through Intl,
  * so calendar ticks fall on local midnights and month starts across DST changes.
@@ -195,7 +201,7 @@ export class Zone {
 		}
 		this.name = name;
 		const resolved = name ?? new Intl.DateTimeFormat().resolvedOptions().timeZone;
-		this.parts = UTC.test(resolved ?? '') ? null : new Intl.DateTimeFormat('en-US', { timeZone: name, hourCycle: 'h23', era: 'short', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' });
+		this.parts = UTC.test(resolved) ? null : new Intl.DateTimeFormat('en-US', { timeZone: name, hourCycle: 'h23', era: 'short', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' });
 	}
 	private walls = new Map<number, number>();
 	/** The wall clock of an instant, as naive milliseconds (NaN for a time a Date cannot hold, or a wall clock beyond one). Memoised. */
@@ -209,9 +215,7 @@ export class Zone {
 		const y = Number(f.year);
 		const ms = ((t % SECOND) + SECOND) % SECOND;
 		v = naive(f.era === 'BC' || f.era === 'B' ? 1 - y : y, Number(f.month), Number(f.day), Number(f.hour) % 24, Number(f.minute), Number(f.second), ms);
-		if (this.walls.size > 8192) this.walls.clear();
-		this.walls.set(t, v);
-		return v;
+		return remember(this.walls, t, v, 8192);
 	}
 	/** The instant a wall clock (naive milliseconds) names; in a DST gap, the one an offset either side gives (ticks dedupe). */
 	instant(v: number): number {
@@ -221,9 +225,7 @@ export class Zone {
 		t = v - (this.wall(v) - v);
 		const off = this.wall(t) - t;
 		if (Number.isFinite(off) && off !== v - t) t = v - off;
-		if (this.memo.size > 4096) this.memo.clear();
-		this.memo.set(v, t);
-		return t;
+		return remember(this.memo, v, t, 4096);
 	}
 	/** A formatter in this zone (cached by options). */
 	format(opts: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
@@ -296,11 +298,8 @@ export function floorTime(t: number, s: Step, zone: Zone): number {
 		const c = t - (v - w);
 		if (aligned(c, s, zone)) return c;
 	}
-	const out = zone.instant(w);
-	if (out <= t) return out;
-	// a DST gap can put the boundary after t: the one before it (or, at the start of a Date's range, this one)
-	const prev = zone.instant(addWall(w, s, -1));
-	return Number.isFinite(prev) ? prev : out;
+	// (after t only for the first year boundary a Date holds, when t is before it)
+	return zone.instant(w);
 }
 
 /** Naive wall-clock milliseconds moved by `k` steps (calendar months and years, not fixed lengths: the day is kept within the month; NaN past the years a Date holds). */
@@ -341,8 +340,8 @@ export function boundaries(a: number, b: number, s: Step, zone: Zone, cap = 2000
 	const out: number[] = [];
 	a = Math.max(-EDGE, Math.min(EDGE, a));
 	b = Math.max(-EDGE, Math.min(EDGE, b));
+	// within EDGE every zone's wall clock is a Date's: the floor is finite
 	const first = floorTime(a, s, zone);
-	if (!Number.isFinite(first)) return out;
 	const c = clockMs(s.unit);
 	if (s.unit === 'ms') {
 		for (let t = first; out.length < cap; t += s.n) {
@@ -367,7 +366,7 @@ export function boundaries(a: number, b: number, s: Step, zone: Zone, cap = 2000
 	let w = zone.wall(first);
 	for (let i = 0; out.length < cap && i < cap * 2; i++) {
 		const t = zone.instant(w);
-		if (Number.isFinite(t) && (!out.length || t > out[out.length - 1])) out.push(t);
+		if (!out.length || t > out[out.length - 1]) out.push(t);
 		if (t > b) break;
 		const next = addWall(w, s, 1);
 		// the last year a Date holds: nothing further
@@ -383,9 +382,14 @@ const longest = (s: Step) => clockMs(s.unit) * s.n || (s.unit === 'day' ? 25 * H
 /** The nearest boundary of `s` to `t` (snapping a dragged time to the ruler's ticks), from the boundaries within a step either side of it. */
 export function snapTime(t: number, s: Step, zone: Zone): number {
 	const len = longest(s);
-	let best = NaN;
-	for (const c of boundaries(t - len, t + len, s, zone, 64)) if (!(Math.abs(c - t) >= Math.abs(best - t))) best = c;
-	return Number.isFinite(best) ? best : t;
+	let best = t;
+	let gap = Infinity;
+	for (const c of boundaries(t - len, t + len, s, zone, 64))
+		if (Math.abs(c - t) < gap) {
+			gap = Math.abs(c - t);
+			best = c;
+		}
+	return best;
 }
 
 /** Label formats per unit, and the one a tick at a larger boundary (a midnight, a January, a New Year) uses instead. */
@@ -476,12 +480,7 @@ export function clearRulerWidths() {
 function widthOf(measure: (text: string) => number, label: string): number {
 	let memo = widths.get(measure);
 	if (!memo) widths.set(measure, (memo = new Map()));
-	let w = memo.get(label);
-	if (w === undefined) {
-		if (memo.size > LABELS_MAX) memo.clear();
-		memo.set(label, (w = measure(label)));
-	}
-	return w;
+	return memo.get(label) ?? remember(memo, label, measure(label), LABELS_MAX);
 }
 const SAMPLE = naive(2000, 9, 28, 23, 58, 58, 888);
 

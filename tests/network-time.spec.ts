@@ -901,3 +901,42 @@ test.describe('review: the chart on a time axis', () => {
 		expect(texts.at(-1)).not.toBe(before);
 	});
 });
+
+test.describe('review: time helpers at their edges', () => {
+	test('memos stay bounded; floors across a half-hour change and at the ends; snapping at every unit; nudges at the ends of the range', async ({ h }) => {
+		await mountApp(h);
+		const r = await h.page.evaluate(() => {
+			const { Zone, floorTime, addWall, snapTime, shiftTime, tickLabel, timeScale, naive, wallOf, STEPS, TIME_MAX } = (window as any).__h.lib.networkTime;
+			const st = (u: string, n = 1) => STEPS.find((s: any) => s.unit === u && s.n === n);
+			const iso = (t: number) => new Date(t).toISOString();
+			const ny = new Zone('America/New_York');
+			const lh = new Zone('Australia/Lord_Howe');
+			const utc = new Zone('UTC');
+			// past the memos' sizes: still right after they empty
+			const base = Date.UTC(2026, 0, 1);
+			for (let i = 0; i < 9000; i++) ny.wall(base + i * 60_000);
+			for (let i = 0; i < 4200; i++) ny.instant(base + i * 60_000);
+			for (let i = 0; i < 4200; i++) tickLabel(base + i, st('ms'), utc);
+			const after = [iso(ny.wall(base)), iso(ny.instant(naive(2026, 1, 1))), tickLabel(base + 5, st('ms'), utc)];
+			return {
+				after,
+				// 15:10Z is 01:40 standard time, just after 02:00 daylight time became 01:30: the hour starts at 01:00 daylight time
+				lh: iso(floorTime(Date.UTC(2026, 3, 4, 15, 10), st('hour'), lh)),
+				edge: [Number.isNaN(floorTime(-TIME_MAX, st('day'), ny)), Number.isNaN(ny.instant(-TIME_MAX + 1000))],
+				add: [wallOf(addWall(naive(2026, 1, 1, 23), st('hour', 3), 1)), wallOf(addWall(naive(2026, 1, 1), st('second', 15), -1)), wallOf(addWall(naive(2026, 1, 1), st('ms', 100), 1))],
+				snap: [iso(snapTime(Date.UTC(2026, 2, 5), st('week'), utc)), iso(snapTime(Date.UTC(2026, 4, 20), st('month', 3), utc)), iso(snapTime(Date.UTC(2026, 8, 20), st('year'), utc)), iso(snapTime(Date.UTC(2026, 2, 5, 13), st('day'), utc))],
+				shift: [shiftTime(TIME_MAX - 1000, st('hour'), 1, utc), shiftTime(TIME_MAX - 1000, st('year'), 1, utc), shiftTime(0, st('hour'), 2, ny)],
+				week: tickLabel(Date.UTC(2024, 0, 1), st('week'), utc),
+				empty: timeScale({ mode: 'ordered', origin: 5000 }, []).t(120)
+			};
+		});
+		expect(r.after).toEqual(['2025-12-31T19:00:00.000Z', '2026-01-01T05:00:00.000Z', '00:00:00.005']);
+		expect(r.lh).toBe('2026-04-04T14:00:00.000Z');
+		expect(r.edge).toEqual([true, true]);
+		expect(r.add).toEqual([[2026, 1, 2, 2, 0, 0, 0], [2025, 12, 31, 23, 59, 45, 0], [2026, 1, 1, 0, 0, 0, 100]]);
+		expect(r.snap).toEqual(['2026-03-02T00:00:00.000Z', '2026-07-01T00:00:00.000Z', '2027-01-01T00:00:00.000Z', '2026-03-06T00:00:00.000Z']);
+		expect(r.shift).toEqual([8.64e15, 8.64e15 - 1000, 7_200_000]);
+		expect(r.week).toBe('Jan 1, 2024');
+		expect(r.empty).toBe(5000 + 86_400_000);
+	});
+});
