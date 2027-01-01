@@ -31,7 +31,7 @@ before(() => {
 	pkg('lib-pdf', 'pdfjs.js', { 'pdfjs.js': compiled('packages/pdf/src/lib/pdfjs.ts'), 'assets.js': readFileSync('packages/pdf/src/lib/assets.js', 'utf8') });
 	pkg('lib-code', 'monaco-default.js', Object.fromEntries(['monaco-default', 'monaco', 'lang'].map((f) => [`${f}.js`, compiled(`packages/code/src/lib/${f}.ts`)])));
 	// the network package as svelte-package ships it: compiled modules, the worker a plain script next to them
-	pkg('lib-network', 'layout-client.js', { ...Object.fromEntries(['layout-client', 'layout', 'geometry'].map((f) => [`${f}.js`, compiled(`packages/network/src/lib/${f}.ts`)])), 'layout-worker.js': readFileSync('packages/network/src/lib/layout-worker.js', 'utf8') });
+	pkg('lib-network', 'layout-client.js', { ...Object.fromEntries(['layout-client', 'layout', 'geometry', 'time'].map((f) => [`${f}.js`, compiled(`packages/network/src/lib/${f}.ts`)])), 'layout-worker.js': readFileSync('packages/network/src/lib/layout-worker.js', 'utf8') });
 	for (const f of ['csp', 'monaco-csp', 'theme']) put(`node_modules/lib-code/${f}.js`, 'export const ambientNonce = 0, installMonacoCsp = 0, readTheme = 0, monacoTheme = 0;');
 	pkg('pdfjs-dist', 'pdf.js', { 'pdf.js': 'export const GlobalWorkerOptions = {}, getDocument = () => 0;', 'build/pdf.worker.min.mjs': 'self.pdfWorker = 1;', 'cmaps/a.bcmap': 'a', 'standard_fonts/b.pfb': 'b', 'wasm/c.wasm': 'c' });
 	const workers = ['language/json/json', 'language/css/css', 'language/html/html', 'language/typescript/ts', 'editor/editor'];

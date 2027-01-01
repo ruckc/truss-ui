@@ -105,11 +105,6 @@ export class Scene {
 		if (!on && this.stale && this.retime(this.prevEntities, this.prevLinks)) this.relayout();
 	}
 
-	/** Whether an entity is placed by its time: an event with a usable start, on a time axis. */
-	timed(e: NetworkEntity | undefined): boolean {
-		return !!this.time && e?.kind === 'event' && validTime(e.start);
-	}
-
 	/** Where a link end sits on a theme line: at its time on a time axis (`t` wins), else its `x`; undefined for the nearest point. */
 	lineX(end: LinkEnd): number | undefined {
 		if (typeof end === 'string') return undefined;

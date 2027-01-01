@@ -435,14 +435,31 @@ test.describe('the ruler in the chart', () => {
 	test('ordered: break markers where times jump, faint across the chart (the ruler marks them too: see the ruler unit test)', async ({ h }) => {
 		const doc = timeline();
 		doc.entities.push({ id: 'e3', kind: 'event', x: 0, y: 200, width: 180, height: 60, start: T0 + 400 * DAY, label: 'Much later' });
-		await mountTimed(h, { ...doc, timeAxis: { mode: 'ordered' } });
+		await mountTimed(h, { ...doc, timeAxis: { mode: 'ordered' }, selection: [] });
 		const svg = ((await call(h, 'exportSvg')) as any).value as string;
 		expect(svg).toContain('data-breaks="true"');
 		await h.set('timeAxis', { mode: 'ordered', ruler: false });
 		const bare = ((await call(h, 'exportSvg')) as any).value as string;
+		// a selection clear of the gap: no break line in its picture
+		await h.set('selection', ['e1']);
+		const part = ((await call(h, 'exportSvg', { scope: 'selection' })) as any).value as string;
+		expect(part).not.toContain('data-breaks');
+		await h.set('selection', []);
 		// the faint lines stay without the ruler
 		expect(bare).toContain('data-breaks="true"');
 		expect(bare).not.toContain('data-ruler');
+	});
+
+	test('an item with an unusable time is placed as untimed, after one console warning', async ({ h }) => {
+		const doc = timeline();
+		doc.entities.push({ id: 'odd', kind: 'event', x: 640, y: 200, width: 180, height: 60, start: 'soon' as any, label: 'Odd' });
+		await mountTimed(h, doc);
+		await expect.poll(() => h.warnings.join('|')).toContain('1 item(s) carry a time that is not a finite epoch-millisecond value (first: "odd")');
+		expect(h.warnings).toHaveLength(1);
+		h.warnings.length = 0;
+		const box = await h.page.evaluate(() => (window as any).__h.call('toClient', { x: 700, y: 230 }));
+		await h.page.mouse.click(box.x, box.y);
+		expect(await h.val('selection')).toEqual(['odd']);
 	});
 
 	test('print: the ruler heads the first row of pages only', async ({ h }) => {
