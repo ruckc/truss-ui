@@ -1,3 +1,19 @@
+## [1.96.0](https://github.com/ruckc/truss-ui/compare/v1.95.0...v1.96.0) (2027-01-01)
+
+### Features
+
+* **network:** exportSvg, exportPng and print ([0c10cc2](https://github.com/ruckc/truss-ui/commit/0c10cc2a4a8eab51e15af4f7d7cf86df585e830f))
+
+### Bug Fixes
+
+* **network:** a box with a negative or non-numeric radius draws square instead of throwing ([db64f20](https://github.com/ruckc/truss-ui/commit/db64f2069088f51893a37a28625f3a16b7622f19))
+* **network:** a label beside a short line clears the entities at its ends and selects its link ([46521fe](https://github.com/ruckc/truss-ui/commit/46521feeae69c054719679fe4f702c0be05ae306))
+* **network:** a short link keeps its line; its label moves beside it instead of gapping it ([2fa75c9](https://github.com/ruckc/truss-ui/commit/2fa75c996a119863e947c0e7c4d2f9740ee56b21))
+* **network:** export and print hardening from review ([8734641](https://github.com/ruckc/truss-ui/commit/87346410d58b1c70733d8cc25356f500bd439417))
+* **network:** hierarchical rows keep their label room plus the line ends' clearance, and stay straight ([acf95cf](https://github.com/ruckc/truss-ui/commit/acf95cf117ecc0b02c0c1c9548314b38d99da191))
+* **network:** layouts leave room for a link's label and a stub of line on each side ([b99a16e](https://github.com/ruckc/truss-ui/commit/b99a16e8decc51954cd69749e213886d211b2d9f))
+* **network:** the fallback [@page](https://github.com/page) margin applies only while a chart print is pending ([11ccc8f](https://github.com/ruckc/truss-ui/commit/11ccc8fde5eda01c4d698c80241dea78e4fa250b))
+
 ## [1.95.0](https://github.com/ruckc/truss-ui/compare/v1.94.0...v1.95.0) (2027-01-01)
 
 ### Features
