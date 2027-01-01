@@ -1,4 +1,4 @@
-import { endId, endX, entityGeom, fanOffsets, linkGeom, linkHit, outside, type Anchor, type EntityGeom, type LinkGeom, type Measure } from './geometry.js';
+import { ATTR_FONT, endId, endX, entityGeom, fanOffsets, labelPlace, linkGeom, linkHit, outside, union, type Anchor, type EntityGeom, type LinkGeom, type Measure } from './geometry.js';
 import { SpatialIndex, contains } from './spatial.js';
 import type { HitTarget, Id, NetworkEntity, NetworkLink, Point, Rect } from './types.js';
 
@@ -203,9 +203,14 @@ export class Scene {
 			return;
 		}
 		const g = linkGeom(shown!, a, b, this.fan.get(id) ?? 0, endId(shown!.from) === endId(shown!.to));
+		// the label's place: over a gap, or beside a short line and clear of the ends (painted over links), which culling and hits include
+		const avoid = [a, b].flatMap((an) => (an.line ? [] : [an.shape, ...(an.parts ?? [])]));
+		if (shown!.label) g.label = labelPlace(g, this.measure(shown!.label, ATTR_FONT), avoid);
 		this.lg.set(id, g);
 		const w = (shown!.width ?? 1.5) + 12;
-		this.lIndex.set(id, { x: g.bbox.x - w, y: g.bbox.y - w, width: g.bbox.width + 2 * w, height: g.bbox.height + 2 * w });
+		let box = { x: g.bbox.x - w, y: g.bbox.y - w, width: g.bbox.width + 2 * w, height: g.bbox.height + 2 * w };
+		if (g.label) box = union(box, g.label);
+		this.lIndex.set(id, box);
 	}
 
 	/** Shows (or, with `null`, stops showing) a gesture's values for an entity or a link; its geometry and its links' follow. */
@@ -279,7 +284,9 @@ export class Scene {
 		for (const id of this.lIndex.query(box)) {
 			const l = this.links.get(id)!;
 			if (skip(id) || skip(endId(l.from)) || skip(endId(l.to))) continue;
-			const h = linkHit(this.lg.get(id)!, p);
+			const g = this.lg.get(id)!;
+			// the label counts as the link (a click on it selects it; a slow second click edits it)
+			const h = g.label && contains(g.label, p) ? { dist: 0, segment: 0 } : linkHit(g, p);
 			if (h.dist <= Math.max(tol, (l.width ?? 1.5) / 2) && (!link || h.dist < link.dist)) link = { id, ...h };
 		}
 		if (link) return { type: 'link', id: link.id, segment: link.segment };

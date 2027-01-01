@@ -67,7 +67,7 @@ export function fit(line: string, width: number, size: number, measure: Measure,
 	return `${s}…`;
 }
 
-const union = (a: Rect, b: Rect): Rect => {
+export const union = (a: Rect, b: Rect): Rect => {
 	const x = Math.min(a.x, b.x);
 	const y = Math.min(a.y, b.y);
 	return { x, y, width: Math.max(a.x + a.width, b.x + b.width) - x, height: Math.max(a.y + a.height, b.y + b.height) - y };
@@ -232,6 +232,8 @@ export type LinkGeom = {
 	angB: number;
 	angA: number;
 	bbox: Rect;
+	/** Where the link's label is drawn (labelPlace), when it has one: the scene sets it. */
+	label?: LabelPlace;
 };
 
 export const endId = (end: LinkEnd) => (typeof end === 'string' ? end : end.id);
@@ -390,9 +392,10 @@ export type LabelPlace = Rect & { gap: boolean };
  * Where a link's label of text width `textWidth` is drawn. Centred on the link's midpoint, the line leaving a gap under it, when the drawn
  * line is long enough to keep at least MIN_STUB visible on both sides. On a shorter link the gap would swallow the line, so the label moves
  * beside it instead, perpendicular to the line at its midpoint, clear of it: above a horizontal link, to the right of a vertical one (always
- * the same side), and the whole line stays visible. One place for the canvas, the selection outline, the inline editor and the exports.
+ * the same side), and the whole line stays visible; it moves further out until it clears the `avoid` rectangles (the ends' shapes, which are
+ * painted over links). One place for the canvas, the selection outline, the inline editor and the exports.
  */
-export function labelPlace(g: LinkGeom, textWidth: number): LabelPlace {
+export function labelPlace(g: LinkGeom, textWidth: number, avoid: readonly Rect[] = []): LabelPlace {
 	const width = textWidth + LABEL_PAD;
 	const height = LABEL_H;
 	if (pathLength(g.path) >= width + 2 * MIN_STUB) return { x: g.mid.x - width / 2, y: g.mid.y - height / 2, width, height, gap: true };
@@ -411,8 +414,10 @@ export function labelPlace(g: LinkGeom, textWidth: number): LabelPlace {
 	// the same side whatever the link's direction: tangent left to right (downwards when vertical), the normal to its left
 	if (tx < -1e-9 || (Math.abs(tx) <= 1e-9 && ty < 0)) [tx, ty] = [-tx, -ty];
 	const [nx, ny] = [ty, -tx];
-	const reach = (Math.abs(nx) * width) / 2 + (Math.abs(ny) * height) / 2 + 4;
-	const cx = g.mid.x + nx * reach;
-	const cy = g.mid.y + ny * reach;
-	return { x: cx - width / 2, y: cy - height / 2, width, height, gap: false };
+	// clear of the line, then further out until it clears the ends' shapes too (it would be painted under them), within reason
+	let reach = (Math.abs(nx) * width) / 2 + (Math.abs(ny) * height) / 2 + 4;
+	const at = (r: number): LabelPlace => ({ x: g.mid.x + nx * r - width / 2, y: g.mid.y + ny * r - height / 2, width, height, gap: false });
+	const hits = (b: Rect) => avoid.some((r) => b.x < r.x + r.width + 2 && r.x - 2 < b.x + b.width && b.y < r.y + r.height + 2 && r.y - 2 < b.y + b.height);
+	for (let i = 0; i < 100 && hits(at(reach)); i++) reach += 4;
+	return at(reach);
 }

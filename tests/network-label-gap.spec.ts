@@ -44,6 +44,34 @@ test.describe('link labels on short links', () => {
 		expect(await labels(h)).toEqual({ e: false, ref: undefined });
 	});
 
+	test('a label beside a short line clears the entities at both ends (drawn over neither), and clicking it selects the link', async ({ h }) => {
+		await mountApp(h);
+		await h.set('entities', [box('a', 0, 0, 'Ada'), box('b', 165, 0, 'Brook')]);
+		await h.set('links', [{ id: 'e', from: 'a', to: 'b', label: 'Employer' }]);
+		await frame(h);
+		const r = (await call(h, 'exportSvg')) as { ok: boolean; value: string };
+		// the label's box, from its rounded rectangle (M x+4 y …) and its centred text
+		const lb = await h.page.evaluate((svg) => {
+			const d = new DOMParser().parseFromString(svg, 'image/svg+xml');
+			const g = d.querySelector('[data-label="e"]')!;
+			const [mx, my] = g.querySelector('path')!.getAttribute('d')!.slice(1).split(/[ A-Z]/).map(Number);
+			const cx = Number(g.querySelector('text')!.getAttribute('x'));
+			const x = mx - 4;
+			return { x, y: my, width: 2 * (cx - x), height: 16 };
+		}, r.value);
+		const clear = (o: { x: number; y: number; width: number; height: number }) => lb.x >= o.x + o.width || lb.x + lb.width <= o.x || lb.y >= o.y + o.height || lb.y + lb.height <= o.y;
+		expect(clear({ x: 0, y: 0, width: 120, height: 40 }), JSON.stringify(lb)).toBe(true);
+		expect(clear({ x: 165, y: 0, width: 120, height: 40 }), JSON.stringify(lb)).toBe(true);
+		// on the canvas: the label box's fill shows at its corner, where an entity was drawn over it before
+		const fill = await pixel(h, lb.x + 2, lb.y + lb.height / 2);
+		const inside = await pixel(h, 8, 36);
+		expect(same(fill, inside), 'the label is not under an entity').toBe(false);
+		// the label is part of the link for the pointer
+		const c = (await h.page.evaluate((q) => (window as any).__h.call('toClient', q), { x: lb.x + lb.width / 2, y: lb.y + lb.height / 2 })) as { x: number; y: number };
+		await h.page.mouse.click(c.x, c.y);
+		expect(await h.val('selection')).toEqual(['e']);
+	});
+
 	test('a long link still leaves a gap under its label, centred on the line', async ({ h }) => {
 		await mountApp(h);
 		await h.set('entities', [box('a', 0, 0), box('b', 400, 0)]);
@@ -153,6 +181,35 @@ test.describe('layouts leave room for link labels', () => {
 		expect(r.m).toBe(0);
 		expect(r.op).toBeGreaterThanOrEqual(99);
 		expect(r.ss).toEqual([2000, 2000]);
+	});
+
+	test('hierarchical: children stay in one row, and labelled links get their room plus the line ends’ clearance (review repro)', async ({ h }) => {
+		await mountApp(h);
+		const r = await h.page.evaluate(() => {
+			const { computeLayout } = (window as any).__h.lib.networkLayout;
+			const node = (id: string) => ({ id, x: 0, y: 0, l: -60, t: -20, r: 60, b: 20, move: 1 });
+			// root r, children a b c (120 × 40); r–b and a–b labelled with a 150-unit room, spacing 24
+			const req = {
+				kind: 'hierarchical',
+				roots: ['r'],
+				spacing: 24,
+				nodes: [node('r'), node('a'), node('b'), node('c')],
+				edges: [
+					{ id: 'ra', a: 0, b: 1 },
+					{ id: 'rb', a: 0, b: 2, gap: 150 },
+					{ id: 'rc', a: 0, b: 3 },
+					{ id: 'ab', a: 1, b: 2, gap: 150 }
+				]
+			};
+			const res = computeLayout(req);
+			return { y: res.y, x: res.x };
+		});
+		// one row: the same y for every child
+		expect(r.y[2]).toBeCloseTo(r.y[1], 6);
+		expect(r.y[3]).toBeCloseTo(r.y[1], 6);
+		// between the rows, and between a and b in their row: 150 + 2 × CLEAR (3) of line the outlines keep, at least
+		expect(Math.abs(r.y[1] - r.y[0]) - 40).toBeGreaterThanOrEqual(156);
+		expect(Math.abs(r.x[2] - r.x[1]) - 120).toBeGreaterThanOrEqual(156);
 	});
 
 	test('hierarchical: two labelled links between the same neighbours take the longer label’s room', async ({ h }) => {
