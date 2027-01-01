@@ -151,3 +151,36 @@ test.describe('force and minimize-crossings: connected parts are packed', () => 
 		}
 	});
 });
+
+test.describe('force: a connected chart is laid out as before', () => {
+	test('one connected part, with or without fixed entities, gives exactly the positions of the earlier whole-chart algorithm', async ({ h }) => {
+		// positions from the force layout before parts (release 1.96.0), for eight entities and eight links, first all movable, then with
+		// the first two fixed
+		const nodes = [[261, 153], [333, 128], [273, 324], [32, 245], [138, 325], [299, 254], [379, 176], [314, 231]];
+		const edges = [[0, 1], [1, 2], [2, 3], [0, 4], [0, 5], [5, 6], [2, 7], [7, 1]];
+		const expected = [
+			{
+				x: [329.2793810581981, 136.89900736003304, -46.76711104825607, -192.27562854889024, 372.01833393617375, 506.01379638527817, 658.6436492533993, 34.70953411503157],
+				y: [235.95910837799076, 189.95870638856726, 179.7989823719934, 188.80177320371075, 382.4919937266588, 196.9177822725496, 164.35569838425636, 97.76549411510845]
+			},
+			{
+				x: [261, 333, 513.2274003762698, 635.8973438440652, 172.48113446818607, 82.25771658658974, -32.738761730008015, 480.78141533289715],
+				y: [153, 128, 85.78458709039096, 26.44394454477111, 307.6547868519161, 65.47301399831375, -0.3890730899735484, 195.45029886583802]
+			}
+		];
+		const got = await h.page.evaluate(([nodes, edges]) => {
+			const { computeLayout } = (window as any).__h.lib.networkLayout;
+			return [0, 2].map((fixed) =>
+				computeLayout({
+					kind: 'force',
+					nodes: nodes.map(([x, y], i) => ({ id: `n${String(i).padStart(2, '0')}`, x, y, l: -30, t: -20, r: 30, b: 20, move: i < fixed ? 0 : 1 })),
+					edges: edges.map(([a, b]) => ({ a, b }))
+				})
+			);
+		}, [nodes, edges] as const);
+		got.forEach((res: any, k: number) => {
+			res.x.forEach((v: number, i: number) => expect(v, `case ${k}, x of n${i}`).toBeCloseTo(expected[k].x[i], 6));
+			res.y.forEach((v: number, i: number) => expect(v, `case ${k}, y of n${i}`).toBeCloseTo(expected[k].y[i], 6));
+		});
+	});
+});

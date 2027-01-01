@@ -612,7 +612,7 @@ function force(s: State) {
 	const at = centreOf(s, M);
 	const isM = new Uint8Array(s.n);
 	for (const i of M) isM[i] = 1;
-	// connected parts, each listed from its first node in the canonical order
+	// connected parts, each in the canonical order, listed by their first node
 	const part = new Int32Array(s.n).fill(-1);
 	const held: number[] = [];
 	const free: number[][] = [];
@@ -634,9 +634,11 @@ function force(s: State) {
 				}
 			}
 		}
+		list.sort((x, y) => x - y);
 		if (anchored) held.push(...list);
 		else free.push(list);
 	}
+	held.sort((x, y) => x - y);
 	const fixedIds: number[] = [];
 	for (let i = 0; i < s.n; i++) if (!isM[i] && !s.line[i]) fixedIds.push(i);
 	const run = new Uint8Array(s.n);
@@ -716,13 +718,14 @@ function spring(s: State, M: number[], fixedIds: number[], gravity: boolean, run
 	const [cx, cy] = centreOf(s, M);
 	const cut = K * 2.5;
 	const fixed = buckets(s, fixedIds, cut);
-	// each link of the pass once: from its `a` end, or from its `b` end when `a` is not in the pass
+	// each link of the pass once (from its `a` end, or from its `b` end when `a` is not in the pass), in the canonical order
 	const springs: number[] = [];
 	for (const i of M)
 		for (const k of s.inc[i]) {
 			const e = s.edges[k];
 			if (e.a === i || !run[e.a]) springs.push(k);
 		}
+	springs.sort((a, b) => a - b);
 	const n = M.length;
 	const iters = n > 2000 ? 80 : n > GLOBAL_MAX ? 120 : 200;
 	const X = s.X;
