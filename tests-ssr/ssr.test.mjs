@@ -393,6 +393,66 @@ describe('server output shape', () => {
 		const plain = mk('DataTablePinned', { pins: false, selectable: true, count: 3 });
 		assert.doesNotMatch(plain, /data-pin|--pin/);
 	});
+	test('stacked rows (#449): the container query and the explicit table roles render on the server, never as inline style', () => {
+		const stack = (over) => mk('TableStack', { kind: 'datatable', hostW: 360, selectable: true, labelled: true, group: 'none', pinned: false, noTitle: false, dir: 'ltr', labels: false, ...over });
+		const dt = stack({});
+		const root = dt.slice(dt.indexOf('class="tr-table'));
+		assert.doesNotMatch(root, /\sstyle="/);
+		const id = /data-stack-id="([^"]+)"/.exec(root)[1];
+		// the stylesheet: the container on the root, the stacked rules inside `not (min-width: 560px)`, the 44px targets on coarse pointers
+		assert.ok(dt.includes(`:is([data-stack-id="${id}"], #\\#) { container: tr-stack-${id} / inline-size; }`), 'the container');
+		assert.ok(dt.includes(`@container tr-stack-${id} not (min-width: 560px) {`), 'the query');
+		assert.match(dt, /@media \(any-pointer: coarse\) \{[^}]*--tr-control-h: 44px/);
+		assert.match(dt, /\[data-stack="hidden"\][^{]*\{ display: none; \}/);
+		// roles and headers: a grid of rows, gridcells and column headers, each cell naming its header
+		assert.match(root, /<thead[^>]*role="rowgroup"/);
+		assert.match(root, /<tbody[^>]*role="rowgroup"/);
+		assert.equal((root.match(/<th [^>]*role="columnheader"/g) ?? []).length, 7); // the checkbox and six columns
+		assert.match(root, new RegExp(`<th [^>]*id="${id}-h0"[^>]*role="columnheader"[^>]*data-stack="title"`));
+		assert.match(root, new RegExp(`<td [^>]*role="gridcell"[^>]*headers="${id}-h4"[^>]*data-stack="hidden"`));
+		assert.match(root, new RegExp(`<td [^>]*role="gridcell"[^>]*headers="${id}-h5"[^>]*data-stack="action"`));
+		assert.equal((root.match(/<tr [^>]*role="row"/g) ?? []).length, 5);
+		// the labels (aria-hidden) and the sort control
+		assert.match(root, /<span class="slbl[^"]*" aria-hidden="true">Status<\/span>/);
+		assert.doesNotMatch(root, /aria-hidden="true">Updated<\/span>/);
+		assert.match(root, /<div class="stackbar[^"]*">/);
+		assert.match(root, /aria-hidden="true">Sort by<\/span>/);
+		assert.match(root, /aria-label="Sort by"/);
+		// French
+		assert.match(stack({ labels: true }), /aria-label="Trier par"/);
+		// a virtual table never stacks: no roles, no stylesheet, no sort control
+		const virt = ssr(builders.TableStack.component, { kind: 'datatable', virtual: true }).body;
+		assert.doesNotMatch(virt, /data-stack|@container|stackbar|role="row"/);
+		// Table: the same stylesheet keyed on the columns' positions, the labels as generated content that is not read
+		const t = stack({ kind: 'table', selectable: false });
+		const tid = /data-stack-id="([^"]+)"/.exec(t)[1];
+		assert.ok(t.includes(`@container tr-stack-${tid} not (min-width: 560px) {`));
+		assert.match(t, /<table[^>]*role="table"/);
+		assert.match(t, new RegExp(`<th scope="col" id="${tid}-h1" role="columnheader"`));
+		assert.ok(t.includes('> table > tbody > tr > :nth-child(2)::before { content: "Status" / "";'), 'the Status label');
+		assert.ok(t.includes('> table > tbody > tr > :nth-child(6) { order: 1;') || /:nth-child\(6\) \{ order: 1;/.test(t), 'Actions ends the title line');
+		assert.doesNotMatch(t.slice(t.indexOf('class="wrap')), /\sstyle="/);
+		// an invalid threshold renders nothing of it
+		for (const stackBelow of [0, -5, Number.NaN, Infinity]) assert.doesNotMatch(ssr(K.Table, { columns: ['A'], stackBelow }).body, /data-stack-id|@container|role="table"/, String(stackBelow));
+		// a header is escaped as a CSS string
+		const q = ssr(K.Table, { columns: [{ header: 'Name' }, { header: 'Say "hi" \\ \nnow', stackLabel: true }], stackBelow: 400.4 }).body;
+		assert.ok(q.includes('content: "Say \\"hi\\" \\\\  now" / "";'), q.slice(q.indexOf('::before'), q.indexOf('::before') + 80));
+		assert.ok(q.includes('not (min-width: 400px)'));
+		// no columns: the first cell leads
+		assert.match(ssr(K.Table, { stackBelow: 300 }).body, /> table > tbody > tr > :first-child \{ order: 0;/);
+	});
+	test('stacked rows (#449): the roles of the columns, the threshold and the stylesheet helpers', async () => {
+		const S = await vite.ssrLoadModule('/src/lib/table-stack.ts');
+		assert.deepEqual(S.stackRoles([{ stack: 'action' }, {}, { stack: 'secondary' }]), ['action', 'title', 'secondary']);
+		assert.deepEqual(S.stackRoles([{ stack: 'hidden' }, { stack: 'secondary' }]), ['hidden', 'title']);
+		assert.deepEqual(S.stackRoles([{ stack: 'secondary' }, { stack: 'title' }]), ['secondary', 'title']);
+		assert.deepEqual(S.stackRoles([{ stack: 'action' }, { stack: 'hidden' }]), ['action', 'hidden'], 'no column can lead: none does');
+		assert.deepEqual([0.4, 1, 480.6, '480', null, Infinity].map(S.stackWidth), [undefined, 1, 481, undefined, undefined, undefined]);
+		assert.equal(S.cssString('a"b\\c\r\nd'), '"a\\"b\\\\c d"');
+		const css = S.stackCss({ id: 'x:1', below: 500, table: '> table', cells: { title: [':nth-child(1)'], secondary: [], action: [], hidden: [] } });
+		assert.match(css, /container: tr-stack-x1 \/ inline-size/);
+		assert.doesNotMatch(css, /order: 1;|order: 3;|display: none;/, 'no rule for a role without cells');
+	});
 	test('a file browser (Tree + DataTable with drag and drop) renders on the server; the dnd helpers are inert without a DOM', () => {
 		const html = mk('Dnd', {});
 		assert.match(html, /role="tree"/);

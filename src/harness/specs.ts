@@ -172,6 +172,8 @@ export const specs: Record<string, Spec> = {
 	DataTableEdit: { options: { host: ['flex', 'grid', 'fixed'], fill: ['height', 'none'], virtual: B, tree: B, selectable: B, custom: B, count: [5, 200] }, where: (c) => !(c.virtual && c.count === 5), mode: 'pairwise' },
 	DataTableHeader: { options: { mode: ['icons', 'snippet', 'extra', 'plain', 'types'] }, mode: 'pairwise' },
 	DataTablePinned: { options: { selectable: B, virtual: B, pagination: B, edit: B, fill: B, group: ['none', 'header', 'span'], filters: B }, where: (c) => !(c.virtual && c.pagination), mode: 'pairwise' },
+	// #449: stacked rows, under their own key so the DataTable and Table sample lines keep their mix; hostW 360 stacks, 900 does not
+	TableStack: { options: { kind: ['table', 'datatable'], hostW: [360, 900], selectable: B, labelled: B, group: ['none', 'header', 'span'], pinned: B, noTitle: B, dir: ['ltr', 'rtl'], labels: B }, where: (c) => c.kind === 'datatable' || (!c.selectable && c.group === 'none' && !c.pinned && !c.labels), mode: 'pairwise' },
 	DataTableCells: { options: { mode: ['none', 'column', 'table', 'fallback', 'both'] }, mode: 'pairwise' },
 	Table: { options: { caption: B, columns: ['simple', 'aligned', 'none'], dense: B, striped: B, hover: B, borders: ['rows', 'all', 'none'], sticky: B, rows: [3, 8] }, mode: 'pairwise' },
 	ReorderList: { options: { buttons: B, handles: B, selected: [N, 'b'], count: [2, 3], reorderable: B, details: B, actions: B, actionsOn: ['always', 'hover'], labels: B }, mode: 'pairwise' },
