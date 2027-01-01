@@ -87,6 +87,7 @@
 	import { formatTime, parseTime } from '../time.js';
 	import type { DateRange } from '../types.js';
 	import { announce } from '../dnd.js';
+	import { onFormReset } from '../field.js';
 
 	let {
 		value = $bindable({}),
@@ -140,6 +141,8 @@
 	$effect(() => { a = fmt(value.start); b = fmt(value.end); bad = false; });
 	// #452: a form cannot be submitted while the typed text was not understood (the browser shows the message); the last valid range is kept
 	$effect(() => { for (const el of [startInput, endInput]) el.setCustomValidity(bad ? L.invalid : ''); });
+	// a form reset empties the texts (Svelte puts the inputs' defaults back) but not `bad`: clear it and show the range again
+	$effect(() => onFormReset(() => startInput, () => { bad = false; a = fmt(value.start); b = fmt(value.end); }));
 
 	/** "2026-03-01 14:30", "2026-03-01T14:30", "2026-03-01 2:30 pm", or a bare date. */
 	function parseDT(text: string, fallbackTime: string): string | null {

@@ -38,6 +38,26 @@ async function listen(h: Harness) {
 	return () => h.page.evaluate(() => (window as any).__said as string[]);
 }
 
+/** Puts the harness stage inside a <form> for the test, and takes it out again afterwards (the page is shared). */
+async function inForm<T>(h: Harness, run: () => Promise<T>): Promise<T> {
+	await h.page.evaluate(() => {
+		const stage = document.getElementById('stage')!;
+		const f = document.createElement('form');
+		f.id = 'form-452';
+		f.addEventListener('submit', (e) => { e.preventDefault(); (window as any).__submitted = ((window as any).__submitted ?? 0) + 1; });
+		stage.before(f);
+		f.append(stage);
+		(window as any).__submitted = 0;
+	});
+	try {
+		return await run();
+	} finally {
+		await h.page.evaluate(() => { const f = document.getElementById('form-452')!; f.before(document.getElementById('stage')!); f.remove(); });
+	}
+}
+const submit = (h: Harness) => h.page.evaluate(() => { (document.getElementById('form-452') as HTMLFormElement).requestSubmit(); return (window as any).__submitted as number; });
+const reset = (h: Harness) => h.page.evaluate(() => (document.getElementById('form-452') as HTMLFormElement).reset());
+
 test.describe('DateTimePicker typing a time (#452)', () => {
 	test('choose a date, click into the time, type 10:30: the typed time replaces 00:00', async ({ h }) => {
 		const time = await dateThenTime(h);
@@ -135,6 +155,40 @@ test.describe('DateTimePicker typing a time (#452)', () => {
 		await h.page.evaluate(() => new Promise((r) => setTimeout(r, 50)));
 		expect(await said()).toHaveLength(3);
 	});
+
+	test('after a form reset the form submits again, with no message, and the text shows the value', async ({ h }) => {
+		await h.mount('TimePicker', { value: '14:30' });
+		await inForm(h, async () => {
+			const time = h.stage.getByLabel('Time', { exact: true });
+			await time.fill('25:99');
+			await time.press('Tab');
+			await expect(time).toHaveAttribute('aria-invalid', 'true');
+			expect(await submit(h)).toBe(0); // blocked by the custom validity
+			await reset(h);
+			await expect(time).not.toHaveAttribute('aria-invalid');
+			await expect(h.stage.locator('.tr-hint[data-error="true"]')).toHaveCount(0);
+			expect(await validity(time)).toBe('');
+			await expect(time).toHaveValue('14:30');
+			expect(await submit(h)).toBe(1);
+			// a reset the app cancels changes nothing, nor does a reset of another form (or a stray reset event)
+			await time.fill('25:99');
+			await time.press('Tab');
+			await h.page.evaluate(() => { document.body.dispatchEvent(new Event('reset', { bubbles: true })); const other = document.createElement('form'); document.body.append(other); other.reset(); other.remove(); });
+			await h.page.evaluate(() => document.getElementById('form-452')!.addEventListener('reset', (e) => e.preventDefault(), { once: true }));
+			await reset(h);
+			await h.page.evaluate(() => new Promise((r) => setTimeout(r, 50)));
+			await expect(time).toHaveAttribute('aria-invalid', 'true');
+			// with no value, the reset leaves the field empty and valid
+			await h.mount('TimePicker', {});
+			const empty = h.stage.getByLabel('Time', { exact: true });
+			await empty.fill('junk');
+			await empty.press('Tab');
+			await expect(empty).toHaveAttribute('aria-invalid', 'true');
+			await reset(h);
+			await expect(empty).not.toHaveAttribute('aria-invalid');
+			await expect(empty).toHaveValue('');
+		});
+	});
 });
 
 test.describe('DateTimeRangePicker typed text (#452)', () => {
@@ -163,5 +217,21 @@ test.describe('DateTimeRangePicker typed text (#452)', () => {
 		expect(await validity(start)).toBe('');
 		await expect(start).not.toHaveAttribute('aria-describedby');
 		expect(await said()).toHaveLength(1);
+	});
+
+	test('after a form reset the range fields are valid again and show the value', async ({ h }) => {
+		await h.mount('DateTimeRangePicker', { value: { start: '2026-03-10T00:00', end: '2026-03-12T23:59' } });
+		await inForm(h, async () => {
+			const start = h.stage.getByLabel('Start date and time');
+			await start.fill('junk');
+			await start.press('Enter');
+			await expect(start).toHaveAttribute('aria-invalid', 'true');
+			expect(await submit(h)).toBe(0);
+			await reset(h);
+			await expect(start).not.toHaveAttribute('aria-invalid');
+			await expect(start).toHaveValue('2026-03-10 00:00');
+			expect(await validity(start)).toBe('');
+			expect(await submit(h)).toBe(1);
+		});
 	});
 });

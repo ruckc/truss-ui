@@ -37,7 +37,7 @@
 	import TimeList from './TimeList.svelte';
 	import { pad } from '../date.js';
 	import { formatTime, parseTime } from '../time.js';
-	import { ariaInvalid, issueText, type FieldIssue } from '../field.js';
+	import { ariaInvalid, issueText, onFormReset, type FieldIssue } from '../field.js';
 	import { announce } from '../dnd.js';
 
 	let {
@@ -90,6 +90,8 @@
 	$effect(() => { text = value ? formatTime(value, hour12) : ''; bad = false; });
 	// a form cannot be submitted while the typed text was not understood: the browser shows the message (#452)
 	$effect(() => input.setCustomValidity(bad ? L.invalid : ''));
+	// a form reset empties the text (Svelte puts the input's default back) but not `bad`: clear it and show the value again
+	$effect(() => onFormReset(() => input, () => { bad = false; text = value ? formatTime(value, hour12) : ''; }));
 
 	// #452: clicking into the field selects the time, so typing replaces it (a DateTimePicker fills 00:00 once a date is chosen)
 	// instead of appending to it. A click in a field that already has focus places the caret as usual.
