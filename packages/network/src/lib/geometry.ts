@@ -181,8 +181,43 @@ export function entityGeom(e: NetworkEntity, at: Point, measure: Measure, format
 
 /* ───────────── links ───────────── */
 
-/** An end resolved against the entities: an entity's shape, or a point on a theme line (its `x` if set, else the point nearest the other end). */
-export type Anchor = { center: Point; shape: Rect; round: boolean; line: { y: number; x: number | undefined } | null };
+/**
+ * An end resolved against the entities: an entity's shape, or a point on a theme line (its `x` if set, else the point nearest the other end).
+ * `parts` are the rest of the entity's visual footprint outside its shape (the label block and attribute rows under an icon or a circle).
+ */
+export type Anchor = { center: Point; shape: Rect; round: boolean; line: { y: number; x: number | undefined } | null; parts?: Rect[] };
+
+/** The label block and attribute rows drawn outside an entity's shape (under an icon or a circle); empty when everything is inside it. */
+export function outside(g: EntityGeom): Rect[] {
+	if (g.bounds === g.shape || g.line) return NONE;
+	let out = outsides.get(g);
+	if (!out) {
+		out = g.label ? [blockRect(g.label)] : [];
+		for (const a of g.attrs) out.push({ x: a.x, y: a.y, width: a.width, height: LINE_H });
+		outsides.set(g, out);
+	}
+	return out;
+}
+const NONE: Rect[] = [];
+/** Per entity layout (a new geometry object whenever the entity is laid out again), so each link end does not rebuild it. */
+const outsides = new WeakMap<EntityGeom, Rect[]>();
+
+/** How far along the ray `c + d·t` (t ≥ 0) it is still inside `r`: the exit t, or -1 when the ray misses it. */
+function exitT(c: Point, d: Point, r: Rect): number {
+	let t0 = 0;
+	let t1 = Infinity;
+	for (const [p, v, lo, hi] of [[c.x, d.x, r.x, r.x + r.width], [c.y, d.y, r.y, r.y + r.height]] as const) {
+		if (Math.abs(v) < 1e-12) {
+			if (p < lo || p > hi) return -1;
+			continue;
+		}
+		const a = (lo - p) / v;
+		const b = (hi - p) / v;
+		t0 = Math.max(t0, Math.min(a, b));
+		t1 = Math.min(t1, Math.max(a, b));
+	}
+	return t0 <= t1 ? t1 : -1;
+}
 
 export type LinkGeom = {
 	a: Point;
@@ -202,7 +237,11 @@ export type LinkGeom = {
 export const endId = (end: LinkEnd) => (typeof end === 'string' ? end : end.id);
 export const endX = (end: LinkEnd) => (typeof end === 'string' ? undefined : end.x);
 
-/** Where a ray from the centre of a shape towards `to` leaves its outline (plus a small clearance). */
+/**
+ * Where a ray from the centre of a shape towards `to` leaves the entity (plus a small clearance): its outline, or, where the ray crosses the
+ * label or attribute rows drawn under it, the far side of the last of those, so a link never runs through the entity's own text. A link
+ * leaving sideways still starts at the shape's edge (the ray misses the label block), so only the ends that would cross text move.
+ */
 export function clip(anchor: Anchor, to: Point): Point {
 	const c = anchor.center;
 	const dx = to.x - c.x;
@@ -210,7 +249,11 @@ export function clip(anchor: Anchor, to: Point): Point {
 	const len = Math.hypot(dx, dy);
 	if (len < 1e-6) return c;
 	const { width: w, height: h } = anchor.shape;
-	const t = anchor.round ? (Math.max(w, h) / 2 + CLEAR) / len : Math.min((w / 2 + CLEAR) / Math.abs(dx || 1e-9), (h / 2 + CLEAR) / Math.abs(dy || 1e-9));
+	let t = anchor.round ? (Math.max(w, h) / 2 + CLEAR) / len : Math.min((w / 2 + CLEAR) / Math.abs(dx || 1e-9), (h / 2 + CLEAR) / Math.abs(dy || 1e-9));
+	for (const r of anchor.parts ?? []) {
+		const e = exitT(c, { x: dx, y: dy }, r);
+		if (e >= 0) t = Math.max(t, e + CLEAR / len);
+	}
 	return t >= 1 ? c : { x: c.x + dx * t, y: c.y + dy * t };
 }
 

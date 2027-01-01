@@ -1,4 +1,4 @@
-import { endId, endX, entityGeom, fanOffsets, linkGeom, linkHit, type Anchor, type EntityGeom, type LinkGeom, type Measure } from './geometry.js';
+import { endId, endX, entityGeom, fanOffsets, linkGeom, linkHit, outside, type Anchor, type EntityGeom, type LinkGeom, type Measure } from './geometry.js';
 import { SpatialIndex, contains } from './spatial.js';
 import type { HitTarget, Id, NetworkEntity, NetworkLink, Point, Rect } from './types.js';
 
@@ -32,11 +32,20 @@ export class Scene {
 	overrides = new Map<Id, Override>();
 	/** Counts changes to what is drawn (documents, overrides, relayouts). */
 	version = 0;
+	/** Counts changes to the document's own geometry (new documents, relayouts), not a gesture's overrides. */
+	docVersion = 0;
+	/** Counts changes to which items have overrides (a gesture starting or ending), not their values. */
+	liveKey = 0;
 	private fan = new Map<Id, number>();
 	private eIndex = new SpatialIndex();
 	private lIndex = new SpatialIndex();
 	private prevEntities: readonly NetworkEntity[] = [];
 	private prevLinks: readonly NetworkLink[] = [];
+	/** Reused per-frame buffers for culling (no allocation while panning or dragging). */
+	private eFlags = new Uint8Array(0);
+	private lFlags = new Uint8Array(0);
+	private eOut: NetworkEntity[] = [];
+	private lOut: NetworkLink[] = [];
 
 	constructor(
 		private measure: Measure,
@@ -53,7 +62,18 @@ export class Scene {
 		this.syncLinks(links, res, touched);
 		this.prevEntities = entities;
 		this.prevLinks = links;
+		// the echo of a running gesture (only items it overrides changed) leaves the document's own picture as it was
+		const echo = !res.added.length && !res.removed.length && res.changed.every((id) => this.overrides.has(id) && this.entities.has(id));
+		if (!echo) this.docVersion++;
 		return res;
+	}
+
+	/** Forgets everything (a document that could not be reconciled is then laid out from scratch). Overrides are kept. */
+	reset() {
+		const overrides = this.overrides;
+		Object.assign(this, new Scene(this.measure, this.format));
+		this.overrides = overrides;
+		this.docVersion = this.version = this.version + 1;
 	}
 
 	private syncEntities(list: readonly NetworkEntity[], res: SyncResult, touched: Set<Id>) {
@@ -67,14 +87,22 @@ export class Scene {
 			this.eIndex.delete(id);
 			this.overrides.delete(id);
 		}
+		// the paint order is sorted again only when it can change: items came or went, or one changed its z or kind. A document that only
+		// moved things (a drag's updates) keeps the order and swaps the objects in place.
+		let resort = res.removed.length > 0;
 		for (const [id, e] of next) {
 			const prev = this.entities.get(id);
 			if (prev === e) continue;
 			(prev ? res.changed : res.added).push(id);
+			if (!prev || prev.z !== e.z || prev.kind !== e.kind) resort = true;
 			touched.add(id);
 		}
 		this.entities = next;
 		for (const id of touched) if (next.has(id)) this.layoutEntity(id);
+		if (!resort) {
+			for (const id of touched) this.order[this.rank.get(id)!] = next.get(id)!;
+			return;
+		}
 		this.order = [...next.values()].sort((a, b) => Number(b.kind === 'themeline') - Number(a.kind === 'themeline') || byRank(a, b));
 		this.rank = new Map(this.order.map((e, i) => [e.id, i]));
 		this.themelines = this.order.filter((e) => e.kind === 'themeline').map((e) => e.id);
@@ -90,35 +118,47 @@ export class Scene {
 				res.removed.push(id);
 				this.dropLink(id);
 			}
+			let dirty = next.size !== this.links.size;
 			for (const [id, l] of next) {
 				const prev = this.links.get(id);
 				if (prev === l) continue;
+				dirty = true;
 				(prev ? res.changed : res.added).push(id);
 				if (prev) this.unlinkAdj(prev);
 				this.linkAdj(l);
 				relayout.add(id);
 			}
 			this.links = next;
-			this.linkOrder = [...next.values()].sort(byRank);
-			this.linkRank = new Map(this.linkOrder.map((l, i) => [l.id, i]));
-			const fan = fanOffsets(this.linkOrder);
-			for (const [id, off] of fan) if (this.fan.get(id) !== off) relayout.add(id);
-			this.fan = fan;
+			// order and fan offsets change only with the links themselves: a document that only moved entities keeps them
+			if (dirty) {
+				this.linkOrder = [...next.values()].sort(byRank);
+				this.linkRank = new Map(this.linkOrder.map((l, i) => [l.id, i]));
+				const fan = fanOffsets(this.linkOrder);
+				for (const [id, off] of fan) if (this.fan.get(id) !== off) relayout.add(id);
+				this.fan = fan;
+			}
 		}
 		for (const id of touched) for (const l of this.adj.get(id) ?? []) relayout.add(l);
 		for (const id of relayout) this.layoutLink(id);
 	}
 
+	/** The entities a link names, once each (a self-loop names one). */
+	private ends(l: NetworkLink): Id[] {
+		const a = endId(l.from);
+		const b = endId(l.to);
+		return a === b ? [a] : [a, b];
+	}
 	private linkAdj(l: NetworkLink) {
-		for (const id of [endId(l.from), endId(l.to)]) {
+		for (const id of this.ends(l)) {
 			let s = this.adj.get(id);
 			if (!s) this.adj.set(id, (s = new Set()));
 			s.add(l.id);
 		}
 	}
 	private unlinkAdj(l: NetworkLink) {
-		for (const id of [endId(l.from), endId(l.to)]) {
-			const s = this.adj.get(id)!;
+		for (const id of this.ends(l)) {
+			const s = this.adj.get(id);
+			if (!s) continue;
 			s.delete(l.id);
 			if (!s.size) this.adj.delete(id);
 		}
@@ -148,7 +188,7 @@ export class Scene {
 		const id = endId(end);
 		const g = this.eg.get(id);
 		if (!g) return null;
-		return { center: g.center, shape: g.shape, round: g.round, line: g.line ? { y: g.line.y, x: endX(end) } : null };
+		return { center: g.center, shape: g.shape, round: g.round, line: g.line ? { y: g.line.y, x: endX(end) } : null, parts: outside(g) };
 	}
 
 	private layoutLink(id: Id) {
@@ -170,6 +210,7 @@ export class Scene {
 	/** Shows (or, with `null`, stops showing) a gesture's values for an entity or a link; its geometry and its links' follow. */
 	override(id: Id, o: Override | null) {
 		this.version++;
+		if (this.overrides.has(id) !== !!o) this.liveKey++;
 		if (o) this.overrides.set(id, o);
 		else this.overrides.delete(id);
 		if (this.links.has(id)) return this.layoutLink(id);
@@ -181,23 +222,39 @@ export class Scene {
 	/** Re-lays out everything (after fonts or the date format change). */
 	relayout() {
 		this.version++;
+		this.docVersion++;
 		for (const id of this.entities.keys()) this.layoutEntity(id);
 		for (const id of this.links.keys()) this.layoutLink(id);
 	}
 
-	/** Entities that intersect `r` (theme lines always), in paint order. */
-	visibleEntities(r: Rect): NetworkEntity[] {
-		const flags = new Uint8Array(this.order.length);
+	/**
+	 * Entities that intersect `r` (theme lines always), in paint order, less those `skip` names. The array is reused by the next call: read it
+	 * before calling again.
+	 */
+	visibleEntities(r: Rect, skip: (id: Id) => boolean = () => false): NetworkEntity[] {
+		const n = this.order.length;
+		if (this.eFlags.length < n) this.eFlags = new Uint8Array(n * 2);
+		const flags = this.eFlags;
+		flags.fill(0, 0, n);
 		for (const id of this.themelines) flags[this.rank.get(id)!] = 1;
 		this.eIndex.each(r, (id) => (flags[this.rank.get(id)!] = 1));
-		return this.order.filter((_, i) => flags[i]);
+		const out = this.eOut;
+		out.length = 0;
+		for (let i = 0; i < n; i++) if (flags[i] && !skip(this.order[i].id)) out.push(this.order[i]);
+		return out;
 	}
 
-	/** Drawable links that intersect `r`, in paint order. */
-	visibleLinks(r: Rect): NetworkLink[] {
-		const flags = new Uint8Array(this.linkOrder.length);
+	/** Drawable links that intersect `r`, in paint order, less those `skip` names (the array is reused, as for `visibleEntities`). */
+	visibleLinks(r: Rect, skip: (l: NetworkLink) => boolean = () => false): NetworkLink[] {
+		const n = this.linkOrder.length;
+		if (this.lFlags.length < n) this.lFlags = new Uint8Array(n * 2);
+		const flags = this.lFlags;
+		flags.fill(0, 0, n);
 		this.lIndex.each(r, (id) => (flags[this.linkRank.get(id)!] = 1));
-		return this.linkOrder.filter((_, i) => flags[i]);
+		const out = this.lOut;
+		out.length = 0;
+		for (let i = 0; i < n; i++) if (flags[i] && !skip(this.linkOrder[i])) out.push(this.linkOrder[i]);
+		return out;
 	}
 
 	/** Whether both ends of a link are present (a dangling link is not drawn, hit or listed). */
