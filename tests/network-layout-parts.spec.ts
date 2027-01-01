@@ -52,8 +52,8 @@ test.describe('force and minimize-crossings: free parts stay close', () => {
 			expect(Math.hypot(r[kind].centre[0] - 180, r[kind].centre[1] - 120), `${kind}: centre`).toBeLessThan(120);
 		}
 		for (const d of r.two) {
-			// apart by at least the clearance (12) the readability pass keeps
-			expect(d).toBeGreaterThanOrEqual(30 + 12 - 1);
+			// apart by at least the spacing (48) that free parts keep from each other
+			expect(d).toBeGreaterThanOrEqual(30 + 48 - 1);
 			expect(d).toBeLessThan(200);
 		}
 		for (const d of r.close) {
@@ -66,8 +66,9 @@ test.describe('force and minimize-crossings: free parts stay close', () => {
 		const r = await h.page.evaluate((kinds) => {
 			const { computeLayout, readability } = (window as any).__h.lib.networkLayout;
 			const node = (id: string, x: number, y: number) => ({ id, x, y, l: -30, t: -20, r: 30, b: 40, move: 1 });
-			// a triangle and a chain of four, then the same with ten loose entities around them
-			const linked = [node('t0', 0, 0), node('t1', 90, 0), node('t2', 45, 80), node('c0', 300, 0), node('c1', 390, 0), node('c2', 480, 0), node('c3', 570, 0)];
+			// a triangle and a chain of four, then the same with ten loose entities around them (each part squashed, its entities overlapping,
+			// so it is laid out again rather than kept as it was)
+			const linked = [node('t0', 0, 0), node('t1', 30, 0), node('t2', 15, 25), node('c0', 300, 0), node('c1', 330, 0), node('c2', 360, 0), node('c3', 390, 0)];
 			const ledges = [{ a: 0, b: 1 }, { a: 1, b: 2 }, { a: 2, b: 0 }, { a: 3, b: 4 }, { a: 4, b: 5 }, { a: 5, b: 6 }];
 			const loose = Array.from({ length: 10 }, (_, i) => node(`z${i}`, (i % 5) * 110, 200 + Math.floor(i / 5) * 110));
 			const lengths = (res: any) => ledges.map((e) => Math.hypot(res.x[e.a] - res.x[e.b], res.y[e.a] - res.y[e.b]));
@@ -122,7 +123,7 @@ test.describe('force and minimize-crossings: free parts stay close', () => {
 				const r1 = computeLayout({ kind, nodes: n1, edges: fedges });
 				const one = computeLayout({ kind, nodes: [...fixed, node('solo', 500, 400)], edges: fedges });
 				// a chain hung on f14 (at 400, 400), and two loose entities far off
-				const chain = [node('c0', 420, 420), node('c1', 420, 420), node('c2', 420, 420), node('z0', 3000, 3000), node('z1', 3100, 3000)];
+				const chain = [node('c0', 420, 420), node('c1', 420, 420), node('c2', 420, 420), node('z0', 3000, 3000), node('z1', 3200, 3000)];
 				const n2 = [...fixed, ...chain];
 				const e2 = [...fedges, { a: 14, b: 30 }, { a: 30, b: 31 }, { a: 31, b: 32 }];
 				const r2 = computeLayout({ kind, nodes: n2, edges: e2 });
@@ -183,6 +184,20 @@ test.describe('force and minimize-crossings: free parts stay close', () => {
 				among: [[...fixed, ...Array.from({ length: 5 }, (_, i) => node(`new${i}`, 500, 400))], fedges],
 				many: [Array.from({ length: 30 }, (_, i) => node('s' + String(i).padStart(2, '0'), (i % 6) * 40, Math.floor(i / 6) * 40)), []]
 			};
+			// random trees of twenty and forty beside a far single entity (a part that large needs many damped steps to settle)
+			let seed = 0;
+			const rand = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff), seed / 0x7fffffff);
+			for (const size of [20, 40]) {
+				seed = size;
+				const nodes: any[] = [];
+				const edges: any[] = [];
+				for (let k = 0; k < size; k++) {
+					nodes.push(node('t' + String(k).padStart(2, '0'), rand() * 1000, rand() * 1000));
+					if (k) edges.push({ a: Math.floor(rand() * k), b: k });
+				}
+				nodes.push(node('zz', 20000, 20000));
+				cases['tree' + size] = [nodes, edges];
+			}
 			const out: Record<string, number[]> = {};
 			for (const [name, [nodes, edges]] of Object.entries(cases))
 				out[name] = kinds.map((kind) => {
@@ -247,6 +262,88 @@ test.describe('force and minimize-crossings: free parts stay close', () => {
 			expect(v.fixedKept).toBe(true);
 			expect(v.rerun).toBeLessThanOrEqual(1);
 		}
+	});
+
+	test('seventeen or thirty free parts stay by where they were, as sixteen do, with or without fixed entities', async ({ h }) => {
+		const r = await h.page.evaluate((kinds) => {
+			const { computeLayout } = (window as any).__h.lib.networkLayout;
+			let seed = 0;
+			const rand = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff), seed / 0x7fffffff);
+			const node = (id: string, x: number, y: number, move = 1) => ({ id, x, y, l: -30, t: -20, r: 30, b: 40, move });
+			const fixed = Array.from({ length: 30 }, (_, i) => node('f' + String(i).padStart(2, '0'), (i % 6) * 200, Math.floor(i / 6) * 200, 0));
+			const fedges = fixed.slice(1).map((_, i) => ({ a: i, b: i + 1 }));
+			const mean = (kind: string, nodes: any[], edges: any[], off: number) => {
+				const res = computeLayout({ kind, nodes, edges });
+				const d = nodes.slice(off).map((n, k) => Math.hypot(res.x[off + k] - n.x, res.y[off + k] - n.y));
+				return d.reduce((t, v) => t + v, 0) / d.length;
+			};
+			const out: Record<string, number> = {};
+			for (const kind of kinds)
+				for (const n of [16, 17, 30]) {
+					seed = 9;
+					const single = Array.from({ length: n }, (_, i) => node('s' + String(i).padStart(3, '0'), -600 + rand() * 2400, -600 + rand() * 2000));
+					out[kind + ' ' + n + ' single, fixed'] = mean(kind, [...fixed, ...single], fedges, 30);
+					out[kind + ' ' + n + ' single'] = mean(kind, single, [], 0);
+					seed = 4;
+					const pairs: any[] = [];
+					const links: any[] = [];
+					for (let c = 0; c < n; c++) {
+						const [x, y] = [rand() * 4000, rand() * 4000];
+						pairs.push(node('p' + String(c).padStart(2, '0') + 'a', x, y), node('p' + String(c).padStart(2, '0') + 'b', x + 100, y));
+						links.push({ a: 2 * c, b: 2 * c + 1 });
+					}
+					out[kind + ' ' + n + ' pairs'] = mean(kind, pairs, links, 0);
+					const away = fixed.map((f) => ({ ...f, x: f.x + 6000 }));
+					out[kind + ' ' + n + ' pairs, fixed'] = mean(kind, [...away, ...pairs], [...fedges, ...links.map((e) => ({ a: e.a + 30, b: e.b + 30 }))], 30);
+				}
+			return out;
+		}, KINDS);
+		// before, seventeen parts or more ran together and spread out: single entities moved 250 to 460 units on average, pairs about 800
+		for (const [name, d] of Object.entries(r)) expect(d, name).toBeLessThan(name.includes('pairs') ? 60 : 30);
+	});
+
+	test('twenty linked pairs stretched six hundred units apart come back to about the ideal link length', async ({ h }) => {
+		const r = await h.page.evaluate((kinds) => {
+			const { computeLayout } = (window as any).__h.lib.networkLayout;
+			const node = (id: string, x: number, y: number) => ({ id, x, y, l: -30, t: -20, r: 30, b: 40, move: 1 });
+			const nodes: any[] = [];
+			const edges: any[] = [];
+			for (let k = 0; k < 20; k++) {
+				nodes.push(node('a' + String(k).padStart(2, '0'), 0, 100 * k), node('b' + String(k).padStart(2, '0'), 600, 100 * k));
+				edges.push({ a: 2 * k, b: 2 * k + 1 });
+			}
+			return kinds.map((kind) => {
+				const res = computeLayout({ kind, nodes, edges });
+				return edges.map((e) => Math.hypot(res.x[e.a] - res.x[e.b], res.y[e.a] - res.y[e.b]));
+			});
+		}, KINDS);
+		// the ideal length here is 108 (twice the radius plus the spacing): before, readable but stretched links were kept at 600
+		for (const lengths of r)
+			for (const d of lengths) {
+				expect(d).toBeGreaterThan(54);
+				expect(d).toBeLessThanOrEqual(216);
+			}
+	});
+
+	test('many entities and pairs among a few fixed ones: no more overlaps than the whole-chart layout left', async ({ h }) => {
+		const r = await h.page.evaluate(() => {
+			const { computeLayout, readability } = (window as any).__h.lib.networkLayout;
+			let seed = 7;
+			const rand = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff), seed / 0x7fffffff);
+			const node = (id: string, move: number) => ({ id, x: rand() * 3600, y: rand() * 3600, l: -30, t: -20, r: 30, b: 20, move });
+			const nodes: any[] = [];
+			const edges: any[] = [];
+			for (let i = 0; i < 20; i++) nodes.push(node('f' + String(i).padStart(4, '0'), 0));
+			for (let i = 0; i < 400; i++) nodes.push(node('s' + String(i).padStart(4, '0'), 1));
+			while (nodes.length < 1000) {
+				nodes.push(node('p' + String(nodes.length).padStart(5, '0'), 1), node('p' + String(nodes.length + 1).padStart(5, '0'), 1));
+				edges.push({ a: nodes.length - 2, b: nodes.length - 1 });
+			}
+			const res = computeLayout({ kind: 'force', nodes, edges });
+			return readability(nodes.map((p, i) => ({ ...p, x: res.x[i], y: res.y[i] })), edges, 0).entityOverlaps;
+		});
+		// the force layout before parts (release 1.96.0) left none here
+		expect(r).toBe(0);
 	});
 });
 

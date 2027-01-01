@@ -435,11 +435,27 @@ class Tidy {
 	private bufA: number[] = [];
 	private bufB: number[] = [];
 	budget: number;
-	constructor(private s: State) {
+	/** The free part (by `group`) whose nodes and links are left out of every count, or -1. */
+	private skip = -1;
+	/**
+	 * With `group` (a free part per node, or -1), an entity keeps `gap` (rather than the clearance) from the entities of other free parts.
+	 */
+	constructor(
+		private s: State,
+		private group?: Int32Array,
+		private gap = 0
+	) {
 		this.c = s.clearance;
 		this.ng = s.nodeGrid(0);
 		this.eg = s.edgeGrid();
 		this.budget = Math.min(60000, 20000 + s.movable.length * 60);
+	}
+	/**
+	 * Leaves node `i`'s free part out of the counts (or none, for -1): while the part moves as a block its own overlaps and crossings
+	 * stay the same, so they need not be counted, nor its nodes and links indexed again at every offset tried.
+	 */
+	only(i: number) {
+		this.skip = i >= 0 && this.group ? this.group[i] : -1;
 	}
 	/** Node `i` moved: its box and its links are indexed again. */
 	moved(i: number) {
@@ -463,21 +479,42 @@ class Tidy {
 		s.Y[i] = oy;
 		return cost;
 	}
+	/** Whether node `i` overlaps no other entity where it stands (with room between, as `cost` counts it). */
+	clear(i: number): boolean {
+		return !this.crowd(i, this.s.X[i], this.s.Y[i], 1);
+	}
+	/** Overlaps of node `i` standing at (x, y) with other entities, weighing 3 each, up to `limit`. */
+	private crowd(i: number, x: number, y: number, limit: number): number {
+		const s = this.s;
+		const c = this.c;
+		let cost = 0;
+		const A = this.bufA;
+		// other entities overlapping this one (with room between: more from another free part)
+		const gi = this.group ? this.group[i] : -1;
+		const g = gi >= 0 ? Math.max(c, this.gap) : c;
+		const n = this.ng.query(x + s.L[i] - g, y + s.T[i] - g, x + s.R[i] + g, y + s.B[i] + g, A);
+		for (let q = 0; q < n; q++) {
+			const j = A[q];
+			if (j === i || this.mine(j)) continue;
+			const p = g > c && this.group![j] >= 0 && this.group![j] !== gi ? g : c;
+			if (x + s.L[i] - p < s.X[j] + s.R[j] && s.X[j] + s.L[j] < x + s.R[i] + p && y + s.T[i] - p < s.Y[j] + s.B[j] && s.Y[j] + s.T[j] < y + s.B[i] + p && (cost += 3) >= limit) return cost;
+		}
+		return cost;
+	}
+	private mine(j: number): boolean {
+		return this.skip >= 0 && this.group![j] === this.skip;
+	}
 	private count(i: number, x: number, y: number, limit: number): number {
 		const s = this.s;
-		let cost = 0;
 		const c = this.c;
+		let cost = this.crowd(i, x, y, limit);
+		if (cost && cost >= limit) return cost;
 		const x0 = x + s.L[i] - c;
 		const y0 = y + s.T[i] - c;
 		const x1 = x + s.R[i] + c;
 		const y1 = y + s.B[i] + c;
 		const A = this.bufA;
-		// other entities overlapping this one (with room between)
-		let n = this.ng.query(x0, y0, x1, y1, A);
-		for (let q = 0; q < n; q++) {
-			const j = A[q];
-			if (j !== i && x0 < s.X[j] + s.R[j] && s.X[j] + s.L[j] < x1 && y0 < s.Y[j] + s.B[j] && s.Y[j] + s.T[j] < y1 && (cost += 3) >= limit) return cost;
-		}
+		let n = 0;
 		// this one's links running behind others
 		const B = this.bufB;
 		for (const k of s.inc[i]) {
@@ -489,7 +526,7 @@ class Tidy {
 			n = this.ng.query(Math.min(ax, bx) - c, Math.min(ay, by) - c, Math.max(ax, bx) + c, Math.max(ay, by) + c, B);
 			for (let q = 0; q < n; q++) {
 				const j = B[q];
-				if (j !== e.a && j !== e.b && s.hits(ax, ay, bx, by, j, c) && (cost += 2) >= limit) return cost;
+				if (j !== e.a && j !== e.b && !this.mine(j) && s.hits(ax, ay, bx, by, j, c) && (cost += 2) >= limit) return cost;
 			}
 		}
 		// links of others running behind this one
@@ -497,7 +534,7 @@ class Tidy {
 		for (let q = 0; q < n; q++) {
 			const k = A[q];
 			const e = s.edges[k];
-			if (e.a === i || e.b === i) continue;
+			if (e.a === i || e.b === i || this.mine(e.a)) continue;
 			s.seg(k);
 			if (segRect(s.ax, s.ay, s.bx, s.by, x0, y0, x1, y1) && (cost += 2) >= limit) return cost;
 		}
@@ -602,15 +639,19 @@ function buckets(s: State, ids: number[], cell: number): Map<number, number[]> {
  * The force layout, part by part (#447). The movable nodes split into connected parts (over links between movable nodes). A part that is
  * held (a link to a fixed entity or a theme line, or a node that moves vertically only) keeps its place through those links: every held
  * part runs in one spring-electrical pass with the fixed entities, as a whole chart would. A lone free part with nothing else around is a
- * whole chart too. Otherwise the free parts, whose only pull is each other:
- * - a few small ones (single nodes too): each runs on its own, then goes back to where it was, or to the nearest spot from there where it
- *   meets nothing (`place`), one after another in the canonical order. Unlinked entities stay by where they were instead of being pushed
- *   apart (or pulled together), and a second run moves nothing;
- * - more: one pass over them all, with repulsion cut off at a distance (the fixed entities and held parts repel them too) and a little
- *   gravity towards their centre, which holds them close without squashing the linked ones.
+ * whole chart too. Otherwise the free parts, whose only pull is each other, each keep the spacing (or the clearance, if larger) from the
+ * others, and stay by where they were:
+ * - a few (up to FEW parts and FEW_NODES nodes): each part with links runs on its own with damped steps until it settles (a few passes at
+ *   most), then every part goes back to where it was, or to the nearest spot from there where it meets nothing (`place`), one after
+ *   another in the canonical order;
+ * - more: a part that already reads well stays (a single entity clear of the others; a part whose links are half to twice the ideal length,
+ *   with nothing overlapping it or behind it and no crossings). Single entities go to the nearest free spot as above, unless more than
+ *   PLACE_MAX of them crowd each other; the rest run in one pass with repulsion cut off at a distance (the fixed entities, held parts and
+ *   what stays repel them too), each node pulled towards where its own part started.
  * Free parts never feel all-pairs repulsion among themselves: without a cut-off it pushes unlinked parts thousands of units apart.
- * Re-running the layout on its own result moves nothing: a small part takes damped steps (it settles where its forces balance), and many
- * parts that are already readable, in no more room than their pass takes, stay where they are.
+ * A part with links that already read well (nothing overlapping it or behind it, links no shorter or longer than its pass makes them by
+ * much, and no more crossings than the pass leaves) goes back to where it was after its pass, so re-running the layout on its own result
+ * moves nothing.
  */
 function force(s: State) {
 	const M = s.movable.filter((i) => !s.line[i]);
@@ -657,54 +698,162 @@ function force(s: State) {
 		if (free[0].length > 1) spring(s, free[0], [], true, false, 1, run, dx, dy);
 		return;
 	}
+	// every free part keeps `spacing` from the others (and the clearance from everything else)
+	const group = new Int32Array(s.n).fill(-1);
+	free.forEach((p, k) => p.forEach((i) => (group[i] = k)));
+	const gap = Math.max(s.spacing, s.clearance);
+	const was = free.map((p) => centreOf(s, p));
+	const links = (p: number[]) => p.flatMap((i) => s.inc[i].filter((k) => s.edges[k].a === i));
+	/**
+	 * Judges `p` (a set of free nodes) where it is now, and returns what to call after its pass: that puts it back if it already read
+	 * well: nothing overlapped it or ran behind it, its links were neither much shorter nor much longer than the pass made them (no shorter
+	 * than half the ideal length or 0.8 of the pass's shortest, no longer than twice it or 1.25 times the pass's longest), and the pass did
+	 * not cross its links less. So a second run moves nothing.
+	 */
+	const judge = (p: number[], tidy: Tidy) => {
+		const ks = links(p);
+		const K = s.r0 * 2 + s.spacing;
+		const length = (k: number) => Math.hypot(s.X[s.edges[k].a] - s.X[s.edges[k].b], s.Y[s.edges[k].a] - s.Y[s.edges[k].b]);
+		const range = () => ks.reduce(([lo, hi], k) => [Math.min(lo, length(k)), Math.max(hi, length(k))], [Infinity, 0]);
+		const [lo, hi] = range();
+		// (links three times the ideal length are longer than any pass leaves a small part's: no need to weigh the rest)
+		const kept = hi <= K * 3 && p.every((i) => !tidy.cost(i, s.X[i], s.Y[i])) ? p.map((i) => [s.X[i], s.Y[i]]) : null;
+		const before = kept ? crossingsAmong(s, ks) : 0;
+		return () => {
+			if (!kept) return;
+			const [nlo, nhi] = range();
+			if (lo >= Math.min(K / 2, nlo * 0.8) && hi <= Math.max(K * 2, nhi * 1.25) && before <= crossingsAmong(s, ks)) p.forEach((i, j) => s.set(i, kept[j][0], kept[j][1]));
+		};
+	};
 	if (free.length > FEW || free.reduce((t, p) => t + p.length, 0) > FEW_NODES) {
-		// many: one pass over them all, repelled by what stays (within the cut-off) and held together by a little gravity
-		const all = free.flat().sort((x, y) => x - y);
-		// already readable where they are (nothing overlaps, nothing runs behind anything) and in no more room than the pass takes: they stay,
-		// so a second run moves nothing
-		const tidy = new Tidy(s);
-		const kept = all.every((i) => !tidy.cost(i, s.X[i], s.Y[i])) ? all.map((i) => [s.X[i], s.Y[i]]) : null;
-		const span = () => spanOf(s, all);
-		const was = kept && span();
-		spring(s, all, obstacles ? [...fixedIds, ...held].sort((x, y) => x - y) : [], true, true, 1, run, dx, dy);
-		const now = span();
-		if (was && was[0] <= now[0] * 1.2 && was[1] <= now[1] * 1.2) all.forEach((i, k) => s.set(i, kept![k][0], kept![k][1]));
+		// many: the parts that already read well stay (a single entity clear of everything; a part whose links are also half to twice the ideal
+		// length and cross nowhere); the rest run in one pass, with repulsion cut off at a distance (what stays repels them too) and each
+		// pulled towards where its own part started, so each stays by where it was, as a few do
+		const tidy = new Tidy(s, group, gap);
+		const K = s.r0 * 2 + s.spacing;
+		const length = (k: number) => Math.hypot(s.X[s.edges[k].a] - s.X[s.edges[k].b], s.Y[s.edges[k].a] - s.Y[s.edges[k].b]);
+		// (a single entity only has to be clear of the others: a link running behind it is the readability pass's to fix)
+		const settled = (p: number[]) =>
+			p.length === 1
+				? tidy.clear(p[0])
+				: links(p).every((k) => length(k) >= K / 2 && length(k) <= K * 2) && p.every((i) => !tidy.cost(i, s.X[i], s.Y[i])) && !crossingsAmong(s, links(p));
+		const stay: number[] = [];
+		const moving: number[] = [];
+		free.forEach((p, k) => (settled(p) ? stay.push(...p) : moving.push(k)));
+		// a single entity goes to the nearest free spot, as a few do, unless more than PLACE_MAX of them crowd each other (closer than the
+		// spacing): a crowd runs in the pass (placing it one by one would search long and far), as does every part with links
+		const near = new Grid(Math.max(32, s.r0 * 2), s.n, s.world);
+		const pad = gap / 2;
+		const box = (i: number): [number, number, number, number] => [s.X[i] + s.L[i] - pad, s.Y[i] + s.T[i] - pad, s.X[i] + s.R[i] + pad, s.Y[i] + s.B[i] + pad];
+		for (const k of moving) for (const i of free[k]) near.add(i, ...box(i));
+		const buf: number[] = [];
+		const crowded = (i: number) => {
+			const [x0, y0, x1, y1] = box(i);
+			const n = near.query(x0, y0, x1, y1, buf);
+			for (let q = 0; q < n; q++) {
+				const [a, b, c, d] = box(buf[q]);
+				if (buf[q] !== i && x0 < c && a < x1 && y0 < d && b < y1) return true;
+			}
+			return false;
+		};
+		const crowd = new Set(moving.filter((k) => free[k].length === 1 && crowded(free[k][0])));
+		const few = crowd.size <= PLACE_MAX;
+		const alone = moving.filter((k) => free[k].length === 1 && (few || !crowd.has(k)));
+		const pass = moving.filter((k) => free[k].length > 1 || (!few && crowd.has(k)));
+		if (pass.length) {
+			const all = pass.flatMap((k) => free[k]).sort((x, y) => x - y);
+			const anchors: [Float64Array, Float64Array] = [new Float64Array(s.n), new Float64Array(s.n)];
+			for (const k of pass) for (const i of free[k]) [anchors[0][i], anchors[1][i]] = was[k];
+			const keeps = pass.map((k) => judge(free[k], tidy));
+			const others = [...fixedIds, ...held, ...stay, ...alone.map((k) => free[k][0])].sort((x, y) => x - y);
+			spring(s, all, others, true, true, 1, run, dx, dy, anchors);
+			for (const keep of keeps) keep();
+		}
+		if (alone.length) {
+			const after = new Tidy(s, group, gap);
+			after.budget = PLACE_BUDGET;
+			const step = Math.min(s.r0, s.spacing) / 2;
+			for (const k of alone) place(s, free[k], [0], [0], was[k], true, step, 2000, 8000, after);
+		}
 		return;
 	}
-	const was = free.map((p) => centreOf(s, p));
-	// damped steps: a small part settles where its forces balance instead of swinging about them, so re-running it moves nothing
-	for (const p of free) if (p.length > 1) spring(s, p, [], true, true, 0.3, run, dx, dy);
-	// a fine spiral (half an entity or half the spacing a step): a single entity lands about as close as the readability pass would put it
+	// a few: each part alone, with damped steps (it stops once its largest step falls below half a unit, instead of swinging about a balance)
+	const before = new Tidy(s, group, gap);
+	const keeps = free.map((p) => (p.length > 1 ? judge(p, before) : null));
+	free.forEach((p, k) => {
+		if (!keeps[k]) return;
+		// until it settles (a few more passes at most), so a second run starts where this one ended; a pass that crosses more links is undone
+		const ks = links(p);
+		let settled = spring(s, p, [], true, true, 0.3, run, dx, dy);
+		for (let again = 0; again < 4 && !settled; again++) {
+			const [at, c] = [p.map((i) => [s.X[i], s.Y[i]]), crossingsAmong(s, ks)];
+			settled = spring(s, p, [], true, true, 0.3, run, dx, dy);
+			if (crossingsAmong(s, ks) > c) {
+				p.forEach((i, j) => s.set(i, at[j][0], at[j][1]));
+				break;
+			}
+		}
+		keeps[k]!();
+	});
+	// then back where it was, or the nearest free spot on a fine spiral (half an entity or half the spacing a step, wider for a larger part)
+	const tidy = new Tidy(s, group, gap);
+	tidy.budget = PLACE_BUDGET;
 	const step = Math.min(s.r0, s.spacing) / 2;
 	free.forEach((p, k) => {
 		const [cx, cy] = centreOf(s, p);
-		place(s, p, p.map((i) => s.X[i] - cx), p.map((i) => s.Y[i] - cy), was[k], true, step * Math.sqrt(p.length), 2000, 8000);
+		place(s, p, p.map((i) => s.X[i] - cx), p.map((i) => s.Y[i] - cy), was[k], true, step * Math.sqrt(p.length), 2000, 8000, tidy);
 	});
 }
 
-/** The width and height of the nodes' boxes. */
-function spanOf(s: State, ids: number[]): [number, number] {
-	let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
-	for (const i of ids) {
-		x0 = Math.min(x0, s.X[i] + s.L[i]);
-		y0 = Math.min(y0, s.Y[i] + s.T[i]);
-		x1 = Math.max(x1, s.X[i] + s.R[i]);
-		y1 = Math.max(y1, s.Y[i] + s.B[i]);
+/** How many pairs of the links `ks` cross (links sharing an end never count). */
+function crossingsAmong(s: State, ks: number[]): number {
+	let c = 0;
+	if (ks.length <= 64) {
+		for (let u = 0; u < ks.length; u++) {
+			const [ax, ay, bx, by] = s.ends(ks[u]);
+			for (let v = u + 1; v < ks.length; v++) {
+				if (shares(s.edges[ks[u]], s.edges[ks[v]])) continue;
+				s.seg(ks[v]);
+				if (segSeg(ax, ay, bx, by, s.ax, s.ay, s.bx, s.by)) c++;
+			}
+		}
+		return c;
 	}
-	return [x1 - x0, y1 - y0];
+	const g = new Grid(Math.max(32, s.r0 * 2), s.edges.length, s.world);
+	for (const k of ks) s.indexEdge(g, k);
+	const buf: number[] = [];
+	for (const k of ks) {
+		const [ax, ay, bx, by] = s.ends(k);
+		const n = g.query(Math.min(ax, bx), Math.min(ay, by), Math.max(ax, bx), Math.max(ay, by), buf);
+		for (let q = 0; q < n; q++) {
+			const o = buf[q];
+			if (o <= k || shares(s.edges[k], s.edges[o])) continue;
+			s.seg(o);
+			if (segSeg(ax, ay, bx, by, s.ax, s.ay, s.bx, s.by)) c++;
+		}
+	}
+	return c;
 }
 
 /** Up to this many free parts, with up to `FEW_NODES` nodes in all, are placed one by one where they were; more run together. */
 const FEW = 16;
 const FEW_NODES = 64;
+/** Among many free parts, single entities that crowd each other are still placed one by one when there are up to this many. */
+const PLACE_MAX = 32;
+/** A fine search around the start covers this many fine offsets (about three coarse steps out) before coarse steps take over. */
+const NEAR = 160;
+/** About this many positions are weighed in placing free parts one by one, in all (then each stays at the best spot found so far). */
+const PLACE_BUDGET = 20000;
 
 /**
  * A spring-electrical pass (Fruchterman-Reingold) over the nodes of M. They repel each other (all pairs when there are few; within a
  * cut-off, through a grid, when there are many or the pass is `local`); the fixed nodes repel only nearby ones (a whole chart held fixed
- * would otherwise push a few movable nodes far away) and pull them through their links. A step is `gain` times the net force, at most the temperature (1: the
- * classic steps; less: damped ones, which settle where the forces balance). `run`, `dx` and `dy` are scratch arrays shared between passes.
+ * would otherwise push a few movable nodes far away) and pull them through their links. Gravity pulls towards the pass's centre, or with
+ * `anchors` each node towards its own point; the fixed nodes repel within `reach` at most. A step is `gain` times the net force, at most the temperature: 1 gives the classic steps, less
+ * gives damped ones, which settle where the forces balance (the pass stops once no net force would move a node half a unit). `run`, `dx` and `dy` are
+ * scratch arrays shared between passes. Returns whether a damped pass settled.
  */
-function spring(s: State, M: number[], fixedIds: number[], gravity: boolean, local: boolean, gain: number, run: Uint8Array, dx: Float64Array, dy: Float64Array) {
+function spring(s: State, M: number[], fixedIds: number[], gravity: boolean, local: boolean, gain: number, run: Uint8Array, dx: Float64Array, dy: Float64Array, anchors?: [Float64Array, Float64Array], reach = Infinity): boolean {
 	const K = s.r0 * 2 + s.spacing;
 	const k2 = K * K;
 	for (const i of M) run[i] = 1;
@@ -735,12 +884,13 @@ function spring(s: State, M: number[], fixedIds: number[], gravity: boolean, loc
 	const step = gain < 1 ? new Float64Array(n).fill(gain) : null;
 	const px = new Float64Array(step ? n : 0);
 	const py = new Float64Array(step ? n : 0);
+	let settled = false;
 	/** Adds the repulsion between i (movable) and j to i, and to j when it moves too (strength k2 / d, scaled). */
-	const push = (i: number, j: number, scale: number, both: boolean) => {
+	const push = (i: number, j: number, scale: number, both: boolean, limit = cut * cut) => {
 		let ex = X[i] - X[j];
 		let ey = Y[i] - Y[j];
 		let d2 = ex * ex + ey * ey;
-		if (d2 > cut * cut && scale !== 1) return;
+		if (d2 > limit && scale !== 1) return;
 		if (d2 < 1) {
 			// the same spot: apart in a direction that depends on the pair only
 			ex = Math.cos((i * 31 + j) * 2.399);
@@ -796,7 +946,8 @@ function spring(s: State, M: number[], fixedIds: number[], gravity: boolean, loc
 			const grid = buckets(s, M, cut);
 			for (const i of M) near(grid, i, (j) => j > i && push(i, j, 0.999, true));
 		}
-		if (fixedIds.length) for (const i of M) near(fixed, i, (j) => push(i, j, 1.5, false));
+		const reach2 = Math.min(reach, cut) ** 2;
+		if (fixedIds.length) for (const i of M) near(fixed, i, (j) => push(i, j, 1.5, false, reach2));
 		for (const k of springs) {
 			const e = s.edges[k];
 			s.seg(k);
@@ -812,12 +963,19 @@ function spring(s: State, M: number[], fixedIds: number[], gravity: boolean, loc
 				dy[e.b] += ey * pull;
 			}
 		}
-		if (gravity)
+		if (anchors)
+			for (const i of M) {
+				// towards where its part started
+				dx[i] -= (X[i] - anchors[0][i]) * 0.02;
+				dy[i] -= (Y[i] - anchors[1][i]) * 0.02;
+			}
+		else if (gravity)
 			for (const i of M) {
 				// a little gravity keeps the pass from drifting
 				dx[i] -= (X[i] - cx) * 0.02;
 				dy[i] -= (Y[i] - cy) * 0.02;
 			}
+		let most = 0;
 		for (let a = 0; a < n; a++) {
 			const i = M[a];
 			const mx = s.nodes[i].move === 2 ? 0 : dx[i];
@@ -831,11 +989,19 @@ function spring(s: State, M: number[], fixedIds: number[], gravity: boolean, loc
 				py[a] = dy[i];
 				k = Math.min(d * step[a], temp) / d;
 			}
+			// settled: every net force small (not merely every step, which shrinks while a node swings)
+			most = Math.max(most, d * gain);
 			s.set(i, X[i] + mx * k, Y[i] + dy[i] * k);
+		}
+		// a damped pass stops once it has settled
+		if (step && most < 0.5) {
+			settled = true;
+			break;
 		}
 		temp *= cool;
 	}
 	for (const i of M) run[i] = 0;
+	return settled;
 }
 
 /**
@@ -929,34 +1095,75 @@ function centreOf(s: State, M: number[]): [number, number] {
 /**
  * Places a block laid out in local coordinates (lx, ly per node of M, centred on 0) in the chart: at `mid` (by default the movable nodes'
  * centre), or, with obstacles around (by default: fixed entities), at the nearest offset where it overlaps and crosses them least, searched
- * on a spiral outwards `step` by `step`: at most `most` offsets, and about `budget` node positions weighed in all.
+ * on a spiral outwards `step` by `step`: at most `most` offsets, and about `budget` node positions weighed in all. With a `fine` step,
+ * the search runs `fine` by `fine` close to `mid`, `step` by `step` farther out, then `fine` by `fine` around the best offset found, so the
+ * block lands within a fine step of the nearest good spot without weighing every fine offset on the way there. A `shared` readability pass
+ * (kept up to date as blocks move) also bounds the search by its own budget, shared by every block placed with it.
  */
-function place(s: State, M: number[], lx: number[], ly: number[], mid = centreOf(s, M), others = s.nodes.some((p) => !p.line && !p.move), step = s.r0 + s.spacing, most = 240, budget = 40000) {
+function place(
+	s: State,
+	M: number[],
+	lx: number[],
+	ly: number[],
+	mid = centreOf(s, M),
+	others = s.nodes.some((p) => !p.line && !p.move),
+	step = s.r0 + s.spacing,
+	most = 240,
+	budget = 40000,
+	shared?: Tidy,
+	fine = step
+) {
 	const [cx, cy] = mid;
 	const apply = (ox: number, oy: number) => M.forEach((i, k) => s.set(i, ox + lx[k], oy + ly[k]));
 	apply(cx, cy);
 	if (!others) return;
-	const tidy = new Tidy(s);
-	const score = () => M.reduce((t, i) => t + tidy.cost(i, s.X[i], s.Y[i]), 0);
-	let best = score();
-	if (!best) return;
+	const tidy = shared ?? new Tidy(s);
+	const index = () => {
+		for (const i of M) tidy.moved(i);
+	};
+	if (shared) {
+		index();
+		shared.only(M[0]);
+	}
+	const score = (limit: number) => {
+		let t = 0;
+		for (const i of M) if ((t += tidy.cost(i, s.X[i], s.Y[i], limit - t)) >= limit) break;
+		return t;
+	};
+	let best = score(Infinity);
+	if (!best) return shared?.only(-1);
 	let at: [number, number] = [cx, cy];
 	const tries = Math.max(24, Math.min(most, Math.floor(budget / Math.max(1, M.length))));
-	for (let t = 1; t <= tries && best > 0; t++) {
-		// a spiral outwards
-		const r = Math.sqrt(t) * step;
-		const a = t * 2.399;
-		const ox = cx + Math.cos(a) * r;
-		const oy = cy + Math.sin(a) * r;
+	const spent = () => shared !== undefined && shared.budget <= 0;
+	// an offset costs at least its distance (0.05 a fine step), so once that reaches the best, nothing farther out can beat it
+	const away = (ox: number, oy: number) => (Math.hypot(ox - cx, oy - cy) / fine) * 0.05;
+	const weigh = (ox: number, oy: number) => {
+		const d = away(ox, oy);
+		if (d >= best) return;
 		apply(ox, oy);
-		for (const i of M) tidy.moved(i);
-		const sc = score() + (r / step) * 0.05;
+		if (!shared) index();
+		const sc = score(best - d) + d;
 		if (sc < best) {
 			best = sc;
 			at = [ox, oy];
 		}
+	};
+	// a spiral outwards: fine steps within NEAR fine offsets of the start, coarse steps beyond
+	const near = fine < step ? NEAR : 0;
+	for (let t = 1; t <= near && 0.05 * Math.sqrt(t) < best && !spent(); t++) weigh(cx + Math.cos(t * 2.399) * Math.sqrt(t) * fine, cy + Math.sin(t * 2.399) * Math.sqrt(t) * fine);
+	const from = near ? Math.ceil(near * (fine / step) ** 2) : 1;
+	for (let t = from; t <= tries && (Math.sqrt(t) * step * 0.05) / fine < best && !spent(); t++) weigh(cx + Math.cos(t * 2.399) * Math.sqrt(t) * step, cy + Math.sin(t * 2.399) * Math.sqrt(t) * step);
+	// then fine steps around the best coarse offset (within a coarse step of it)
+	if (near && best) {
+		const [bx, by] = at;
+		const around = Math.ceil((step / fine) ** 2);
+		for (let t = 1; t <= around && !spent(); t++) weigh(bx + Math.cos(t * 2.399) * Math.sqrt(t) * fine, by + Math.sin(t * 2.399) * Math.sqrt(t) * fine);
 	}
 	apply(...at);
+	if (shared) {
+		shared.only(-1);
+		index();
+	}
 }
 
 /** Nodes in depth-first order over the links, components one after another, from the best-connected node of each. */
