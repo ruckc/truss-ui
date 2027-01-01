@@ -50,7 +50,7 @@ test.describe('link labels on short links', () => {
 		await h.set('links', [{ id: 'e', from: 'a', to: 'b', label: 'Employer' }]);
 		await frame(h);
 		const r = (await call(h, 'exportSvg')) as { ok: boolean; value: string };
-		// the label's box, from its rounded rectangle (M x+4 y …) and its centred text
+		// the label’s box, from its rounded rectangle (M x+4 y …) and its centred text
 		const lb = await h.page.evaluate((svg) => {
 			const d = new DOMParser().parseFromString(svg, 'image/svg+xml');
 			const g = d.querySelector('[data-label="e"]')!;
@@ -62,7 +62,7 @@ test.describe('link labels on short links', () => {
 		const clear = (o: { x: number; y: number; width: number; height: number }) => lb.x >= o.x + o.width || lb.x + lb.width <= o.x || lb.y >= o.y + o.height || lb.y + lb.height <= o.y;
 		expect(clear({ x: 0, y: 0, width: 120, height: 40 }), JSON.stringify(lb)).toBe(true);
 		expect(clear({ x: 165, y: 0, width: 120, height: 40 }), JSON.stringify(lb)).toBe(true);
-		// on the canvas: the label box's fill shows at its corner, where an entity was drawn over it before
+		// on the canvas: the label box’s fill shows at its corner, where an entity was drawn over it before
 		const fill = await pixel(h, lb.x + 2, lb.y + lb.height / 2);
 		const inside = await pixel(h, 8, 36);
 		expect(same(fill, inside), 'the label is not under an entity').toBe(false);

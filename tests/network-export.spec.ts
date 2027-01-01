@@ -396,7 +396,7 @@ test.describe('exportPng', () => {
 		// the page is on one origin; the picture comes from the other name of the same server (localhost / 127.0.0.1), with no CORS headers
 		const origin = await h.page.evaluate(() => location.origin);
 		const other = origin.includes('localhost') ? origin.replace('localhost', '127.0.0.1') : origin.replace('127.0.0.1', 'localhost');
-		const url = `${other}/__taint-${Date.now()}.png`;
+		const url = [other, `taint-${Date.now()}.png`].join('/');
 		await h.page.route(url, (r) => r.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from(PNG_1PX, 'base64') }));
 		try {
 			await mountApp(h);
@@ -816,7 +816,7 @@ test.describe('print review fixes', () => {
 				const et = new EventTarget();
 				const mql = Object.assign(new EventTarget(), { matches: false });
 				const seen: string[] = [];
-				const has = () => `${document.querySelectorAll('.trn-print').length}/${document.documentElement.classList.contains('trn-printing')}`;
+				const has = () => [document.querySelectorAll('.trn-print').length, document.documentElement.classList.contains('trn-printing')].join(':');
 				const win = {
 					document,
 					addEventListener: et.addEventListener.bind(et),
@@ -824,7 +824,7 @@ test.describe('print review fixes', () => {
 					matchMedia: () => mql,
 					print: () => {
 						if (m === 'early') et.dispatchEvent(new Event('afterprint'));
-						// Safari's early afterprint must not take the pages away before they print
+						// an early afterprint (Safari) must not take the pages away before they print
 						seen.push(`print ${has()}`);
 					}
 				};
@@ -855,19 +855,19 @@ test.describe('print review fixes', () => {
 	test('printPages settles when afterprint never comes: focus, a pointer move or a key after print() returns, or the print media query turning false', async ({ h }) => {
 		await mountApp(h);
 		for (const e of ['focus', 'pointermove', 'keydown'])
-			expect(await job(h, 'hold', ['wait', e]), e).toEqual(['print 1/true', 'pending 1/true', 'pending 1/true', 'done 0/false']);
-		expect(await job(h, 'hold', ['media-on', 'media-off'])).toEqual(['print 1/true', 'pending 1/true', 'pending 1/true', 'done 0/false']);
-		expect(await job(h, 'hold', ['afterprint'])).toEqual(['print 1/true', 'pending 1/true', 'done 0/false']);
+			expect(await job(h, 'hold', ['wait', e]), e).toEqual(['print 1:true', 'pending 1:true', 'pending 1:true', 'done 0:false']);
+		expect(await job(h, 'hold', ['media-on', 'media-off'])).toEqual(['print 1:true', 'pending 1:true', 'pending 1:true', 'done 0:false']);
+		expect(await job(h, 'hold', ['afterprint'])).toEqual(['print 1:true', 'pending 1:true', 'done 0:false']);
 	});
 
 	test('printPages: an afterprint fired during print() (Safari) settles only once it returns, with the pages still there while it prints', async ({ h }) => {
 		await mountApp(h);
-		expect(await job(h, 'early', [])).toEqual(['print 1/true', 'done 0/false']);
+		expect(await job(h, 'early', [])).toEqual(['print 1:true', 'done 0:false']);
 	});
 
 	test('printPages: a new print settles the pending one first (its pages never print with the new one); the html class is counted', async ({ h }) => {
 		await mountApp(h);
-		// the second job's own print sees one container; the first is done; the class stays until the second ends
-		expect(await job(h, 'hold', ['second', 'wait', 'end-second'])).toEqual(['print 1/true', 'pending 1/true', 'print 1/true', 'done 1/true', 'done 1/true', 'done 0/false']);
+		// the second job’s own print sees one container; the first is done; the class stays until the second ends
+		expect(await job(h, 'hold', ['second', 'wait', 'end-second'])).toEqual(['print 1:true', 'pending 1:true', 'print 1:true', 'done 1:true', 'done 1:true', 'done 0:false']);
 	});
 });
