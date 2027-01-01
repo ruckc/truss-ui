@@ -235,3 +235,237 @@ test.describe('time zones and ticks', () => {
 		expect(r.range[3]).toBe('Mar 1 – 3, 2026');
 	});
 });
+
+test.describe('placement', () => {
+	test('events take x from start and a proportional width from end (never under their own); theme lines span start..end; a link end t wins over x; untimed items keep x', async ({ h }) => {
+		await mountApp(h);
+		const r = await h.page.evaluate(([t0, day]) => {
+			const lib = (window as any).__h.lib;
+			const warned: string[] = [];
+			const sc = new lib.networkScene.Scene((t: string, s: number) => t.length * s * 0.5, () => 'date', (m: string) => warned.push(m));
+			const entities = [
+				{ id: 'a', kind: 'event', x: 5, y: 0, start: t0, label: 'A' },
+				{ id: 'b', kind: 'event', x: 5, y: 100, start: t0 + day, end: t0 + 10 * day, label: 'B' },
+				{ id: 'c', kind: 'event', x: 5, y: 200, start: t0 + 2 * day, end: t0 + 2 * day + 3_600_000, width: 150, label: 'C' },
+				{ id: 'd', kind: 'event', x: 77, y: 300, start: Number.NaN, label: 'D' },
+				{ id: 'box', kind: 'box', x: 2500, y: 0, width: 50, height: 20, label: 'Box' },
+				{ id: 'L', kind: 'themeline', x: 0, y: 500, start: t0 + 20 * day, end: t0 + day, label: 'L' },
+				{ id: 'M', kind: 'themeline', x: 0, y: 600, start: t0 + 5 * day, label: 'M' },
+				{ id: 'N', kind: 'themeline', x: 0, y: 700, label: 'N' }
+			];
+			const links = [
+				{ id: 'k1', from: { id: 'L', t: t0 + 4 * day, x: 3 }, to: 'a' },
+				{ id: 'k2', from: { id: 'L', x: 3 }, to: 'b' },
+				{ id: 'k3', from: { id: 'L', t: t0 + day / 2 }, to: 'c' },
+				{ id: 'k4', from: { id: 'N', x: 42 }, to: 'box' }
+			];
+			const before = (() => {
+				const s0 = new lib.networkScene.Scene((t: string, s: number) => t.length * s * 0.5, () => 'date');
+				s0.sync(entities, links);
+				return [s0.eg.get('a').shape.x, s0.eg.get('L').line.x0, s0.lineX(links[0].from), s0.time];
+			})();
+			sc.setAxis({ mode: 'proportional', scale: 100 / day });
+			sc.sync(entities, links);
+			const shape = (id: string) => sc.eg.get(id).shape;
+			const line = (id: string) => sc.eg.get(id).line;
+			const out = {
+				before,
+				a: [shape('a').x, shape('a').width],
+				b: [shape('b').x, shape('b').width],
+				c: [shape('c').x, shape('c').width],
+				d: shape('d').x,
+				box: shape('box').x,
+				L: [line('L').x0, line('L').x1],
+				M: [line('M').x0, line('M').x1],
+				N: [line('N').x0, line('N').x1],
+				ends: [sc.lg.get('k1').a.x, sc.lg.get('k2').a.x, sc.lg.get('k3').a.x, sc.lg.get('k4').a.x],
+				warned: [...warned],
+				hits: [sc.hit({ x: 300, y: 500 }, 4, () => false), sc.hit({ x: 50, y: 500 }, 4, () => false), sc.hit({ x: 3000, y: 500 }, 4, () => false), sc.hit({ x: 3000, y: 700 }, 4, () => false)],
+				extent: sc.extent(['L'], () => false)
+			};
+			// a new document with a new earliest time retimes everything (and warns no more)
+			const moved = entities.map((e) => (e.id === 'a' ? { ...e, start: t0 - day } : e));
+			const dv = sc.docVersion;
+			sc.sync(moved, links);
+			const after = [sc.eg.get('b').shape.x, sc.time.origin === t0 - day, sc.docVersion > dv, warned.length];
+			// frozen (a time drag), the mapping holds until thawed
+			sc.freezeTime(true);
+			sc.sync(entities, links);
+			const frozen = sc.eg.get('b').shape.x;
+			sc.freezeTime(false);
+			const thawed = sc.eg.get('b').shape.x;
+			sc.freezeTime(true);
+			sc.freezeTime(false);
+			// reset keeps the axis; no axis, nothing timed
+			sc.reset();
+			sc.sync(entities, links);
+			const reset = [sc.axis.mode, sc.eg.get('b').shape.x];
+			sc.setAxis(null);
+			const none = [sc.eg.get('b').shape.x, sc.eg.get('L').line.x0, sc.time];
+			sc.setAxis('nonsense');
+			return { ...out, after, frozen, thawed, reset, none, nonsense: sc.axis };
+		}, [T0, DAY]);
+		expect(r.before).toEqual([5, undefined, 3, null]);
+		// a day is 100 units from the earliest time (the start of a)
+		expect(r.a).toEqual([0, 180]);
+		expect(r.b).toEqual([100, 900]);
+		// an hour is narrower than its own 150
+		expect(r.c).toEqual([200, 150]);
+		expect(r.d).toBe(77);
+		expect(r.box).toBe(2500);
+		// reversed start and end are swapped; an open end runs on
+		expect(r.L).toEqual([100, 2000]);
+		expect(r.M).toEqual([500, undefined]);
+		expect(r.N).toEqual([undefined, undefined]);
+		// t at 4 days; x 3 kept within the line (from 100); a t before the line clamps to its start; an untimed line keeps x
+		expect(r.ends).toEqual([400, 100, 100, 42]);
+		expect(r.warned).toHaveLength(1);
+		expect(r.warned[0]).toContain('1 item(s) carry a time that is not a finite epoch-millisecond value (first: "d")');
+		expect(r.hits[0]).toEqual({ type: 'themeline', id: 'L', at: { x: 300, t: T0 + 3 * DAY } });
+		expect(r.hits[1]).toEqual({ type: 'background' });
+		expect(r.hits[2]).toEqual({ type: 'background' });
+		expect(r.hits[3]).toEqual({ type: 'themeline', id: 'N', at: { x: 3000, t: T0 + 30 * DAY } });
+		expect(r.extent).toMatchObject({ x: 100, width: 1900 });
+		expect(r.after).toEqual([200, true, true, 1]);
+		expect(r.frozen).toBe(200);
+		expect(r.thawed).toBe(100);
+		expect(r.reset).toEqual(['proportional', 100]);
+		expect(r.none).toEqual([5, undefined, null]);
+		expect(r.nonsense).toBe(null);
+	});
+
+	test('layout requests: timed events and theme lines move only vertically on a time axis, and a theme-line end with t is given at its time', async ({ h }) => {
+		await mountApp(h);
+		const r = await h.page.evaluate(([t0, day]) => {
+			const lib = (window as any).__h.lib;
+			const sc = new lib.networkScene.Scene((t: string, s: number) => t.length * s * 0.5, () => 'date', () => {});
+			sc.setAxis({ mode: 'proportional', scale: 100 / day });
+			sc.sync(
+				[
+					{ id: 'a', kind: 'event', x: 0, y: 0, start: t0, label: 'A' },
+					{ id: 'u', kind: 'event', x: 0, y: 0, label: 'untimed (no start: placed by x, with a warning)' },
+					{ id: 'b', kind: 'box', x: 0, y: 0, width: 10, height: 10 },
+					{ id: 'L', kind: 'themeline', x: 0, y: 50, label: 'L' }
+				],
+				[{ id: 'k', from: { id: 'L', t: t0 + 2 * day }, to: 'a' }, { id: 'k2', from: 'L', to: { id: 'L', x: 9 } }]
+			);
+			const req = (timeAxis: boolean) => lib.networkLayoutClient.layoutRequest(sc, 'force', {}, { selection: [], hidden: () => false, timeAxis });
+			const on = req(true);
+			const off = req(false);
+			const ids = (q: any) => q.nodes.map((n: any) => [n.id, n.move]).sort((x: any, y: any) => (x[0] < y[0] ? -1 : 1));
+			return { on: ids(on), off: ids(off), edges: on.edges.map((e: any) => [e.id, e.ax, e.bx]) };
+		}, [T0, DAY]);
+		expect(r.on).toEqual([['L', 2], ['a', 2], ['b', 1], ['u', 1]]);
+		expect(r.off).toEqual([['L', 2], ['a', 1], ['b', 1], ['u', 1]]);
+		expect(r.edges).toEqual([['k', 200, undefined], ['k2', undefined, 9]]);
+	});
+});
+
+/** A small timed chart: one unit is 864 seconds (a day is 100 units) from T0, so e1 sits at x 0, e2 at x 100 and the theme line runs 0..1000. */
+const HOUR = 3_600_000;
+const timeline = () => ({
+	entities: [
+		{ id: 'e1', kind: 'event', x: 500, y: 0, width: 180, height: 60, start: T0, label: 'First' },
+		{ id: 'e2', kind: 'event', x: 500, y: 120, width: 180, height: 60, start: T0 + DAY, end: T0 + 3 * DAY, label: 'Second' },
+		{ id: 'L', kind: 'themeline', x: 0, y: 300, start: T0, end: T0 + 10 * DAY, label: 'Line' }
+	],
+	links: [{ id: 'k', from: { id: 'L', t: T0 + DAY }, to: 'e2' }]
+});
+const axis = (extra: Record<string, unknown> = {}) => ({ mode: 'proportional', origin: T0, scale: 100 / DAY, ...extra });
+const mountTimed = (h: Harness, props: Record<string, unknown> = {}) => mountApp(h, {}, { ...timeline(), viewport: { x: -50, y: -80, zoom: 1 }, timeAxis: axis(), ...props });
+async function hold(h: Harness, from: Pt, to: Pt) {
+	const a = await client(h, from);
+	const b = await client(h, to);
+	await h.page.mouse.move(a.x, a.y);
+	await h.page.mouse.down();
+	for (let i = 1; i <= 4; i++) await h.page.mouse.move(a.x + ((b.x - a.x) * i) / 4, a.y + ((b.y - a.y) * i) / 4);
+}
+async function drag(h: Harness, from: Pt, to: Pt) {
+	await hold(h, from, to);
+	await h.page.mouse.up();
+}
+const last = async (h: Harness) => (await changes(h)).at(-1)!;
+/** The top rows of the chart canvas (where the ruler is drawn), summed. */
+const band = (h: Harness) =>
+	h.page.evaluate(() => {
+		const c = document.querySelector('[role="application"] canvas') as HTMLCanvasElement;
+		const d = c.getContext('2d')!.getImageData(0, 0, c.width, Math.round(26 * devicePixelRatio)).data;
+		let s = 0;
+		for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2];
+		return s;
+	});
+
+test.describe('the ruler in the chart', () => {
+	test('drawn across the top (not with ruler: false), in every export, with a screen-reader equivalent named by labels.timeAxis that follows the view', async ({ h }) => {
+		await mountTimed(h, { labels: {} });
+		const on = await band(h);
+		const group = h.stage.getByRole('group', { name: 'Time axis' });
+		await expect(group).toHaveText(/Mar.*2026/);
+		const first = await group.textContent();
+		await expect(h.stage.locator('[role="application"]')).toHaveAttribute('aria-describedby', /-axis$/);
+		await call(h, 'zoomTo', 40, { x: 0, y: 0 });
+		await expect.poll(() => group.textContent()).not.toBe(first);
+		await call(h, 'zoomTo', 1, { x: 0, y: 0 });
+		// the SVG carries the band and its ticks, each with its time
+		const svg = ((await call(h, 'exportSvg')) as any).value as string;
+		expect(svg).toContain('data-ruler="true"');
+		expect(svg).toContain('aria-label="Time axis"');
+		const ts = [...svg.matchAll(/data-t="(-?\d+)"/g)].map((m) => Number(m[1]));
+		expect(ts.length).toBeGreaterThan(3);
+		expect(ts.every((t, i) => i === 0 || t > ts[i - 1])).toBe(true);
+		const view = ((await call(h, 'exportSvg', { scope: 'viewport' })) as any).value as string;
+		expect(view).toContain('data-ruler="true"');
+		const png = ((await call(h, 'exportPng')) as any).value;
+		// ruler: false: no band, no group, exports without it (28 units shorter)
+		await h.set('timeAxis', axis({ ruler: false }));
+		await expect(group).toHaveCount(0);
+		await expect.poll(() => band(h)).not.toBe(on);
+		const bare = ((await call(h, 'exportSvg')) as any).value as string;
+		expect(bare).not.toContain('data-ruler');
+		const height = (s: string) => Number(/<svg[^>]* height="([\d.]+)"/.exec(s)![1]);
+		expect(height(svg) - height(bare)).toBe(28);
+		const png2 = ((await call(h, 'exportPng')) as any).value;
+		expect(png.height - png2.height).toBe(56);
+		// named in the chart language
+		await h.set('timeAxis', axis());
+		await h.set('labels', { timeAxis: 'Axe du temps' });
+		await expect(h.stage.getByRole('group', { name: 'Axe du temps' })).toHaveText(/2026/);
+	});
+
+	test('ordered: break markers where times jump, faint across the chart (the ruler marks them too: see the ruler unit test)', async ({ h }) => {
+		const doc = timeline();
+		doc.entities.push({ id: 'e3', kind: 'event', x: 0, y: 200, width: 180, height: 60, start: T0 + 400 * DAY, label: 'Much later' });
+		await mountTimed(h, { ...doc, timeAxis: { mode: 'ordered' } });
+		const svg = ((await call(h, 'exportSvg')) as any).value as string;
+		expect(svg).toContain('data-breaks="true"');
+		await h.set('timeAxis', { mode: 'ordered', ruler: false });
+		const bare = ((await call(h, 'exportSvg')) as any).value as string;
+		// the faint lines stay without the ruler
+		expect(bare).toContain('data-breaks="true"');
+		expect(bare).not.toContain('data-ruler');
+	});
+
+	test('print: the ruler heads the first row of pages only', async ({ h }) => {
+		const doc = timeline();
+		doc.entities.push({ id: 'far', kind: 'box', x: 3000, y: 1400, width: 100, height: 60, label: 'Far' } as any);
+		await mountTimed(h, doc);
+		await h.page.evaluate(() => {
+			const w = window as any;
+			w.__realPrint ??= w.print;
+			w.__printed = [];
+			w.print = () => {
+				w.__printed.push([...document.querySelectorAll('body > .trn-print .trn-print-page svg')].map((s) => [s.getAttribute('viewBox'), !!s.querySelector('[data-ruler]')]));
+				setTimeout(() => dispatchEvent(new Event('afterprint')), 10);
+			};
+		});
+		try {
+			expect(((await call(h, 'print', { pageSize: 'a5', orientation: 'portrait' })) as any).ok).toBe(true);
+			const [pages] = await h.page.evaluate(() => (window as any).__printed);
+			expect(pages.length).toBeGreaterThan(2);
+			const top = Math.min(...pages.map((p: any) => Number(p[0].split(' ')[1])));
+			for (const [vb, ruled] of pages) expect(ruled).toBe(Number(vb.split(' ')[1]) === top);
+		} finally {
+			await h.page.evaluate(() => { const w = window as any; if (w.__realPrint) w.print = w.__realPrint; });
+		}
+	});
+});
