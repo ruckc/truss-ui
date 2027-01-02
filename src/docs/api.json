@@ -11333,6 +11333,223 @@
 		"source": "src/lib/components/Divider.svelte"
 	},
 	{
+		"name": "DockWorkspace",
+		"package": "@ruckc/truss-ui",
+		"category": "Layout",
+		"summary": "A docking workspace, as in a desktop IDE: nested splits whose leaves are tab groups. Tabs move by drag (reorder, stack onto a group, or split off an edge), by keyboard and from a ⋯ menu per tab; tab content is rendered once and never remounts when it moves. The layout is plain JSON the app owns (bind it, or value plus onchange), with unknown tab ids kept but not shown; the Svelte-free layout model and operations (openTab, closeTab, moveTab, splitWith, focusTab, maximize, restore, normalize, validate, migrate) are exported from @ruckc/truss-ui/dock, for the server.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "layout",
+				"type": "DockLayout",
+				"required": false,
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The layout (see `@ruckc/truss-ui/dock`), bound: every change the user makes is written back. Plain JSON, ready to save. A saved layout of another version goes through `migrate`; tab ids without a descriptor in `tabs` stay in it but are not shown."
+			},
+			{
+				"name": "value",
+				"type": "DockLayout",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The layout, controlled: the workspace shows it and reports changes through `onchange` without writing anything back. Wins over `layout`."
+			},
+			{
+				"name": "onchange",
+				"type": "(layout: DockLayout, change: DockChange) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called after each change with the new layout and what changed (`{ type: 'move', tab, group, index }`, `'split'`, `'close'`, `'resize'`, ...)."
+			},
+			{
+				"name": "tabs",
+				"type": "Record<string, DockTab>",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "How each tab looks, by tab id."
+			},
+			{
+				"name": "content",
+				"type": "Snippet<[id: string, state: DockContentState]>",
+				"required": true,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "A tab's content, rendered once per tab and kept mounted while it moves between groups, splits or is maximized."
+			},
+			{
+				"name": "migrate",
+				"type": "DockMigrate",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Turns a saved layout that is not version 1 into one (see `migrate` in `@ruckc/truss-ui/dock`). Anything still invalid shows an empty workspace."
+			},
+			{
+				"name": "minSize",
+				"type": "number",
+				"required": false,
+				"default": "120",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Smallest width and height of a group, in pixels, when a divider is moved."
+			},
+			{
+				"name": "onclose",
+				"type": "(id: string) => boolean | void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "A tab is about to close (its button, the menu, Delete). Return `false` to keep it open, e.g. to ask about unsaved changes first."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<DockWorkspaceLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Added to the root element's classes."
+			}
+		],
+		"labels": {
+			"type": "DockWorkspaceLabels",
+			"component": "DockWorkspace",
+			"keys": [
+				{
+					"key": "group",
+					"type": "(n: number) => string",
+					"default": "(n) => `Tab group ${n}`",
+					"doc": "Accessible name of a group's tab list; `n` is the group's place in the layout, from 1."
+				},
+				{
+					"key": "resize",
+					"type": "(before: string, after: string) => string",
+					"default": "(before, after) => `Resize ${before} and ${after}`",
+					"doc": "Accessible name of a divider, naming the two sides by their current tabs."
+				},
+				{
+					"key": "closeTab",
+					"type": "(tab: string) => string",
+					"default": "(tab) => `Close ${tab}`",
+					"doc": "Accessible name of a tab's close button."
+				},
+				{
+					"key": "actions",
+					"type": "(tab: string) => string",
+					"default": "(tab) => `${tab} actions`",
+					"doc": "Accessible name of a tab's ⋯ menu button and of its menu."
+				},
+				{
+					"key": "unsavedChanges",
+					"type": "string",
+					"default": "', unsaved changes'",
+					"doc": "Screen-reader text after the title of a tab with unsaved changes."
+				},
+				{
+					"key": "busy",
+					"type": "string",
+					"default": "', busy'",
+					"doc": "Screen-reader text after the title of a busy tab."
+				},
+				{
+					"key": "empty",
+					"type": "string",
+					"default": "'No open tabs'",
+					"doc": "Shown in a workspace with no open tab."
+				},
+				{
+					"key": "splitLeft",
+					"type": "string",
+					"default": "'Move to new pane on the left'",
+					"doc": "Menu item: move the tab into a new pane on the left."
+				},
+				{
+					"key": "splitRight",
+					"type": "string",
+					"default": "'Move to new pane on the right'",
+					"doc": "Menu item: move the tab into a new pane on the right."
+				},
+				{
+					"key": "splitUp",
+					"type": "string",
+					"default": "'Move to new pane above'",
+					"doc": "Menu item: move the tab into a new pane above."
+				},
+				{
+					"key": "splitDown",
+					"type": "string",
+					"default": "'Move to new pane below'",
+					"doc": "Menu item: move the tab into a new pane below."
+				},
+				{
+					"key": "nextGroup",
+					"type": "string",
+					"default": "'Move to next group'",
+					"doc": "Menu item: move the tab to the next group."
+				},
+				{
+					"key": "previousGroup",
+					"type": "string",
+					"default": "'Move to previous group'",
+					"doc": "Menu item: move the tab to the previous group."
+				},
+				{
+					"key": "maximize",
+					"type": "string",
+					"default": "'Maximize'",
+					"doc": "Menu item: show the tab's group alone."
+				},
+				{
+					"key": "restore",
+					"type": "string",
+					"default": "'Restore'",
+					"doc": "Menu item: bring back the whole layout."
+				},
+				{
+					"key": "close",
+					"type": "string",
+					"default": "'Close'",
+					"doc": "Menu item: close the tab."
+				},
+				{
+					"key": "closeOthers",
+					"type": "string",
+					"default": "'Close others'",
+					"doc": "Menu item: close the group's other tabs."
+				},
+				{
+					"key": "closeRight",
+					"type": "string",
+					"default": "'Close to the right'",
+					"doc": "Menu item: close the tabs to the right of this one in its group."
+				}
+			]
+		},
+		"source": "src/lib/components/DockWorkspace.svelte"
+	},
+	{
 		"name": "FloatingPanel",
 		"package": "@ruckc/truss-ui",
 		"category": "Layout",
@@ -12524,6 +12741,16 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Body with no padding and no scroll; the children size themselves."
+			},
+			{
+				"name": "contained",
+				"type": "boolean",
+				"required": false,
+				"default": "getContext<boolean>('tr-contained') === true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Take the narrow (phone) padding from the page's own width, with a container query, instead of the window's. On by default inside a container that sets it, such as a DockWorkspace panel; off at page level, where the window's width decides as before."
 			},
 			{
 				"name": "level",
