@@ -459,4 +459,73 @@ test.describe('Menu height (#455)', () => {
 			expect(s.x + s.width, `${name}: opens to the left of its item`).toBeLessThanOrEqual(b.x + 1);
 		}
 	});
+
+	test('a touch tap on a row with a submenu opens the submenu and chooses nothing from it, even where the submenu opens over the row', async ({ h }) => {
+		// too narrow for the submenu on either side: it is shifted over its row, under the finger
+		await h.page.setViewportSize({ width: 300, height: 600 });
+		await h.mount('MenuHeight', { mode: 'subs' });
+		await h.page.getByTestId('mb').click();
+		const row = h.page.getByRole('menuitem', { name: 'Group', exact: true });
+		const b = await box(row);
+		for (const pointerType of ['touch', 'pen']) {
+			// the tap's events as a touch screen sends them: pointerenter first, then the click at the same point (hit-tested again after the enter)
+			const chose = await h.page.evaluate(async ([x, y, type]) => {
+				const at = document.elementFromPoint(x, y)!;
+				const opts = { bubbles: true, pointerType: type, clientX: x, clientY: y, isPrimary: true };
+				at.closest('li')!.dispatchEvent(new PointerEvent('pointerenter', { ...opts, bubbles: false }));
+				at.dispatchEvent(new PointerEvent('pointerdown', opts));
+				await new Promise(requestAnimationFrame);
+				const under = document.elementFromPoint(x, y)!;
+				under.dispatchEvent(new PointerEvent('pointerup', opts));
+				(under as HTMLElement).click();
+				await new Promise(requestAnimationFrame);
+				return under.textContent?.trim();
+			}, [b.x + b.width / 2, b.y + b.height / 2, pointerType] as const);
+			expect(chose, pointerType).toBe('Group');
+			await expect(h.page.getByRole('menu', { name: 'Group' }), pointerType).toBeVisible();
+			expect(await h.events(), pointerType).toEqual([]);
+			await h.page.keyboard.press('ArrowLeft');
+			await expect(h.page.getByRole('menu', { name: 'Group' })).toHaveCount(0);
+		}
+		// (the tap's click on the row is what opened it above); a mouse hover still opens it
+		await h.page.mouse.move(b.x + 10, b.y + b.height / 2);
+		await expect(h.page.getByRole('menu', { name: 'Group' })).toBeVisible();
+	});
+
+	test('a third level keeps its parent submenu\'s direction: at the right edge it opens to the left of level 2, clear of level 1', async ({ h }) => {
+		await h.page.setViewportSize({ width: 1280, height: 700 });
+		await h.mount('MenuHeight', { mode: 'subs' });
+		await h.page.getByTestId('mb').click();
+		const hover = async (name: string) => { const b = await box(h.page.getByRole('menuitem', { name, exact: true })); await h.page.mouse.move(b.x + 10, b.y + b.height / 2); };
+		await hover('Export');
+		await hover('Format');
+		const l1 = await box(surface(h.page.getByRole('menu', { name: 'More actions' })));
+		const l2 = await box(surface(h.page.getByRole('menu', { name: 'Export' })));
+		const l3m = h.page.getByRole('menu', { name: 'Format' });
+		await expect(l3m).toBeVisible();
+		const l3 = await box(surface(l3m));
+		expect(l2.x + l2.width).toBeLessThanOrEqual(l1.x + 4);
+		expect(l3.x + l3.width, 'level 3 left of level 2').toBeLessThanOrEqual(l2.x + 4);
+		expect(l3.x + l3.width, 'level 3 clear of level 1').toBeLessThanOrEqual(l1.x);
+		expect(l3.x).toBeGreaterThanOrEqual(0);
+		// and its entries work
+		await l3m.getByRole('menuitem', { name: 'JSON' }).click();
+		expect((await h.events('JSON')).length).toBe(1);
+	});
+
+	test('a context menu low on the screen: every submenu, the lower rows\' included, stays above the bottom edge', async ({ h }) => {
+		await h.page.setViewportSize({ width: 900, height: 500 });
+		await h.mount('MenuHeight', { mode: 'ctxsubs' });
+		await h.page.getByTestId('open').click();
+		const names = ['Sort', 'Group', 'Color', 'Export'];
+		for (const name of [...names, ...[...names].reverse()]) {
+			const b = await box(h.page.getByRole('menuitem', { name, exact: true }));
+			await h.page.mouse.move(b.x + 10, b.y + b.height / 2);
+			const sub = h.page.getByRole('menu', { name });
+			await expect(sub).toBeVisible();
+			const s = await box(surface(sub));
+			expect(s.y, `${name}: top`).toBeGreaterThanOrEqual(0);
+			expect(s.y + s.height, `${name}: bottom`).toBeLessThanOrEqual(500);
+		}
+	});
 });

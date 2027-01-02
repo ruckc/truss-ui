@@ -96,30 +96,39 @@
 		if (sub?.contains(document.activeElement)) sub.parentElement!.querySelector<HTMLElement>(':scope > button, :scope > span > button')!.focus({ preventScroll: true });
 		openSub = null;
 	}
-	/** Hovering a row opens its submenu, or closes the open one (focus inside it first returning to its item, as in `closeSub`). */
-	function hoverRow(it: MenuItem, i: number) {
+	/**
+	 * A mouse hovering a row opens its submenu, or closes the open one (focus inside it first returning to its item, as in `closeSub`). Touch and pen
+	 * do not: their pointerenter comes with the tap, which would open the submenu under the finger and then choose from it in the same tap; the
+	 * tap's click on the row opens it instead.
+	 */
+	function hoverRow(e: PointerEvent, it: MenuItem, i: number) {
+		if (e.pointerType !== 'mouse') return;
 		const next = it.items && !it.disabled ? i : null;
 		if (next !== openSub) closeSub();
 		openSub = next;
 	}
 	const fitSub = (node: HTMLElement) => {
-		// every open is a new node, measured from a neutral state: CSS puts it at 0,0 with no flip, and its position, flips and limit live on the node
-		// itself (none is shared state, which once let one submenu measure with the previous one's flip applied and open off screen)
-		let at = { left: 0, top: 0 };
+		// every placement is measured from a neutral state: the node's own position is cleared first (CSS puts it at 0,0), and its flips and limit live on
+		// the node itself (none is shared state, which once let one submenu measure with the previous one's flip applied and open off screen); the
+		// vertical side comes from the row's rect and the submenu's own size only
 		const set = (k: string, v: string | undefined) => (v == null ? node.style.removeProperty(k) : node.style.setProperty(k, v));
 		const mark = (k: string, on: boolean) => (on ? node.setAttribute(k, 'true') : node.removeAttribute(k));
 		const place = () => {
+			set('left', undefined);
+			set('top', undefined);
 			// sideways it sits 2px inside the parent menu's edge (the item's edge plus the menu's padding, and past the scrollbar gutter of a parent that scrolls)
 			const r = node.getBoundingClientRect(), li = node.parentElement!.getBoundingClientRect(), pm = root.getBoundingClientRect();
 			// the visible viewport: below what iOS pans out of view, above the keyboard
 			const w = r.width, h = naturalHeight(node), vt = viewTop(), vh = viewBottom(), room = vh - vt - 2 * MENU_MARGIN, tall = h > room;
-			const x = pm.right - 2 + w > innerWidth - M && pm.left + 2 - w >= M;
+			// a submenu of a submenu keeps its parent's direction while there is room that way (opening back over the first menu would cover its rows)
+			const rightFits = pm.right - 2 + w <= innerWidth - M, leftFits = pm.left + 2 - w >= M;
+			const x = root.parentElement!.hasAttribute('data-flip-x') ? leftFits || !rightFits : !rightFits && leftFits;
 			const y = !tall && li.top - 5 + h > vh - M && li.bottom + 5 - h >= vt + M;
 			// flipped sides are mirrored, then whatever still overhangs is shifted back (the left edge wins when it is wider than the viewport)
 			const left = Math.max(M, Math.min(x ? pm.left + 2 - w : pm.right - 2, innerWidth - M - w));
 			const top = tall ? vt + MENU_MARGIN : Math.max(vt + M, Math.min(y ? li.bottom + 5 - h : li.top - 5, vh - M - h));
 			// fixed is against the viewport, unless an ancestor's transform (the popover's opening animation) makes it the containing block
-			at = { left: Math.round(left - (r.left - at.left)), top: Math.round(top - (r.top - at.top)) };
+			const at = { left: Math.round(left - r.left), top: Math.round(top - r.top) };
 			mark('data-flip-x', x);
 			mark('data-flip-y', y);
 			mark('data-tr-menu-fit', tall);
@@ -212,7 +221,7 @@
 				<span class="htext"><span class="hlbl">{it.label}</span>{#if it.description}<span class="hdesc">{it.description}</span>{/if}</span>
 			</li>
 		{:else if isItem(it)}
-			<li role="none" data-has-act={actionOf(it) ? '' : undefined} onpointerenter={() => hoverRow(it, i)}>
+			<li role="none" data-has-act={actionOf(it) ? '' : undefined} onpointerenter={(e) => hoverRow(e, it, i)}>
 				{#snippet entry()}
 				{#if it.href && !it.items && !it.disabled}
 					<a href={it.href} target={it.target} rel={relOf(it)} data-i={i} role="menuitem" data-danger={it.danger} data-rich={it.description ? '' : undefined} {...itemAria(it, `${uid}-${i}`)} onclick={(e) => follow(e, it)}>
