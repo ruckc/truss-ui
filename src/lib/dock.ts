@@ -29,25 +29,51 @@ export type DockTarget = { group: string; index?: number } | { group: string; si
 export type DockChange =
 	| { type: 'focus'; tab: string }
 	| { type: 'close'; tab: string }
+	/** Several tabs closed by one action (Close others, Close to the right). */
+	| { type: 'closeMany'; tabs: string[] }
 	| { type: 'move'; tab: string; group: string; index: number }
 	| { type: 'split'; tab: string; group: string; side: DockSide }
-	| { type: 'maximize'; group: string }
+	| { type: 'maximize'; group: string; tab: string }
 	| { type: 'restore' }
 	| { type: 'resize'; split: string; sizes: number[] };
+
+/**
+ * Options of the operations that pick a tab to show in its place (`closeTab`, `closeTabs`, `moveTab`, `splitWith`): `keep` says which
+ * tabs may be picked, e.g. only those the app has a descriptor for, so a hidden tab never becomes the current or the focused one.
+ */
+export type DockPickOptions = { keep?: (id: string) => boolean };
+
+/** What `maximize` shows: a tab's group (focusing the tab) or a group. A bare string is a tab id first, else a group id. */
+export type DockMaximizeTarget = string | { tab: string } | { group: string };
 
 /** A hook that turns a layout saved by an older version (or in the app's own shape) into a version 1 layout. */
 export type DockMigrate = (saved: unknown) => unknown;
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const SIDES: readonly string[] = ['left', 'right', 'top', 'bottom'];
+/** The deepest nesting a saved layout may have: deeper (or cyclic) input is rejected rather than recursed into. */
+export const MAX_DEPTH = 64;
+const all = () => true;
 
 /** A deep copy of a node, reading plain values only (so a reactive proxy or a frozen object is fine as input). */
 function copy(n: DockNode): DockNode {
 	return n.type === 'group'
 		? { type: 'group', id: n.id, tabs: [...n.tabs], ...(n.active !== undefined ? { active: n.active } : {}) }
-		: { type: 'split', id: n.id, dir: n.dir, sizes: [...n.sizes], children: n.children.map(copy) };
+		: { type: 'split', id: n.id, dir: n.dir, sizes: [...(n.sizes ?? [])], children: n.children.map(copy) };
 }
 const copyLayout = (l: DockLayout): DockLayout => tidy({ version: 1, root: copy(l.root), active: l.active, maximized: l.maximized });
+/**
+ * Positive weights as percentages that add up to 100. Weights whose sum overflows, or so far apart that the smallest would round to 0,
+ * are first scaled by the largest and held to at least a millionth of it.
+ */
+function percent(xs: number[]): number[] {
+	const sum = xs.reduce((t, s) => t + s, 0);
+	const max = Math.max(...xs);
+	if (Number.isFinite(sum) && Math.min(...xs) >= max * 1e-6) return xs.map((s) => (s / sum) * 100);
+	const ys = xs.map((s) => Math.max(s / max, 1e-6));
+	const t = ys.reduce((a, s) => a + s, 0);
+	return ys.map((s) => (s / t) * 100);
+}
 /** Drops `active` and `maximized` when unset, so the JSON carries no `undefined` keys. */
 function tidy(l: DockLayout): DockLayout {
 	const out: DockLayout = { version: 1, root: l.root };
@@ -122,18 +148,33 @@ function ids(layout: DockLayout) {
 	};
 }
 
-/** Takes `id` out of its group (the group's `active` moves to the neighbour); returns the group and the index it had. */
-function detach(layout: DockLayout, id: string): { group: DockGroup; index: number } | undefined {
+/** The tab nearest `index` (at it, then after, then before) that `keep` accepts; any tab when none is, `undefined` in an empty list. */
+function nearest(tabs: string[], index: number, keep: (id: string) => boolean): string | undefined {
+	const order = [...tabs.slice(index), ...tabs.slice(0, index).reverse()];
+	return order.find(keep) ?? order[0];
+}
+
+/** Takes `id` out of its group (the group's `active` moves to the nearest tab `keep` accepts); returns the group. */
+function detach(layout: DockLayout, id: string, keep: (id: string) => boolean): DockGroup | undefined {
 	const group = findGroup(layout, id);
 	if (!group) return undefined;
 	const index = group.tabs.indexOf(id);
 	group.tabs.splice(index, 1);
-	if (group.active === id || group.active === undefined) {
-		const next = group.tabs[index] ?? group.tabs[index - 1];
+	if (group.active === id || group.active === undefined || !keep(group.active)) {
+		const next = nearest(group.tabs, index, keep);
 		if (next === undefined) delete group.active;
 		else group.active = next;
 	}
-	return { group, index };
+	return group;
+}
+
+/** The tab to focus when the focused one went away: the group's current tab, else the first group's with a tab `keep` accepts. */
+function refocusAfter(layout: DockLayout, group: DockGroup, keep: (id: string) => boolean) {
+	const gs = [group, ...groups(layout)];
+	const g = gs.find((x) => x.tabs.some(keep)) ?? gs.find((x) => x.tabs.length);
+	const a = g && (g.active !== undefined && keep(g.active) ? g.active : (g.tabs.find(keep) ?? g.tabs[0]));
+	if (a === undefined) delete layout.active;
+	else layout.active = a;
 }
 
 /**
@@ -154,30 +195,39 @@ export function openTab(layout: DockLayout, id: string, where?: DockTarget): Doc
 	return normalize(next);
 }
 
-/** Closes tab `id`: its group shows the next tab (or the previous), an emptied group collapses, and focus stays in the group when it can. */
-export function closeTab(layout: DockLayout, id: string): DockLayout {
+/**
+ * Closes tab `id`: its group shows the next tab (or the previous), an emptied group collapses, and focus stays in the group when it can.
+ * With `keep`, only tabs it accepts are picked to take the closed tab's place.
+ */
+export function closeTab(layout: DockLayout, id: string, opts: DockPickOptions = {}): DockLayout {
+	return closeTabs(layout, [id], opts);
+}
+
+/** Closes several tabs at once (as `closeTab` does each); unknown ids are skipped, and none known leaves the layout as it is. */
+export function closeTabs(layout: DockLayout, ids: string[], opts: DockPickOptions = {}): DockLayout {
+	const keep = opts.keep ?? all;
 	const next = copyLayout(layout);
-	const from = detach(next, id);
-	if (!from) return layout;
-	if (next.active === id) {
-		const a = from.group.active ?? groups(next).find((g) => g.active !== undefined)?.active;
-		if (a === undefined) delete next.active;
-		else next.active = a;
+	let changed = false;
+	for (const id of ids) {
+		const from = detach(next, id, keep);
+		if (!from) continue;
+		changed = true;
+		if (next.active === id) refocusAfter(next, from, keep);
 	}
-	return normalize(next);
+	return changed ? normalize(next) : layout;
 }
 
 /**
  * Moves tab `id`: into a group at `index` (its position once moved; the end when left out), reordering when it is its own group, or into
  * a new group split off a side of a group (`{ group, side }`, see `splitWith`). The tab becomes active and focused. An unknown tab or
- * group leaves the layout as it is.
+ * group leaves the layout as it is. With `keep`, the group it leaves shows a tab `keep` accepts.
  */
-export function moveTab(layout: DockLayout, id: string, target: DockTarget): DockLayout {
-	if ('side' in target) return splitWith(layout, id, target.group, target.side);
+export function moveTab(layout: DockLayout, id: string, target: DockTarget, opts: DockPickOptions = {}): DockLayout {
+	if ('side' in target) return splitWith(layout, id, target.group, target.side, opts);
 	const next = copyLayout(layout);
 	const to = findNode(next, target.group);
 	if (to?.type !== 'group' || !findGroup(next, id)) return layout;
-	detach(next, id);
+	detach(next, id, opts.keep ?? all);
 	const at = Math.max(0, Math.min(to.tabs.length, target.index ?? to.tabs.length));
 	to.tabs.splice(at, 0, id);
 	to.active = id;
@@ -190,13 +240,13 @@ export function moveTab(layout: DockLayout, id: string, target: DockTarget): Doc
  * Moves tab `id` into a new group on `side` of group `groupId`: beside it in the same split when that split runs the same way (the two
  * share the group's old size), otherwise in a new split that takes the group's place. A group cannot be split with its only tab.
  */
-export function splitWith(layout: DockLayout, id: string, groupId: string, side: DockSide): DockLayout {
+export function splitWith(layout: DockLayout, id: string, groupId: string, side: DockSide, opts: DockPickOptions = {}): DockLayout {
 	const next = copyLayout(layout);
 	const target = findNode(next, groupId);
 	const from = findGroup(next, id);
 	if (target?.type !== 'group' || !from || !SIDES.includes(side) || (from === target && target.tabs.length < 2)) return layout;
 	const fresh = ids(next);
-	detach(next, id);
+	detach(next, id, opts.keep ?? all);
 	const group: DockGroup = { type: 'group', id: fresh('g'), tabs: [id], active: id };
 	const dir = side === 'left' || side === 'right' ? 'row' : 'column';
 	const before = side === 'left' || side === 'top';
@@ -228,14 +278,20 @@ export function focusTab(layout: DockLayout, id: string): DockLayout {
 	return tidy(next);
 }
 
-/** Shows one group alone: `target` is a group id or a tab id (its group); left out, the focused tab's group. */
-export function maximize(layout: DockLayout, target?: string): DockLayout {
-	const key = target ?? layout.active;
-	if (key === undefined) return layout;
-	const node = findNode(layout, key);
-	const group = node?.type === 'group' ? node : findGroup(layout, key);
-	if (!group) return layout;
-	return tidy({ ...copyLayout(layout), maximized: group.id });
+/**
+ * Shows one group alone. `{ tab }` maximizes the tab's group and focuses the tab; `{ group }` maximizes that group; a bare string is a tab
+ * id if one is open, else a group id (tab and group ids share no namespace, so pass an object when they could clash); left out, the
+ * focused tab's group. A layout with a single group, or a target that is not there, is returned as it is.
+ */
+export function maximize(layout: DockLayout, target?: DockMaximizeTarget): DockLayout {
+	const t = target ?? layout.active;
+	if (t === undefined || groups(layout).length < 2) return layout;
+	const tab = typeof t === 'string' ? (findGroup(layout, t) ? t : undefined) : 'tab' in t ? t.tab : undefined;
+	const gid = typeof t === 'string' ? t : 'group' in t ? t.group : undefined;
+	const group = tab !== undefined ? findGroup(layout, tab) : findNode(layout, gid!);
+	if (group?.type !== 'group') return layout;
+	const next = tab !== undefined ? focusTab(layout, tab) : copyLayout(layout);
+	return tidy({ ...next, maximized: group.id });
 }
 
 /** Brings back the whole layout after `maximize`. */
@@ -245,16 +301,20 @@ export function restore(layout: DockLayout): DockLayout {
 
 /**
  * Sets the sizes of split `splitId`'s children. With `childIds`, only those children are resized: they keep the share they had between
- * them, divided as `sizes` says, and the others (children DockWorkspace does not show, say) keep theirs.
+ * them, divided as `sizes` says, and the others (children DockWorkspace does not show, say) keep theirs. A child id may also be the id of a
+ * node inside a child (the view `prune` gives can skip a split that lost all but one child).
  */
 export function resize(layout: DockLayout, splitId: string, sizes: number[], childIds?: string[]): DockLayout {
 	const next = copyLayout(layout);
 	const split = findNode(next, splitId);
 	if (split?.type !== 'split') return layout;
-	const idx = childIds ? childIds.map((c) => split.children.findIndex((n) => n.id === c)) : split.children.map((_, i) => i);
+	// a child id may name a node further down (a split that `prune` collapsed gives way to its child): it stands for the child holding it
+	const holds = (n: DockNode, c: string): boolean => n.id === c || (n.type === 'split' && n.children.some((k) => holds(k, c)));
+	const idx = childIds ? childIds.map((c) => split.children.findIndex((n) => holds(n, c))) : split.children.map((_, i) => i);
 	if (idx.length !== sizes.length || idx.some((i) => i < 0) || sizes.some((s) => !Number.isFinite(s) || s < 0)) return layout;
 	const share = idx.reduce((t, i) => t + split.sizes[i], 0);
-	const sum = sizes.reduce((t, s) => t + s, 0) || 1;
+	const sum = sizes.reduce((t, s) => t + s, 0);
+	if (!Number.isFinite(sum) || sum <= 0) return layout;
 	idx.forEach((i, k) => (split.sizes[i] = (sizes[k] / sum) * share));
 	return normalize(next);
 }
@@ -294,12 +354,16 @@ export function normalize(layout: DockLayout, opts: { flatten?: boolean } = {}):
 			return g;
 		}
 		const kids: { node: DockNode; size: number }[] = [];
-		const valid = n.sizes.filter((s) => Number.isFinite(s) && s > 0);
+		// huge weights whose sum overflows to Infinity are scaled by the largest first
+		const good = (s: unknown): s is number => typeof s === 'number' && Number.isFinite(s) && s > 0;
+		const top = n.sizes.filter(good).reduce((t, s) => t + s, 0) === Infinity ? Math.max(...n.sizes.filter(good)) : 1;
+		const sizes = n.sizes.map((s) => (good(s) ? s / top : NaN));
+		const valid = sizes.filter(good);
 		const avg = valid.length ? valid.reduce((t, s) => t + s, 0) / valid.length : 1;
 		n.children.forEach((c, i) => {
 			const node = fix(c);
-			const s = n.sizes[i];
-			if (node) kids.push({ node, size: Number.isFinite(s) && s > 0 ? s : avg });
+			const s = sizes[i];
+			if (node) kids.push({ node, size: good(s) ? s : avg });
 		});
 		if (!kids.length) return null;
 		if (kids.length === 1) return kids[0].node;
@@ -309,14 +373,16 @@ export function normalize(layout: DockLayout, opts: { flatten?: boolean } = {}):
 				const inner = k.node;
 				const sum = inner.sizes.reduce((t, s) => t + s, 0);
 				inner.children.forEach((c, i) => { split.children.push(c); split.sizes.push((inner.sizes[i] / sum) * k.size); });
-				seenIds.delete(inner.id);
+				// the merged split leaves the tree: free its id, or drop it from the renaming queue when it was a duplicate
+				const r = renamed.indexOf(inner);
+				if (r >= 0) renamed.splice(r, 1);
+				else seenIds.delete(inner.id);
 			} else {
 				split.children.push(k.node);
 				split.sizes.push(k.size);
 			}
 		}
-		const sum = split.sizes.reduce((t, s) => t + s, 0);
-		split.sizes = split.sizes.map((s) => (s / sum) * 100);
+		split.sizes = percent(split.sizes);
 		claim(split);
 		return split;
 	};
@@ -357,7 +423,8 @@ export function validate(value: unknown): string[] {
 		if (nodeIds.has(node.id)) errors.push(`duplicate node id "${node.id}"`);
 		nodeIds.add(node.id);
 		if (node.type === 'split') {
-			if (node.sizes.some((s) => !Number.isFinite(s) || s <= 0)) errors.push(`split "${node.id}": sizes must be positive numbers`);
+			if (!Array.isArray(node.sizes) || node.sizes.length !== node.children.length) errors.push(`split "${node.id}": expected ${node.children.length} sizes`);
+			else if (node.sizes.some((s) => typeof s !== 'number' || !Number.isFinite(s) || s <= 0)) errors.push(`split "${node.id}": sizes must be positive numbers`);
 			if (node.children.length < 2) errors.push(`split "${node.id}" has a single child`);
 			continue;
 		}
@@ -373,14 +440,21 @@ export function validate(value: unknown): string[] {
 	return errors;
 }
 
-/** The structural checks: types, required fields and array lengths. */
+/**
+ * The structural checks: types and required fields. `sizes` may be missing or short (`normalize` fills in the average); nesting deeper
+ * than `MAX_DEPTH`, or a node that appears twice (a cycle, or a shared object), is an error, so nothing after this recurses without end.
+ */
 function shape(value: unknown, errors: string[]) {
 	if (!isObj(value)) return void errors.push('layout: expected an object');
 	if (value.version !== 1) errors.push(`version: expected 1, got ${JSON.stringify(value.version)}`);
 	if (value.active !== undefined && typeof value.active !== 'string') errors.push('active: expected a string');
 	if (value.maximized !== undefined && typeof value.maximized !== 'string') errors.push('maximized: expected a string');
-	const node = (n: unknown, path: string): void => {
+	const seen = new WeakSet<object>();
+	const node = (n: unknown, path: string, depth: number): void => {
 		if (!isObj(n)) return void errors.push(`${path}: expected a group or a split`);
+		if (depth > MAX_DEPTH) return void errors.push(`${path}: nested more than ${MAX_DEPTH} deep`);
+		if (seen.has(n)) return void errors.push(`${path}: the same node appears twice`);
+		seen.add(n);
 		if (typeof n.id !== 'string' || !n.id) errors.push(`${path}.id: expected a non-empty string`);
 		if (n.type === 'group') {
 			if (!Array.isArray(n.tabs) || n.tabs.some((t) => typeof t !== 'string')) errors.push(`${path}.tabs: expected an array of strings`);
@@ -388,21 +462,23 @@ function shape(value: unknown, errors: string[]) {
 		} else if (n.type === 'split') {
 			if (n.dir !== 'row' && n.dir !== 'column') errors.push(`${path}.dir: expected "row" or "column"`);
 			if (!Array.isArray(n.children) || !n.children.length) return void errors.push(`${path}.children: expected a non-empty array`);
-			if (!Array.isArray(n.sizes) || n.sizes.length !== n.children.length || n.sizes.some((s) => typeof s !== 'number'))
-				errors.push(`${path}.sizes: expected ${n.children.length} numbers`);
-			n.children.forEach((c, i) => node(c, `${path}.children[${i}]`));
+			if (n.sizes !== undefined && !Array.isArray(n.sizes)) errors.push(`${path}.sizes: expected an array`);
+			n.children.forEach((c, i) => node(c, `${path}.children[${i}]`, depth + 1));
 		} else errors.push(`${path}.type: expected "group" or "split"`);
 	};
-	node(value.root, 'root');
+	node(value.root, 'root', 1);
 }
 
 /**
  * Reads a saved layout: a version 1 layout is normalised; anything else goes through `hook` first (the app's migration from an older
- * shape). What still is not a layout comes back as an empty one (`createLayout()`), so a corrupt saved value never breaks the page.
+ * shape). What still is not a layout (a hook that throws, nesting deeper than `MAX_DEPTH`, a cycle) comes back as an empty one
+ * (`createLayout()`), so a corrupt saved value never breaks the page.
  */
 export function migrate(saved: unknown, hook?: DockMigrate): DockLayout {
 	let v = saved;
-	if (hook && !(isObj(v) && v.version === 1)) v = hook(v);
+	if (hook && !(isObj(v) && v.version === 1)) {
+		try { v = hook(v); } catch { return createLayout(); }
+	}
 	const errors: string[] = [];
 	shape(v, errors);
 	return errors.length ? createLayout() : normalize(v as DockLayout);

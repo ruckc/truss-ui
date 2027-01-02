@@ -7,6 +7,7 @@
 		layout = $bindable(),
 		tabs,
 		controlled = false,
+		frozen = false,
 		onchange,
 		onclose,
 		minSize,
@@ -18,6 +19,8 @@
 		layout?: DockLayout;
 		tabs: Record<string, DockTab>;
 		controlled?: boolean;
+		/** Controlled by a parent that ignores `onchange` (the layout never changes). */
+		frozen?: boolean;
 		onchange?: (l: DockLayout, c: DockChange) => void;
 		onclose?: (id: string) => boolean | void;
 		minSize?: number;
@@ -38,7 +41,9 @@
 {/snippet}
 
 <div class="frame" data-h={height} data-testid="frame">
-	{#if controlled}
+	{#if frozen}
+		<DockWorkspace value={layout} {tabs} {content} {minSize} {migrate} {labels} {onclose} {onchange} data-testid="dock" />
+	{:else if controlled}
 		<DockWorkspace value={layout} {tabs} {content} {minSize} {migrate} {labels} {onclose} onchange={(l, c) => { layout = l; onchange?.(l, c); }} data-testid="dock" />
 	{:else}
 		<DockWorkspace bind:layout {tabs} {content} {minSize} {migrate} {labels} {onclose} {onchange} data-testid="dock" />

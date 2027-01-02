@@ -11336,7 +11336,7 @@
 		"name": "DockWorkspace",
 		"package": "@ruckc/truss-ui",
 		"category": "Layout",
-		"summary": "A docking workspace, as in a desktop IDE: nested splits whose leaves are tab groups. Tabs move by drag (reorder, stack onto a group, or split off an edge), by keyboard and from a ⋯ menu per tab; tab content is rendered once and never remounts when it moves. The layout is plain JSON the app owns (bind it, or value plus onchange), with unknown tab ids kept but not shown; the Svelte-free layout model and operations (openTab, closeTab, moveTab, splitWith, focusTab, maximize, restore, normalize, validate, migrate) are exported from @ruckc/truss-ui/dock, for the server.",
+		"summary": "A docking workspace, as in a desktop IDE: nested splits whose leaves are tab groups. Tabs move by drag (reorder, stack onto a group, or split off an edge), by keyboard and from a ⋯ menu per tab; tab content is rendered once and never remounts when it moves. The layout is plain JSON the app owns (bind it, or value plus onchange), with unknown tab ids kept but not shown; the Svelte-free layout model and operations (openTab, closeTab, closeTabs, moveTab, splitWith, focusTab, maximize, restore, normalize, validate, migrate) are exported from @ruckc/truss-ui/dock, for the server.",
 		"notes": "",
 		"extends": [],
 		"props": [
@@ -11365,7 +11365,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": true,
-				"doc": "Called after each change with the new layout and what changed (`{ type: 'move', tab, group, index }`, `'split'`, `'close'`, `'resize'`, ...)."
+				"doc": "Called once per user action with the new layout and what changed (`{ type: 'move', tab, group, index }`, `'split'`, `'close'`, `'resize'`, ...): Close others and Close to the right are one `{ type: 'closeMany', tabs }`, and Maximize on a tab that was not focused is one `{ type: 'maximize', group, tab }` that also focuses it. An action that changes nothing calls nothing."
 			},
 			{
 				"name": "tabs",

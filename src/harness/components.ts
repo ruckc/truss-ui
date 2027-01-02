@@ -526,7 +526,7 @@ export const builders: Record<string, Builder> = {
 	},
 	DockWorkspace: {
 		component: DockHarness,
-		props: (c) => bind(bind(clean({ labels: c.labels ? FR.DockWorkspace : undefined, controlled: c.controlled, onchange: fn('change'), onclose: fn('close') }), 'layout', structuredClone(DOCK_LAYOUTS[c.layout as string])), 'tabs', dockTabs(c.keepMounted === 'none' ? undefined : (c.keepMounted as boolean)))
+		props: (c) => bind(bind(clean({ labels: c.labels ? FR.DockWorkspace : undefined, controlled: c.controlled, frozen: c.frozen, onchange: fn('change'), onclose: fn('close') }), 'layout', structuredClone(DOCK_LAYOUTS[c.layout as string])), 'tabs', dockTabs(c.keepMounted === 'none' ? undefined : (c.keepMounted as boolean)))
 	},
 	SplitPane: {
 		component: K.SplitPane,

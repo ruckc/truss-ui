@@ -101,7 +101,7 @@
 	import MenuButton from './MenuButton.svelte';
 	import ContextMenu from './ContextMenu.svelte';
 	import {
-		closeTab, findGroup, findNode, focusTab, groups, maximize, migrate as migrateLayout, moveTab, neighbourGroup, prune,
+		closeTabs, findGroup, findNode, focusTab, groups, maximize, migrate as migrateLayout, moveTab, neighbourGroup, prune,
 		resize, restore, splitWith, tabsOf, visibleTabs,
 		type DockChange, type DockGroup, type DockLayout, type DockMigrate, type DockNode, type DockSide, type DockSplit
 	} from '../dock.js';
@@ -126,7 +126,11 @@
 		layout?: DockLayout;
 		/** The layout, controlled: the workspace shows it and reports changes through `onchange` without writing anything back. Wins over `layout`. */
 		value?: DockLayout;
-		/** Called after each change with the new layout and what changed (`{ type: 'move', tab, group, index }`, `'split'`, `'close'`, `'resize'`, ...). */
+		/**
+		 * Called once per user action with the new layout and what changed (`{ type: 'move', tab, group, index }`, `'split'`, `'close'`, `'resize'`,
+		 * ...): Close others and Close to the right are one `{ type: 'closeMany', tabs }`, and Maximize on a tab that was not focused is one
+		 * `{ type: 'maximize', group, tab }` that also focuses it. An action that changes nothing calls nothing.
+		 */
 		onchange?: (layout: DockLayout, change: DockChange) => void;
 		/** How each tab looks, by tab id. */
 		tabs: Record<string, DockTab>;
@@ -150,7 +154,11 @@
 	setContext('tr-contained', true);
 
 	const full = $derived(migrateLayout(value ?? layout, migrate));
-	const view = $derived(prune(full, (id) => !!tabs[id]));
+	// own keys only: a tab id such as "constructor" or "__proto__" is not known through the prototype
+	const known = (id: string) => Object.hasOwn(tabs, id);
+	const view = $derived(prune(full, known));
+	/** The operations pick only tabs with a descriptor to take a moved or closed tab's place. */
+	const pick = { keep: known };
 	const shown = $derived(view.maximized ? findNode(view, view.maximized)! : view.root);
 	const groupList = $derived(view.maximized ? groups(view).filter((g) => g.id === view.maximized) : groups(view));
 	const visible = $derived(new Set(visibleTabs(view)));
@@ -170,30 +178,36 @@
 
 	// ───────────── changes
 	const same = (a: DockLayout, b: DockLayout) => JSON.stringify(a) === JSON.stringify(b);
-	/** Applies the steps in order, reports each real change, and writes the result back (unless controlled by `value`). */
-	function apply(...steps: [(l: DockLayout) => DockLayout, DockChange][]): DockLayout {
-		let cur = full;
-		for (const [f, change] of steps) {
-			const next = f(cur);
-			if (same(next, cur)) continue;
-			cur = next;
-			onchange?.(cur, change);
-		}
-		if (value === undefined && cur !== full) layout = cur;
-		return cur;
+	/** Applies one user action: reports it once when it changed something, and writes the result back (unless controlled by `value`). */
+	function apply(f: (l: DockLayout) => DockLayout, change: DockChange) {
+		const next = f(full);
+		if (same(next, full)) return;
+		onchange?.(next, change);
+		if (value === undefined) layout = next;
 	}
 	const tabEl = (id: string) => root?.querySelector<HTMLElement>(`#${CSS.escape(tabDom(id))}`);
 	const refocus = (id: string) => tick().then(() => tabEl(id)?.focus());
 
 	function focus(id: string) {
-		apply([(l) => focusTab(l, id), { type: 'focus', tab: id }]);
+		apply((l) => focusTab(l, id), { type: 'focus', tab: id });
 	}
-	function move(id: string, group: string, index: number) {
-		apply([(l) => moveTab(l, id, { group, index }), { type: 'move', tab: id, group, index }]);
+	/**
+	 * The index in the full group (which may hold tabs without a descriptor) for position `at` among the group's shown tabs, `id` left
+	 * out: before the shown tab now at `at`, or just after the last shown one when it goes at the end.
+	 */
+	function fullIndex(group: string, id: string, at: number) {
+		const all = (findNode(full, group) as DockGroup).tabs.filter((t) => t !== id);
+		const shown = (findNode(view, group) as DockGroup).tabs.filter((t) => t !== id);
+		return at < shown.length ? all.indexOf(shown[at]) : shown.length ? all.indexOf(shown[shown.length - 1]) + 1 : all.length;
+	}
+	/** Moves `id` into `group` at position `at` among its shown tabs. */
+	function move(id: string, group: string, at: number) {
+		const index = fullIndex(group, id, at);
+		apply((l) => moveTab(l, id, { group, index }, pick), { type: 'move', tab: id, group, index });
 		refocus(id);
 	}
 	function split(id: string, group: string, side: DockSide) {
-		apply([(l) => splitWith(l, id, group, side), { type: 'split', tab: id, group, side }]);
+		apply((l) => splitWith(l, id, group, side, pick), { type: 'split', tab: id, group, side });
 		refocus(id);
 	}
 	function toGroup(id: string, step: 1 | -1) {
@@ -203,18 +217,21 @@
 	}
 	function toggleMax(id: string) {
 		const g = findGroup(view, id)!;
-		if (view.maximized) apply([(l) => restore(l), { type: 'restore' }]);
-		else apply([(l) => focusTab(l, id), { type: 'focus', tab: id }], [(l) => maximize(l, g.id), { type: 'maximize', group: g.id }]);
+		if (view.maximized) apply((l) => restore(l), { type: 'restore' });
+		else apply((l) => maximize(l, { tab: id }), { type: 'maximize', group: g.id, tab: id });
 		refocus(id);
 	}
 	const closable = (id: string) => desc(id).closable !== false;
-	/** Closes these tabs (asking `onclose` about each); focus goes to the tab that takes the place of a focused one. */
+	/**
+	 * Closes these tabs as one change (asking `onclose` about each). A focused tab that closed hands focus to the tab the layout now
+	 * focuses; if the layout did not change (a controlled parent that ignored it), focus stays where it is.
+	 */
 	function close(ids: string[]) {
 		const ok = ids.filter((id) => closable(id) && onclose?.(id) !== false);
 		if (!ok.length) return;
 		const had = root!.contains(document.activeElement);
-		const next = apply(...ok.map((id) => [(l: DockLayout) => closeTab(l, id), { type: 'close', tab: id }] as [(l: DockLayout) => DockLayout, DockChange]));
-		if (had && next.active !== undefined) refocus(next.active);
+		apply((l) => closeTabs(l, ok, pick), ok.length === 1 ? { type: 'close', tab: ok[0] } : { type: 'closeMany', tabs: ok });
+		if (had) tick().then(() => { if (!root!.contains(document.activeElement) && full.active !== undefined) tabEl(full.active)?.focus(); });
 	}
 
 	// ───────────── which contents are mounted: each stays in one keyed layer, in the order it first mounted, so a move never re-inserts it
@@ -310,7 +327,7 @@
 		const sizes = [...s.sizes];
 		sizes[i - 1] = ((a + b) * q) / 100;
 		sizes[i] = ((a + b) * (100 - q)) / 100;
-		apply([(l) => resize(l, s.id, sizes, s.children.map((c) => c.id)), { type: 'resize', split: s.id, sizes }]);
+		apply((l) => resize(l, s.id, sizes, s.children.map((c) => c.id)), { type: 'resize', split: s.id, sizes });
 	}
 	function onDividerKey(e: KeyboardEvent, s: DockSplit, i: number) {
 		const { now, lo, hi } = pair(s, i);
@@ -362,18 +379,26 @@
 	function currentGroup(): DockGroup | undefined {
 		const el = document.activeElement?.closest<HTMLElement>('[data-group], [data-panel]');
 		const id = el?.dataset.group ?? (el?.dataset.panel !== undefined ? findGroup(view, el.dataset.panel)?.id : undefined) ?? focusedGroup;
-		return groupList.find((g) => g.id === id) ?? groupList[0];
+		return groupList.find((g) => g.id === id && g.tabs.length) ?? groupList.find((g) => g.tabs.length);
 	}
+	/**
+	 * Workspace keys. A key the content already handled (`preventDefault`) is left alone, and from inside a panel only F6 is taken, so
+	 * an editor keeps Ctrl+PageUp/PageDown; those cycle the group's tabs from its tab strip.
+	 */
 	function onRootKey(e: KeyboardEvent) {
-		// there is always a group, if only the empty root one
-		const g = currentGroup()!;
+		if (e.defaultPrevented) return;
+		const inStrip = !!(e.target as Element).closest('.strip');
+		const g = currentGroup();
 		if (e.key === 'F6' && !e.ctrlKey && !e.metaKey && !e.altKey) {
-			const i = groupList.indexOf(g);
-			const to = groupList[(i + (e.shiftKey ? -1 : 1) + groupList.length) % groupList.length];
-			// a key inside the workspace means a tab or a panel has focus, so every group has a current tab
-			focus(to.active!);
-			refocus(to.active!);
-		} else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && (e.key === 'PageDown' || e.key === 'PageUp') && g.tabs.length) {
+			// no tab anywhere: nothing to move to
+			if (!g) return;
+			const list = groupList.filter((x) => x.tabs.length);
+			const i = list.indexOf(g);
+			const to = list[(i + (e.shiftKey ? -1 : 1) + list.length) % list.length];
+			const id = to.active ?? to.tabs[0];
+			focus(id);
+			refocus(id);
+		} else if (inStrip && g && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && (e.key === 'PageDown' || e.key === 'PageUp')) {
 			const i = g.tabs.indexOf(g.active!);
 			const to = g.tabs[(i + (e.key === 'PageDown' ? 1 : -1) + g.tabs.length) % g.tabs.length];
 			focus(to);
@@ -438,15 +463,36 @@
 		}
 		return null;
 	}
+	/** Escape while a tab is dragged: the drag ends with no drop (capture phase, before anything under the pointer sees it). */
+	let offEscape: (() => void) | undefined;
+	function watchEscape() {
+		const onKey = (ev: KeyboardEvent) => {
+			if (ev.key !== 'Escape') return;
+			ev.preventDefault();
+			ev.stopPropagation();
+			stopDrag?.();
+			stopDrag = undefined;
+			drag = null;
+			offEscape?.();
+		};
+		window.addEventListener('keydown', onKey, true);
+		offEscape = () => { window.removeEventListener('keydown', onKey, true); offEscape = undefined; };
+	}
+	$effect(() => () => offEscape?.());
 	function onTabDown(e: PointerEvent, id: string) {
 		if ((e.target as HTMLElement).closest('.close, .more')) return;
 		stopDrag = startDrag(e, {
 			threshold: 5,
 			cursor: 'grabbing',
 			target: e.currentTarget as Element,
-			move: (ev) => (drag = { id, drop: hit(ev.clientX, ev.clientY, id) }),
+			move: (ev) => {
+				// the drag is live once it passes the threshold
+				if (!offEscape) watchEscape();
+				drag = { id, drop: hit(ev.clientX, ev.clientY, id) };
+			},
 			end: (_, cancelled) => {
 				stopDrag = undefined;
+				offEscape?.();
 				const d = drag;
 				drag = null;
 				if (cancelled || !d?.drop) return;

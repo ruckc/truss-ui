@@ -29,7 +29,20 @@ export const DOCK_LAYOUTS: Record<string, DockLayout> = {
 		},
 		active: 'a'
 	},
-	empty: { version: 1, root: { type: 'group', id: 'g1', tabs: [] } }
+	empty: { version: 1, root: { type: 'group', id: 'g1', tabs: [] } },
+	// hidden tabs next to the shown ones: `ghost` first in g1, `constructor` (an id an object prototype has) in it too, and g2 holding only
+	// `phantom`, so the view skips the column split s2 and shows s1 as [g1, g3]
+	hidden: {
+		version: 1,
+		root: {
+			type: 'split', id: 's1', dir: 'row', sizes: [50, 50],
+			children: [
+				{ type: 'group', id: 'g1', tabs: ['ghost', 'a', 'constructor', 'b'], active: 'a' },
+				{ type: 'split', id: 's2', dir: 'column', sizes: [50, 50], children: [{ type: 'group', id: 'g2', tabs: ['phantom'], active: 'phantom' }, { type: 'group', id: 'g3', tabs: ['c', 'd'], active: 'c' }] }
+			]
+		},
+		active: 'a'
+	}
 };
 
 /** The tab descriptors; `keepMounted` sets it on every tab. */

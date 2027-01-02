@@ -22,6 +22,35 @@ const frozen = <T>(v: T): T => {
 	return v;
 };
 
+/** A small seeded PRNG (mulberry32), so the random layouts are the same on every run. */
+function rng(seed: number) {
+	return () => {
+		seed = (seed + 0x6d2b79f5) | 0;
+		let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+		t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+	};
+}
+/** A random, often broken layout: ids and tabs from small pools (so duplicates are common), bad sizes, single children, empty groups. */
+function randomLayout(r: () => number): DockLayout {
+	const pick = <T>(xs: T[]) => xs[Math.floor(r() * xs.length)];
+	const SIZES = [1, 2, 50, 0, -1, NaN, Infinity, 1e308, 1e-300, 7];
+	const node = (depth: number): DockNode => {
+		const id = pick(['x', 'y', 'g1', 'g2', 's1', 's2', '', 'z']);
+		if (depth > 3 || r() < 0.4) return { type: 'group', id, tabs: Array.from({ length: Math.floor(r() * 4) }, () => pick(['a', 'b', 'c', 'd', 'e'])), ...(r() < 0.5 ? { active: pick(['a', 'b', 'zz']) } : {}) };
+		const children = Array.from({ length: 1 + Math.floor(r() * 3) }, () => node(depth + 1));
+		const sizes = Array.from({ length: Math.floor(r() * (children.length + 2)) }, () => pick(SIZES));
+		return { type: 'split', id, dir: pick(['row', 'column'] as const), sizes, children };
+	};
+	return { version: 1, root: node(0), ...(r() < 0.5 ? { active: pick(['a', 'b', 'c', 'zz']) } : {}), ...(r() < 0.3 ? { maximized: pick(['x', 'g1', 's1', 'zz']) } : {}) };
+}
+/** A chain of single-child splits `depth` deep around one group. */
+function deep(depth: number): unknown {
+	let n: unknown = { type: 'group', id: 'leaf', tabs: ['a'] };
+	for (let i = 0; i < depth; i++) n = { type: 'split', id: `s${i}`, dir: 'row', sizes: [1, 1], children: [n, { type: 'group', id: `k${i}`, tabs: [`t${i}`] }] };
+	return { version: 1, root: n };
+}
+
 export const CASES: [name: string, run: (D: D) => void][] = [
 	['createLayout: one group with the tabs, the first active', (D) => {
 		eq(D.createLayout(['a', 'b']), { version: 1, root: { type: 'group', id: 'g1', tabs: ['a', 'b'], active: 'a' }, active: 'a' });
@@ -97,6 +126,37 @@ export const CASES: [name: string, run: (D: D) => void][] = [
 		const l = two();
 		ok(D.closeTab(l, 'zz') === l, 'an unknown tab returns the input');
 	}],
+	['closeTab with keep: a tab it rejects never takes over, in the group or as the focus', (D) => {
+		const keep = (id: string) => id !== 'ghost';
+		// the neighbour after is hidden: the one before takes over
+		const h = L(s('s1', 'row', [50, 50], [g('g1', ['b', 'a', 'ghost'], 'a'), g('g2', ['c'], 'c')]), { active: 'a' });
+		const a = D.closeTab(h, 'a', { keep });
+		eq(D.findGroup(a, 'b')?.active, 'b');
+		eq(a.active, 'b');
+		// without keep the hidden one would have been picked
+		eq(D.closeTab(h, 'a').active, 'ghost');
+		// only hidden tabs left in the group: focus moves to a group with a kept tab
+		const only = L(s('s1', 'row', [50, 50], [g('g1', ['a', 'ghost'], 'a'), g('g2', ['c'], 'c')]), { active: 'a' });
+		const o = D.closeTab(only, 'a', { keep });
+		eq(o.active, 'c');
+		eq(D.findGroup(o, 'ghost')?.active, 'ghost', 'the group still shows something');
+		// nothing kept anywhere: any tab
+		eq(D.closeTab(only, 'a', { keep: () => false }).active, 'ghost');
+		// a group whose current tab is hidden re-picks when a tab leaves it
+		const cur = L(g('g1', ['ghost', 'a', 'b'], 'ghost'), { active: 'b' });
+		eq(D.findGroup(D.closeTab(cur, 'b', { keep }), 'a')?.active, 'a');
+	}],
+	['closeTabs: several in one change; unknown ids are skipped; focus ends on a kept tab', (D) => {
+		const l = L(g('g1', ['a', 'b', 'c', 'd'], 'b'), { active: 'b' });
+		const c = D.closeTabs(l, ['a', 'c', 'zz', 'd']);
+		eq(c, L(g('g1', ['b'], 'b'), { active: 'b' }));
+		ok(D.closeTabs(l, ['zz']) === l, 'none known: the input');
+		ok(D.closeTabs(l, []) === l, 'nothing to close');
+		const h = L(s('s1', 'row', [50, 50], [g('g1', ['ghost', 'a', 'b'], 'a'), g('g2', ['c'], 'c')]), { active: 'a' });
+		const x = D.closeTabs(h, ['a', 'b'], { keep: (id) => id !== 'ghost' });
+		eq(x.active, 'c');
+		eq(D.closeTabs(L(g('g1', ['a', 'b'], 'a'), { active: 'a' }), ['a', 'b']), D.createLayout());
+	}],
 	['moveTab: reorder in its group, stack into another, index clamped', (D) => {
 		eq(D.findGroup(D.moveTab(two(), 'a', { group: 'g1', index: 1 }), 'a')?.tabs, ['b', 'a']);
 		eq(D.findGroup(D.moveTab(two(), 'b', { group: 'g1', index: 0 }), 'a')?.tabs, ['b', 'a']);
@@ -118,6 +178,14 @@ export const CASES: [name: string, run: (D: D) => void][] = [
 		ok(D.moveTab(l, 'zz', { group: 'g1' }) === l, 'unknown tab');
 		ok(D.moveTab(l, 'a', { group: 'zz' }) === l, 'unknown group');
 		ok(D.moveTab(l, 'a', { group: 's1' }) === l, 'a split is no group');
+	}],
+	['moveTab and splitWith with keep: the group left behind shows a kept tab', (D) => {
+		const keep = (id: string) => id !== 'ghost';
+		const h = L(s('s1', 'row', [50, 50], [g('g1', ['b', 'a', 'ghost'], 'a'), g('g2', ['c'], 'c')]), { active: 'a' });
+		eq(D.findGroup(D.moveTab(h, 'a', { group: 'g2' }, { keep }), 'b')?.active, 'b');
+		eq(D.findGroup(D.moveTab(h, 'a', { group: 'g2' }), 'b')?.active, 'ghost');
+		eq(D.findGroup(D.splitWith(h, 'a', 'g2', 'right', { keep }), 'b')?.active, 'b');
+		eq(D.findGroup(D.moveTab(h, 'a', { group: 'g2', side: 'top' }, { keep }), 'b')?.active, 'b');
 	}],
 	['splitWith: beside the group in a split that runs the same way, sharing its size', (D) => {
 		const r = D.splitWith(two(), 'b', 'g1', 'right');
@@ -162,8 +230,24 @@ export const CASES: [name: string, run: (D: D) => void][] = [
 		const l = two();
 		ok(D.maximize(l, 'zz') === l, 'unknown target');
 		ok(D.maximize(l, 's1') === l, 'a split');
-		ok(D.maximize({ ...l, active: undefined }) !== undefined, 'no focus');
+		ok(D.maximize(l, { group: 's1' }) === l, 'a split as a group');
+		ok(D.maximize(l, { tab: 'zz' }) === l, 'an unknown tab');
+		const nf = { ...l, active: undefined };
+		ok(D.maximize(nf) === nf, 'no focus and no target');
 		eq(D.maximize(L(g('g1', []))), L(g('g1', [])));
+		// a single group: nothing to hide, the same object
+		const one = D.createLayout(['a', 'b']);
+		ok(D.maximize(one, 'g1') === one, 'a single group');
+		ok(D.maximize(one, { tab: 'b' }) === one, 'a single group, by tab');
+		// { tab } focuses the tab too; { group } does not
+		const t = D.maximize(two(), { tab: 'c' });
+		eq([t.maximized, t.active, D.findGroup(t, 'c')?.active], ['g2', 'c', 'c']);
+		const gr = D.maximize(two(), { group: 'g2' });
+		eq([gr.maximized, gr.active], ['g2', 'a']);
+		// a bare string is a tab first: a tab named like a group wins
+		const clash = L(s('s1', 'row', [50, 50], [g('g1', ['a', 'g2'], 'a'), g('g2', ['c'], 'c')]), { active: 'a' });
+		eq(D.maximize(clash, 'g2').maximized, 'g1');
+		eq(D.maximize(clash, { group: 'g2' }).maximized, 'g2');
 		const r = D.restore(D.maximize(two(), 'g2'));
 		eq(r, two());
 		ok(!('maximized' in r), 'no maximized key is left');
@@ -177,8 +261,19 @@ export const CASES: [name: string, run: (D: D) => void][] = [
 		ok(D.resize(l, 's1', [1]) === l, 'wrong length');
 		ok(D.resize(l, 's1', [1, -1]) === l, 'negative');
 		ok(D.resize(l, 's1', [1, 1], ['g1', 'zz']) === l, 'unknown child');
-		// all zero: the average
-		eq((D.resize(l, 's1', [0, 0]).root as Dock.DockSplit).sizes, [50, 50]);
+		// all zero, or an overflowing sum: unchanged
+		ok(D.resize(l, 's1', [0, 0]) === l, 'all zero');
+		ok(D.resize(l, 's1', [1e308, 1e308]) === l, 'the sum overflows');
+		ok(D.resize(l, 's1', [Infinity, 1]) === l, 'not finite');
+	}],
+	['resize: a child id inside a child (the view skipped a split that lost all but one child) stands for that child', (D) => {
+		// A(row)[g1, B(column)[g2: ghost only, g3]]: the view has A[g1, g3]
+		const l = L(s('A', 'row', [50, 50], [g('g1', ['a']), s('B', 'column', [50, 50], [g('g2', ['ghost']), g('g3', ['c'])])]));
+		const v = D.prune(l, (id) => id !== 'ghost');
+		eq((v.root as Dock.DockSplit).children.map((c) => c.id), ['g1', 'g3']);
+		const r = D.resize(l, 'A', [30, 70], ['g1', 'g3']);
+		eq((r.root as Dock.DockSplit).sizes, [30, 70]);
+		eq(((r.root as Dock.DockSplit).children[1] as Dock.DockSplit).sizes, [50, 50], 'the inner split keeps its sizes');
 	}],
 	['prune: unknown tabs leave, their groups collapse, nesting is kept so ids match', (D) => {
 		const l = L(s('s1', 'row', [60, 20, 40], [g('g1', ['a', 'ghost'], 'ghost'), g('g9', ['phantom']), s('s2', 'row', [50, 50], [g('g2', ['c']), g('g3', ['d'])])]), { active: 'ghost', maximized: 'g9' });
@@ -206,6 +301,16 @@ export const CASES: [name: string, run: (D: D) => void][] = [
 		eq((none.root as Dock.DockSplit).sizes, [50, 50]);
 		const short = D.normalize(L(s('s1', 'column', [3], [g('g1', ['a']), g('g2', ['b'])])));
 		eq((short.root as Dock.DockSplit).sizes, [50, 50]);
+		// huge weights do not overflow to Infinity (and then NaN or 0)
+		const huge = D.normalize(L(s('s1', 'row', [1e308, 1e308], [g('g1', ['a']), g('g2', ['b'])])));
+		eq((huge.root as Dock.DockSplit).sizes, [50, 50]);
+		const mixed = D.normalize(L(s('s1', 'row', [1e308, 3e308 / 2, Infinity], [g('g1', ['a']), g('g2', ['b']), g('g3', ['c'])])));
+		eq(D.validate(mixed), []);
+		// missing sizes, and values that are not numbers
+		const none2 = D.normalize(L({ type: 'split', id: 's1', dir: 'row', children: [g('g1', ['a']), g('g2', ['b'])] } as never));
+		eq((none2.root as Dock.DockSplit).sizes, [50, 50]);
+		const strs = D.normalize(L(s('s1', 'row', ['1' as never, 3], [g('g1', ['a']), g('g2', ['b'])])));
+		eq((strs.root as Dock.DockSplit).sizes, [50, 50]);
 	}],
 	['normalize: duplicate tabs keep their first place; duplicate or missing node ids are renamed', (D) => {
 		const n = D.normalize(L(s('x', 'row', [1, 1, 1], [g('x', ['a', 'b', 'a'], 'zz'), g('', ['b', 'c']), g('g1', ['a'])])));
@@ -225,6 +330,22 @@ export const CASES: [name: string, run: (D: D) => void][] = [
 		eq(D.normalize(L(g('main', [1 as never, 'a']))).root, g('main', ['a'], 'a'));
 		eq(D.normalize(L(s('s1', 'row', [1], [g('g7', [])]))).root, g('g1', []));
 		eq(D.normalize(L(g('', []))).root, g('g1', []));
+		// a merged split that had a duplicate id must not free the id the first holder still has
+		const dup = D.normalize(L(s('x', 'row', [1, 1, 1], [g('x', ['a']), s('x', 'row', [1, 1], [g('y', ['b']), g('z', ['c'])]), g('x', ['d'])])));
+		eq(D.validate(dup), []);
+		eq(D.groups(dup).map((x) => x.id).filter((id) => id === 'x').length, 1);
+	}],
+	['normalize: whatever it is given (hundreds of random broken layouts), the result validates and keeps every tab once', (D) => {
+		const r = rng(456);
+		for (let i = 0; i < 600; i++) {
+			const l = randomLayout(r);
+			const n = D.normalize(l);
+			const problems = D.validate(n);
+			if (problems.length) throw new Error(`layout ${i} ${json(l)}: ${problems.join('; ')}`);
+			const tabs = new Set(D.tabsOf({ ...l, root: D.normalize(l).root }));
+			eq(D.tabsOf(n).length, tabs.size, `layout ${i}: each tab once`);
+			eq(D.validate(D.normalize(l, { flatten: false })).filter((p) => !p.includes('single child')), [], `layout ${i} unflattened`);
+		}
 	}],
 	['every operation leaves its input untouched (a frozen layout)', (D) => {
 		const l = frozen(two());
@@ -245,7 +366,24 @@ export const CASES: [name: string, run: (D: D) => void][] = [
 		eq(D.validate({ version: 1, root: 'x' }), ['root: expected a group or a split']);
 		eq(D.validate({ version: 1, root: { type: 'group', id: '', tabs: [1], active: 2 } }), ['root.id: expected a non-empty string', 'root.tabs: expected an array of strings', 'root.active: expected a string']);
 		eq(D.validate({ version: 1, root: { type: 'split', id: 's1', dir: 'diagonal', sizes: [1], children: [] } }), ['root.dir: expected "row" or "column"', 'root.children: expected a non-empty array']);
-		eq(D.validate({ version: 1, root: { type: 'split', id: 's1', dir: 'row', sizes: ['1'], children: [{ type: 'box', id: 'b' }] } }), ['root.sizes: expected 1 numbers', 'root.children[0].type: expected "group" or "split"']);
+		eq(D.validate({ version: 1, root: { type: 'split', id: 's1', dir: 'row', sizes: 'x', children: [{ type: 'box', id: 'b' }] } }), ['root.sizes: expected an array', 'root.children[0].type: expected "group" or "split"']);
+		// missing or short sizes are no shape error (migrate fills them in) but validate still reports them
+		eq(D.validate({ version: 1, root: { type: 'split', id: 's1', dir: 'row', children: [g('g1', ['a']), g('g2', ['b'])] } }), ['split "s1": expected 2 sizes']);
+		eq(D.validate({ version: 1, root: s('s1', 'row', [1], [g('g1', ['a']), g('g2', ['b'])]) }), ['split "s1": expected 2 sizes']);
+		eq(D.validate({ version: 1, root: s('s1', 'row', ['1' as never, 1], [g('g1', ['a']), g('g2', ['b'])]) }), ['split "s1": sizes must be positive numbers']);
+	}],
+	['validate: too deep, or the same node twice (a cycle), is reported without recursing for ever', (D) => {
+		eq(D.validate(deep(D.MAX_DEPTH - 1)), []);
+		// the innermost split's two children are one level too deep
+		const d = D.validate(deep(D.MAX_DEPTH));
+		eq(d.length, 2);
+		ok(d.every((m) => m.endsWith(`: nested more than ${D.MAX_DEPTH} deep`)), d[0]);
+		eq(D.validate(deep(3000)).length, 2);
+		const cyc: Record<string, unknown> = { type: 'split', id: 's1', dir: 'row', sizes: [1, 1], children: [] };
+		(cyc.children as unknown[]).push(g('g1', ['a']), cyc);
+		eq(D.validate({ version: 1, root: cyc }), ['root.children[1]: the same node appears twice']);
+		const shared = g('g1', ['a']);
+		eq(D.validate({ version: 1, root: s('s1', 'row', [1, 1], [shared, shared]) }), ['root.children[1]: the same node appears twice']);
 	}],
 	['validate: the meaning', (D) => {
 		const bad = L(s('s1', 'row', [50, 0], [g('s1', ['a', 'a'], 'zz'), s('s2', 'column', [1], [g('g2', [])])]), { active: 'nope', maximized: 's2' });
@@ -272,6 +410,21 @@ export const CASES: [name: string, run: (D: D) => void][] = [
 		eq(D.migrate('garbage'), D.createLayout());
 		eq(D.migrate({ version: 0 }, (v) => v), D.createLayout());
 		eq(D.migrate(undefined), D.createLayout());
+	}],
+	['migrate: deep, cyclic or throwing input gives an empty layout; missing or short sizes are filled in', (D) => {
+		eq(D.migrate(deep(3000)), D.createLayout());
+		const cyc: Record<string, unknown> = { type: 'split', id: 's1', dir: 'row', sizes: [1, 1], children: [] };
+		(cyc.children as unknown[]).push(g('g1', ['a']), cyc);
+		eq(D.migrate({ version: 1, root: cyc }), D.createLayout());
+		eq(D.migrate({ old: true }, () => { throw new Error('bad'); }), D.createLayout());
+		eq(D.migrate({ old: true }, () => ({ version: 1, root: cyc })), D.createLayout());
+		eq(D.migrate({ old: true }, () => deep(500)), D.createLayout());
+		// within the limit it is read
+		eq(D.validate(D.migrate(deep(D.MAX_DEPTH - 1))), []);
+		const m = D.migrate({ version: 1, root: { type: 'split', id: 's1', dir: 'row', children: [g('g1', ['a']), g('g2', ['b'])] } });
+		eq((m.root as Dock.DockSplit).sizes, [50, 50]);
+		const sh = D.migrate({ version: 1, root: s('s1', 'row', [30], [g('g1', ['a']), g('g2', ['b']), g('g3', ['c'])]) });
+		eq((sh.root as Dock.DockSplit).sizes.map(Math.round), [33, 33, 33]);
 	}],
 	['a layout survives JSON: save, reload and keep working', (D) => {
 		let l = D.createLayout(['a', 'b', 'c']);

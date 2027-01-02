@@ -163,9 +163,11 @@ if (wanted('DockWorkspace'))
 			await h.stage.getByTestId('in-a').focus();
 			await h.page.keyboard.press('F6');
 			await expect(tab(h, /Console/)).toBeFocused();
-			await h.stage.getByTestId('in-c').focus();
+			// Ctrl+PageDown from inside a panel is the content's (an editor's) key
+			await h.stage.getByTestId('in-a').focus();
 			await h.page.keyboard.press('Control+PageDown');
-			await expect(tab(h, /Console/)).toBeFocused();
+			await expect(h.stage.getByTestId('in-a')).toBeFocused();
+			await expect(tab(h, 'Editor')).toHaveAttribute('aria-selected', 'true');
 			// reorder
 			await tab(h, 'Editor').focus();
 			await h.page.keyboard.press('Control+Shift+ArrowRight');
@@ -379,6 +381,155 @@ if (wanted('DockWorkspace'))
 			expect(ev[0].args[1]).toEqual({ type: 'split', tab: 'a', group: 'g1', side: 'right' });
 			expect(await groupsOf(h)).toEqual([['b'], ['a'], ['c']]);
 			await expect(h.stage.getByRole('tablist')).toHaveCount(3);
+		});
+
+		test('hidden tabs (no descriptor, \'constructor\' too): reorder, close and resize act on the full layout', async ({ h }) => {
+			await h.mount('DockWorkspace', { layout: 'hidden' });
+			// an id that every object has by inheritance is not a known tab
+			await expect(h.stage.getByRole('tab')).toHaveText(['Editor', 'Preview', /Console/, /Output/]);
+			// s2 lost g2 from view, so the one divider is s1's, between g1 and g3
+			await expect(h.stage.getByRole('separator')).toHaveCount(1);
+			// Delete: the tab after it is hidden, so the next shown one takes over, and keeps the focus
+			await tab(h, 'Editor').focus();
+			await h.page.keyboard.press('Delete');
+			expect(await groupsOf(h)).toEqual([['ghost', 'constructor', 'b'], ['phantom'], ['c', 'd']]);
+			await expect(tab(h, 'Preview')).toBeFocused();
+			let l = await layout(h);
+			expect([l.active, (l.root as DockSplit).children[0]]).toEqual(['b', { type: 'group', id: 'g1', tabs: ['ghost', 'constructor', 'b'], active: 'b' }]);
+			// reorder among the shown tabs, past the hidden ones
+			await h.mount('DockWorkspace', { layout: 'hidden' });
+			await tab(h, 'Editor').focus();
+			await h.page.keyboard.press('Control+Shift+ArrowRight');
+			expect(await groupsOf(h)).toEqual([['ghost', 'constructor', 'b', 'a'], ['phantom'], ['c', 'd']]);
+			await expect(groupTabs(h, 1)).toHaveText(['Preview', 'Editor']);
+			await expect(tab(h, 'Editor')).toBeFocused();
+			await h.page.keyboard.press('Control+Shift+ArrowLeft');
+			await expect(groupTabs(h, 1)).toHaveText(['Editor', 'Preview']);
+			expect(await groupsOf(h)).toEqual([['ghost', 'constructor', 'a', 'b'], ['phantom'], ['c', 'd']]);
+			// dragged: the same
+			const pv = await center(tab(h, 'Preview'));
+			await drag(h, tab(h, 'Editor'), pv.b.x + pv.b.width - 2, pv.y);
+			await expect(groupTabs(h, 1)).toHaveText(['Preview', 'Editor']);
+			expect((await groupsOf(h))[0]).toEqual(['ghost', 'constructor', 'b', 'a']);
+			// the divider resizes s1; s2 (out of view) keeps its own sizes
+			const sep = h.stage.getByRole('separator');
+			await sep.focus();
+			await h.page.keyboard.press('ArrowRight');
+			await expect(sep).toHaveAttribute('aria-valuenow', '52');
+			l = await layout(h);
+			expect((l.root as DockSplit).sizes.map(Math.round)).toEqual([52, 48]);
+			expect(((l.root as DockSplit).children[1] as DockSplit).sizes).toEqual([50, 50]);
+			expect((await h.events('change')).at(-1)!.args[1]).toMatchObject({ type: 'resize', split: 's1' });
+		});
+
+		test('Escape cancels a tab drag: no drop, the indicator goes, and later keys are not taken', async ({ h }) => {
+			await h.mount('DockWorkspace', { layout: 'split' });
+			const before = await layout(h);
+			const c2 = await center(area(h, 2));
+			const e = await center(tab(h, 'Editor'));
+			await h.page.mouse.move(e.x, e.y);
+			await h.page.mouse.down();
+			await h.page.mouse.move(e.x + 12, e.y, { steps: 2 });
+			await h.page.mouse.move(c2.x, c2.y, { steps: 4 });
+			await expect(h.stage.locator('.drop')).toHaveCount(1);
+			await h.page.keyboard.press('Escape');
+			await expect(h.stage.locator('.drop')).toHaveCount(0);
+			await expect(h.stage.getByTestId('dock')).not.toHaveAttribute('data-dragging', 'true');
+			await h.page.mouse.move(c2.x + 5, c2.y, { steps: 2 });
+			await expect(h.stage.locator('.drop')).toHaveCount(0);
+			await h.page.mouse.up();
+			expect(await layout(h)).toEqual(before);
+			expect((await h.events('change')).filter((x) => (x.args[1] as { type: string }).type !== 'focus')).toEqual([]);
+			// the listener went with the drag: Escape reaches the page again
+			await h.page.evaluate(() => { (globalThis as unknown as Record<string, number>).__esc = 0; window.addEventListener('keydown', (k) => { if (k.key === 'Escape') (globalThis as unknown as Record<string, number>).__esc++; }); });
+			await tab(h, 'Editor').focus();
+			await h.page.keyboard.press('Escape');
+			expect(await h.page.evaluate(() => (globalThis as unknown as Record<string, number>).__esc)).toBe(1);
+			// a press with no drag (a click) leaves no listener behind either
+			await tab(h, 'Preview').click();
+			await h.page.keyboard.press('Escape');
+			expect(await h.page.evaluate(() => (globalThis as unknown as Record<string, number>).__esc)).toBe(2);
+		});
+
+		test('keys the content handles are left alone; F6 is the only workspace key inside a panel', async ({ h }) => {
+			await h.mount('DockWorkspace', { layout: 'split' });
+			const input = h.stage.getByTestId('in-a');
+			// the content takes F6 for itself (preventDefault): the workspace leaves it
+			await input.evaluate((el) => el.addEventListener('keydown', (k) => { const ke = k as KeyboardEvent; if (ke.key === 'F6' && !ke.shiftKey) ke.preventDefault(); }));
+			await input.focus();
+			await h.page.keyboard.press('F6');
+			await expect(input).toBeFocused();
+			// Shift+F6 it does not handle: the workspace moves on
+			await h.page.keyboard.press('Shift+F6');
+			await expect(tab(h, /Console/)).toBeFocused();
+			// Ctrl+PageUp/PageDown and the tab keys stay with the content
+			await input.focus();
+			for (const k of ['Control+PageDown', 'Control+PageUp', 'Delete', 'Alt+Shift+Enter', 'Control+Shift+ArrowRight']) {
+				await h.page.keyboard.press(k);
+				await expect(input).toBeFocused();
+			}
+			expect(await groupsOf(h)).toEqual([['a', 'b'], ['c']]);
+			await expect(h.stage.getByRole('tablist')).toHaveCount(2);
+			// an empty workspace: F6 has nowhere to go and does nothing
+			await h.mount('DockWorkspace', { layout: 'empty' });
+			const errors: string[] = [];
+			h.page.on('pageerror', (err) => errors.push(err.message));
+			await h.stage.getByTestId('dock').dispatchEvent('keydown', { key: 'F6', bubbles: true });
+			await h.stage.getByTestId('dock').dispatchEvent('keydown', { key: 'F6', shiftKey: true, bubbles: true });
+			await h.stage.getByTestId('dock').dispatchEvent('keydown', { key: 'PageDown', ctrlKey: true, bubbles: true });
+			expect(errors).toEqual([]);
+			expect(await h.events('change')).toEqual([]);
+		});
+
+		test('one action, one onchange: Close others, Close to the right, Maximize on a tab that was not focused; a single group does not maximize', async ({ h }) => {
+			await h.mount('DockWorkspace', { layout: 'single' }, { props: { layout: { version: 1, root: { type: 'group', id: 'g1', tabs: ['a', 'b', 'e', 'c', 'd'], active: 'b' }, active: 'b' } }, bind: ['layout'] });
+			await menu(h, 'Preview', 'Close others');
+			let ev = (await h.events('change')).map((x) => x.args[1]);
+			expect(ev).toEqual([{ type: 'closeMany', tabs: ['a', 'c', 'd'] }]);
+			expect((await h.events('close')).map((x) => x.args[0])).toEqual(['a', 'c', 'd']);
+			expect(await groupsOf(h)).toEqual([['b', 'e']]);
+			// e is not closable: nothing to its right can close
+			await h.stage.locator('.tab').filter({ has: h.page.getByRole('tab', { name: 'Preview' }) }).getByRole('button', { name: 'Preview actions' }).click();
+			await expect(h.page.getByRole('menuitem', { name: 'Close to the right' })).toBeDisabled();
+			await h.page.keyboard.press('Escape');
+			// single group: Maximize is off, and its key does nothing
+			await tab(h, 'Preview').focus();
+			await h.page.keyboard.press('Alt+Shift+Enter');
+			expect((await h.events('change')).length).toBe(1);
+			expect((await layout(h)).maximized).toBeUndefined();
+			// Maximize on the other group's tab: focus and maximize in one change
+			await h.mount('DockWorkspace', { layout: 'split' });
+			await menu(h, 'Console', 'Maximize');
+			ev = (await h.events('change')).map((x) => x.args[1]);
+			expect(ev).toEqual([{ type: 'maximize', group: 'g2', tab: 'c' }]);
+			const l = await layout(h);
+			expect([l.active, l.maximized]).toEqual(['c', 'g2']);
+			await expect(h.stage.getByRole('tablist')).toHaveCount(1);
+			// Close to the right of a tab with several after it
+			await h.mount('DockWorkspace', { layout: 'single' });
+			await menu(h, 'Editor', 'Close to the right');
+			expect((await h.events('change')).map((x) => x.args[1])).toEqual([{ type: 'closeMany', tabs: ['b', 'c'] }]);
+		});
+
+		test('a controlled parent that ignores onchange: every change is reported, nothing moves, focus stays on a tab', async ({ h }) => {
+			await h.mount('DockWorkspace', { layout: 'split', frozen: true });
+			await tab(h, 'Editor').focus();
+			await h.page.keyboard.press('Alt+Shift+ArrowRight');
+			await h.page.keyboard.press('Control+Shift+ArrowRight');
+			await h.page.keyboard.press('Alt+Shift+Enter');
+			await h.page.keyboard.press('Delete');
+			const sep = h.stage.getByRole('separator');
+			await sep.focus();
+			await h.page.keyboard.press('ArrowRight');
+			expect((await h.events('change')).map((x) => (x.args[1] as { type: string }).type)).toEqual(['split', 'move', 'maximize', 'close', 'resize']);
+			expect(await groupsOf(h)).toEqual([['a', 'b'], ['c']]);
+			await expect(h.stage.getByRole('tablist')).toHaveCount(2);
+			await expect(groupTabs(h, 1)).toHaveText(['Editor', 'Preview']);
+			await expect(sep).toHaveAttribute('aria-valuenow', '50');
+			await tab(h, 'Editor').focus();
+			await h.page.keyboard.press('Delete');
+			await expect(tab(h, 'Editor')).toBeFocused();
+			await expect(probe(h, 'a')).toHaveAttribute('data-instances', '1');
 		});
 
 		test('busy and dirty marks are in the tab names', async ({ h }) => {

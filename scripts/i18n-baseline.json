@@ -4,10 +4,12 @@
 		"{}.children: expected a non-empty array",
 		"{}.dir: expected \"row\" or \"column\"",
 		"{}.id: expected a non-empty string",
-		"{}.sizes: expected {} numbers",
+		"{}.sizes: expected an array",
 		"{}.tabs: expected an array of strings",
 		"{}.type: expected \"group\" or \"split\"",
-		"{}: expected a group or a split"
+		"{}: expected a group or a split",
+		"{}: nested more than {} deep",
+		"{}: the same node appears twice"
 	],
 	"src/lib/rrule.ts": [
 		"MINUTELY, HOURLY, DAILY, WEEKLY, MONTHLY or YEARLY"

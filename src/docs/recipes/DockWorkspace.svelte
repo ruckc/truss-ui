@@ -50,7 +50,8 @@
 </div>`;
 	const controlledCode = `<!-- controlled: nothing is written back; apply (or refuse) each change yourself -->
 <DockWorkspace value={layout} {tabs} {content} onchange={(next, change) => {
-  if (change.type === 'close' && tabs[change.tab].dirty && !confirm('Discard changes?')) return;
+  const closing = change.type === 'close' ? [change.tab] : change.type === 'closeMany' ? change.tabs : [];
+  if (closing.some((id) => tabs[id].dirty) && !confirm('Discard changes?')) return;
   layout = next;
   save(next);
 }} />
@@ -58,25 +59,29 @@
 <!-- or ask before a tab closes, with the bound layout -->
 <DockWorkspace bind:layout {tabs} {content} onclose={(id) => !tabs[id].dirty || confirm('Discard changes?')} />`;
 	const serverCode = `// on the server (or anywhere): no Svelte, no DOM
-import { migrate, validate, openTab, closeTab, moveTab, splitWith, prune, normalize } from '@ruckc/truss-ui/dock';
+import { migrate, validate, openTab, closeTab, moveTab, splitWith, maximize, prune, normalize } from '@ruckc/truss-ui/dock';
 
-// a saved layout from an older version (or your own shape): the hook converts it, anything still invalid becomes an empty layout
+// a saved layout from an older version (or your own shape): the hook converts it; anything still invalid (a hook that throws,
+// nesting deeper than MAX_DEPTH, a cycle) becomes an empty layout
 const layout = migrate(row.layout, (old) => ({ version: 1, root: { type: 'group', id: 'g1', tabs: old.openFiles } }));
 
-validate(layout);                               // [] when valid, else messages with paths: ['root.children[1].sizes: expected 2 numbers']
+validate(layout);                               // [] when valid, else messages with paths: ['root.children[1].id: expected a non-empty string']
 let next = openTab(layout, 'report');           // into the focused group, focused
 next = splitWith(next, 'report', 'g1', 'right'); // a new group right of g1
 next = moveTab(next, 'report', { group: 'g2', index: 0 });
+next = closeTab(next, 'notes', { keep: (id) => existingFiles.has(id) }); // the tab that takes its place is one the app knows
+next = maximize(next, { tab: 'report' });       // or { group: 'g2' }; a bare string is a tab id first, then a group id
 next = prune(next, (id) => existingFiles.has(id)); // drop tabs the app no longer knows (the component only hides them)`;
 	const keysCode = `Tab                    into the focused group's tab list, then its panel
 ←  →  Home  End        the group's tabs (selecting them)
-Ctrl/⌘ + PageUp/Down   previous / next tab of the group, also from inside a panel
-F6  Shift+F6           next / previous group
+Ctrl/⌘ + PageUp/Down   previous / next tab of the group (from its tab strip)
+F6  Shift+F6           next / previous group, also from inside a panel
 Delete                 close the tab
 Ctrl/⌘ + Shift + ← →   move the tab within its group
 Alt + Shift + arrow    move the tab into a new pane on that side
 Alt + Shift + PageDown/PageUp   move the tab to the next / previous group
 Alt + Shift + Enter    maximize the group, or restore the layout
+Escape                 cancel a tab drag
 Shift+F10, ContextMenu the tab's menu (also the ⋯ button and right-click)
 Divider: arrows (Shift for larger steps), Home/End to the limits, Enter or double-click to split evenly`;
 </script>
@@ -117,8 +122,8 @@ Divider: arrows (Shift for larger steps), Home/End to the limits, Enter or doubl
 <h2>Recipe: controlled, and asking before a tab closes</h2>
 <p>
 	With <code>value</code> and <code>onchange</code> the workspace shows the layout it is given and reports each change with what it was
-	(<code>focus</code>, <code>move</code>, <code>split</code>, <code>close</code>, <code>maximize</code>, <code>restore</code>, <code>resize</code>); it writes
-	nothing back. <code>onclose</code> can refuse a close in either mode.
+	(<code>focus</code>, <code>move</code>, <code>split</code>, <code>close</code>, <code>closeMany</code>, <code>maximize</code>, <code>restore</code>,
+	<code>resize</code>), once per action: Close others is one <code>closeMany</code>. It writes nothing back. <code>onclose</code> can refuse a close in either mode.
 </p>
 <pre><code>{controlledCode}</code></pre>
 
@@ -131,7 +136,10 @@ Divider: arrows (Shift for larger steps), Home/End to the limits, Enter or doubl
 <pre><code>{serverCode}</code></pre>
 
 <h2>Keyboard</h2>
-<p>Each group follows the tabs pattern (automatic activation). Focus follows a moved tab.</p>
+<p>
+	Each group follows the tabs pattern (automatic activation). Focus follows a moved tab. Inside a panel only F6 belongs to the workspace, so an editor keeps
+	its own keys, and a key the content handled (<code>preventDefault</code>) is left alone.
+</p>
 <pre><code>{keysCode}</code></pre>
 
 <style>
