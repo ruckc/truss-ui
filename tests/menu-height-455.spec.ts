@@ -441,4 +441,22 @@ test.describe('Menu height (#455)', () => {
 		await expect(pop).not.toHaveAttribute('data-tr-menu-fit');
 		expect(await pop.evaluate((el: HTMLElement) => el.style.getPropertyValue('--tr-menu-max-h'))).toBe('');
 	});
+	test('moving from one submenu to the next at the right edge: each is placed from scratch and opens to the left, inside the viewport', async ({ h }) => {
+		await h.page.setViewportSize({ width: 1280, height: 700 });
+		await h.mount('MenuHeight', { mode: 'subs' });
+		await h.page.getByTestId('mb').click();
+		const names = ['Sort', 'Group', 'Color', 'Export'];
+		// down all four, back up, and the same entry twice (away and back)
+		for (const name of [...names, ...[...names].reverse(), 'Group', 'Color', 'Group']) {
+			const item = h.page.getByRole('menuitem', { name, exact: true });
+			const b = await box(item);
+			await h.page.mouse.move(b.x + 10, b.y + b.height / 2);
+			const sub = h.page.getByRole('menu', { name });
+			await expect(sub).toBeVisible();
+			const s = await box(surface(sub));
+			expect(s.x, `${name}: left edge`).toBeGreaterThanOrEqual(0);
+			expect(s.x + s.width, `${name}: right edge`).toBeLessThanOrEqual(1280);
+			expect(s.x + s.width, `${name}: opens to the left of its item`).toBeLessThanOrEqual(b.x + 1);
+		}
+	});
 });

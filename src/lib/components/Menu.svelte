@@ -103,6 +103,8 @@
 		openSub = next;
 	}
 	const fitSub = (node: HTMLElement) => {
+		// every open is a new node, measured from a neutral state: CSS puts it at 0,0 with no flip, and its position, flips and limit live on the node
+		// itself (none is shared state, which once let one submenu measure with the previous one's flip applied and open off screen)
 		let at = { left: 0, top: 0 };
 		const set = (k: string, v: string | undefined) => (v == null ? node.style.removeProperty(k) : node.style.setProperty(k, v));
 		const mark = (k: string, on: boolean) => (on ? node.setAttribute(k, 'true') : node.removeAttribute(k));
