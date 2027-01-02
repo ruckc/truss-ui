@@ -1,3 +1,23 @@
+## [1.99.0](https://github.com/ruckc/truss-ui/compare/v1.98.1...v1.99.0) (2027-01-02)
+
+### Features
+
+* **datatable:** onexport also reports Control+C row copies, with a source ([#454](https://github.com/ruckc/truss-ui/issues/454)) ([6d37159](https://github.com/ruckc/truss-ui/commit/6d37159ea5a432c4353d67b9bf818afb5f0a58e1))
+* **datatable:** onexport reports each copy or download from the Copy / Export menu ([#454](https://github.com/ruckc/truss-ui/issues/454)) ([74867a5](https://github.com/ruckc/truss-ui/commit/74867a5c22088f670bed394ae57ef36fdf6f6adc))
+
+### Bug Fixes
+
+* **datatable:** an onexport callback that throws is logged, not fatal ([#454](https://github.com/ruckc/truss-ui/issues/454)) ([a5ee2e0](https://github.com/ruckc/truss-ui/commit/a5ee2e047903fdc59d6b226f9104155a850c5108))
+* **datatable:** formatted negative numbers stay numbers in CSV and TSV ([#453](https://github.com/ruckc/truss-ui/issues/453)) ([64fec48](https://github.com/ruckc/truss-ui/commit/64fec4820993382fbb81e482b1126fd44538de05))
+* **datatable:** guard CSV and TSV exports against spreadsheet formula injection ([#453](https://github.com/ruckc/truss-ui/issues/453)) ([24a508e](https://github.com/ruckc/truss-ui/commit/24a508eb09204c504ede5d56cc089011d5839c2b))
+* **datatable:** guard CSV fields after a ";" for Excel in ;-separator locales ([#453](https://github.com/ruckc/truss-ui/issues/453)) ([982b5c4](https://github.com/ruckc/truss-ui/commit/982b5c443ddd9ebeaadbe8f52c5578532e23346a))
+* **datetimepicker:** a form reset clears the "could not parse" state ([#452](https://github.com/ruckc/truss-ui/issues/452)) ([98ac2e0](https://github.com/ruckc/truss-ui/commit/98ac2e0b3403be93afd55a94bce7b33db63c03e2))
+* **datetimepicker:** announce each failed time commit through the live region ([#452](https://github.com/ruckc/truss-ui/issues/452)) ([4f1fff3](https://github.com/ruckc/truss-ui/commit/4f1fff37f7c941e1e2e4a093772f32f5f17efde4))
+* **datetimepicker:** DateTimeRangePicker reports end-before-start only when focus leaves the range ([#452](https://github.com/ruckc/truss-ui/issues/452)) ([bb2b587](https://github.com/ruckc/truss-ui/commit/bb2b58710ef94b9c0e373bc1019ac633f70c7d35))
+* **datetimepicker:** picking the same time from the list, or Now, clears the invalid state ([#452](https://github.com/ruckc/truss-ui/issues/452)) ([848f7ff](https://github.com/ruckc/truss-ui/commit/848f7ff0e90891c778b1876830b98157f0a97db3))
+* **datetimepicker:** select the time on click with setSelectionRange, for iOS Safari ([#452](https://github.com/ruckc/truss-ui/issues/452)) ([5c316a2](https://github.com/ruckc/truss-ui/commit/5c316a246cb2e942e6004257866e3f3fe19c28cd))
+* **datetimepicker:** typing a time replaces the filled-in 00:00, and unparseable text is reported ([#452](https://github.com/ruckc/truss-ui/issues/452)) ([f8542dc](https://github.com/ruckc/truss-ui/commit/f8542dc472d85461edab4a97b93f6885aeafc44f))
+
 ## [1.98.1](https://github.com/ruckc/truss-ui/compare/v1.98.0...v1.98.1) (2027-01-02)
 
 ### Bug Fixes
