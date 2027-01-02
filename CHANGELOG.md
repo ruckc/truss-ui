@@ -1,3 +1,15 @@
+## [1.98.0](https://github.com/ruckc/truss-ui/compare/v1.97.0...v1.98.0) (2027-01-02)
+
+### Features
+
+* **network:** time axis: mapping, placement, ruler, time editing and export ([5061f5d](https://github.com/ruckc/truss-ui/commit/5061f5d4cfc7ac89bc070d7ed91fa713c3ac5c3b)), references [#447](https://github.com/ruckc/truss-ui/issues/447)
+
+### Bug Fixes
+
+* **network:** keyboard reach of bounded theme lines, the ruler band, link ends and the mapping's upkeep ([016c10d](https://github.com/ruckc/truss-ui/commit/016c10de7491fb197dd42aad7d95eb4b97100b11))
+* **network:** local mean time ticks, tick-to-tick hour nudges, Shift+F10 above the view ([a25ec50](https://github.com/ruckc/truss-ui/commit/a25ec50d89253a633627ff5cf5280c15b91d4fc5))
+* **network:** the ruler at the ends of time, across DST overlaps and calendar ends, and cached in ordered mode ([7166c4b](https://github.com/ruckc/truss-ui/commit/7166c4b6137fe56b1dec097e2f98b4ff04cbac72))
+
 ## [1.97.0](https://github.com/ruckc/truss-ui/compare/v1.96.1...v1.97.0) (2027-01-02)
 
 ### Features
