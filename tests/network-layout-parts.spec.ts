@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures';
+import { changes, mountApp } from './network-helpers';
 
 /**
  * #447: force and minimize-crossings split the movable entities into connected parts. Parts linked to fixed entities stay by them; a few
@@ -505,5 +506,112 @@ test.describe('force and minimize-crossings: parts linked only to theme lines, a
 			expect(v.first, `${name}: the first run`).toBeGreaterThan(50);
 			expect(v.xs, `${name}: timed x`).toBe(0);
 		}
+	});
+});
+
+test.describe('force and minimize-crossings: only their own result is kept (#447 review)', () => {
+	test('a chart laid out by circular or grouped is laid out again, with no more crossings than 1.96.1 left', async ({ h }) => {
+		const r = await h.page.evaluate((kinds) => {
+			const { computeLayout, readability } = (window as any).__h.lib.networkLayout;
+			const node = (id: string, x: number, y: number) => ({ id, x, y, l: -30, t: -20, r: 30, b: 20, move: 1 });
+			const at = (nodes: any[], res: any) => nodes.map((n, i) => ({ ...n, x: res.x[i], y: res.y[i] }));
+			const out: { name: string; moved: number; crossings: number }[] = [];
+			for (const n of [25, 50]) {
+				// a random tree with a quarter as many links again
+				let seed = n * 3 + 1;
+				const rand = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff), seed / 0x7fffffff);
+				const nodes: any[] = [];
+				const edges: any[] = [];
+				for (let k = 0; k < n; k++) {
+					nodes.push(node('c' + String(k).padStart(4, '0'), rand() * Math.sqrt(n) * 100, rand() * Math.sqrt(n) * 100));
+					if (k) edges.push({ a: Math.floor(rand() * k), b: k });
+				}
+				for (let k = 0; k < n / 4; k++) {
+					const [a, b] = [Math.floor(rand() * n), Math.floor(rand() * n)];
+					if (a !== b) edges.push({ a, b });
+				}
+				for (const start of ['circular', 'grouped']) {
+					const first = computeLayout({ kind: start, nodes, edges });
+					for (const kind of kinds) {
+						const res = computeLayout({ kind, nodes: at(nodes, first), edges });
+						out.push({
+							name: `${n}, ${start} then ${kind}`,
+							moved: Math.max(...nodes.map((_, i) => Math.hypot(res.x[i] - first.x[i], res.y[i] - first.y[i]))),
+							crossings: readability(at(nodes, res), edges).crossings
+						});
+					}
+				}
+			}
+			return out;
+		}, KINDS);
+		// what 1.96.1 left (force, then minimize-crossings)
+		const most: Record<string, number> = {
+			'25, circular then force': 0,
+			'25, circular then minimize-crossings': 0,
+			'25, grouped then force': 0,
+			'25, grouped then minimize-crossings': 0,
+			'50, circular then force': 9,
+			'50, circular then minimize-crossings': 9,
+			'50, grouped then force': 15,
+			'50, grouped then minimize-crossings': 13
+		};
+		expect(r).toHaveLength(8);
+		for (const c of r) {
+			expect(c.moved, `${c.name}: moved`).toBeGreaterThan(300);
+			expect(c.crossings, `${c.name}: crossings`).toBeLessThanOrEqual(most[c.name]);
+		}
+	});
+
+	test('an entity added to a laid-out chart: nothing overlaps and no link runs behind an entity afterwards', async ({ h }) => {
+		const r = await h.page.evaluate((kinds) => {
+			const { computeLayout, readability } = (window as any).__h.lib.networkLayout;
+			const node = (id: string, x: number, y: number) => ({ id, x, y, l: -30, t: -20, r: 30, b: 20, move: 1 });
+			const at = (nodes: any[], res: any) => nodes.map((n, i) => ({ ...n, x: res.x[i], y: res.y[i] }));
+			const n = 80;
+			let seed = n + 11;
+			const rand = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff), seed / 0x7fffffff);
+			const nodes: any[] = [];
+			const edges: any[] = [];
+			for (let k = 0; k < n; k++) {
+				nodes.push(node('c' + String(k).padStart(4, '0'), rand() * Math.sqrt(n) * 100, rand() * Math.sqrt(n) * 100));
+				if (k) edges.push({ a: Math.floor(rand() * k), b: k });
+			}
+			for (let k = 0; k < n / 4; k++) {
+				const [a, b] = [Math.floor(rand() * n), Math.floor(rand() * n)];
+				if (a !== b) edges.push({ a, b });
+			}
+			const out: { name: string; before: number; overlaps: number; behind: number }[] = [];
+			for (const kind of kinds)
+				for (const [dx, dy] of [[20, 10], [0, 70]]) {
+					const laid = at(nodes, computeLayout({ kind, nodes, edges }));
+					// a new entity by c0005 (overlapping it, or 70 units below), linked to it
+					const more = [...laid, node('zz-new', laid[5].x + dx, laid[5].y + dy)];
+					const links = [...edges, { a: 5, b: n }];
+					const res = computeLayout({ kind, nodes: more, edges: links });
+					const before = readability(more, links, 12);
+					const after = readability(at(more, res), links, 12);
+					out.push({ name: `${kind}, new entity at ${dx}, ${dy}`, before: before.entityOverlaps + before.linkOverlaps, overlaps: after.entityOverlaps, behind: after.linkOverlaps });
+				}
+			return out;
+		}, KINDS);
+		for (const c of r) {
+			expect(c.before, `${c.name}: a problem to fix`).toBeGreaterThan(0);
+			expect(c.overlaps, `${c.name}: overlaps`).toBe(0);
+			expect(c.behind, `${c.name}: links behind entities`).toBe(0);
+		}
+	});
+
+	test('layout() in the chart: a second run of the same kind reports nothing; another kind, then force, lays it out again', async ({ h }) => {
+		await mountApp(h, { sample: 'findPath' });
+		const run = (kind: string) => h.page.evaluate((k) => (window as any).__h.call('layout', k, { animate: false }), kind);
+		const batches = async () => (await changes(h)).filter((c) => c.origin === 'layout').length;
+		await run('force');
+		expect(await batches()).toBe(1);
+		// the document holds the result in whole units: still the layout's own result
+		await run('force');
+		expect(await batches(), 'a second force run').toBe(1);
+		await run('circular');
+		await run('force');
+		expect(await batches(), 'circular, then force').toBe(3);
 	});
 });
