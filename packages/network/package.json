@@ -1,6 +1,6 @@
 {
 	"name": "@ruckc/truss-network",
-	"version": "1.98.0",
+	"version": "1.98.1",
 	"description": "Link-analysis network charts for Truss UI: a controlled, canvas-rendered entity and link editor built for live co-editing",
 	"type": "module",
 	"license": "MIT",
@@ -25,7 +25,7 @@
 	},
 	"peerDependencies": {
 		"svelte": "^5.63.0",
-		"@ruckc/truss-ui": "^1.98.0"
+		"@ruckc/truss-ui": "^1.98.1"
 	},
 	"author": "Curtis Ruck",
 	"homepage": "https://truss.ruck.io",

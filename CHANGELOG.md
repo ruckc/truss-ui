@@ -1,3 +1,9 @@
+## [1.98.1](https://github.com/ruckc/truss-ui/compare/v1.98.0...v1.98.1) (2027-01-02)
+
+### Bug Fixes
+
+* **network:** a link with a hidden end draws no overlays and takes no focus ([#447](https://github.com/ruckc/truss-ui/issues/447)) ([db4d167](https://github.com/ruckc/truss-ui/commit/db4d167ef971725036632684e2cb1b7b9d184ebf))
+
 ## [1.98.0](https://github.com/ruckc/truss-ui/compare/v1.97.0...v1.98.0) (2027-01-02)
 
 ### Features
