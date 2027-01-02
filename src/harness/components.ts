@@ -19,6 +19,8 @@ import MergeViewHarness from './MergeViewHarness.svelte';
 import LabelsLabHarness from './LabelsLabHarness.svelte';
 import ScreenFlexHarness from './ScreenFlexHarness.svelte';
 import CodeTabsHarness from './CodeTabsHarness.svelte';
+import DockHarness from './DockHarness.svelte';
+import { DOCK_LAYOUTS, dockTabs } from './dock-fixtures';
 import FloatingTipHarness from './FloatingTipHarness.svelte';
 import FooterLinksHarness from './FooterLinksHarness.svelte';
 import ContainedChromeHarness from './ContainedChromeHarness.svelte';
@@ -521,6 +523,10 @@ export const builders: Record<string, Builder> = {
 			// `unbound`: no `open` binding at all, so the component's own default (nothing expanded) applies
 			return c.unbound ? p : bind(p, 'open', c.open);
 		}
+	},
+	DockWorkspace: {
+		component: DockHarness,
+		props: (c) => bind(bind(clean({ labels: c.labels ? FR.DockWorkspace : undefined, controlled: c.controlled, onchange: fn('change'), onclose: fn('close') }), 'layout', structuredClone(DOCK_LAYOUTS[c.layout as string])), 'tabs', dockTabs(c.keepMounted === 'none' ? undefined : (c.keepMounted as boolean)))
 	},
 	SplitPane: {
 		component: K.SplitPane,

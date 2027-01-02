@@ -2,7 +2,7 @@
 // controls by these names, and the SSR test renders a page with it. The Localisation docs page shows the same shape.
 import type { BreadcrumbsLabels, DialogLabels, PaginationLabels } from '@ruckc/truss-ui';
 import type { TimelineLabels, TextDiffLabels, ImageCompareLabels, ImageCropperLabels, MediaPlayerLabels, PlaybackControlsLabels, ReorderListLabels, WidgetLabels, DashboardLabels, GridLayoutLabels, KanbanBoardLabels, EventCalendarLabels, GanttChartLabels, DataTableLabels } from '@ruckc/truss-ui';
-import type { AvatarGroupLabels, BottomSheetLabels, ResponsivePanelLabels, CalloutLabels, CarouselLabels, CommandPaletteLabels, ContextMenuLabels, MenuLabels, DesktopOnlyLabels, DrawerLabels, GalleryLabels, HoverCardLabels, InfiniteScrollLabels, KbdLabels, LightboxLabels, LinkLabels, ProgressBarLabels, ProviderButtonLabels, ShellLabels, AppShellLabels, ShortcutSheetLabels, ShowMoreLabels, LogViewLabels, SidebarLabels, SkipLinkLabels, SplitButtonLabels, SplitPaneLabels, StepperLabels, TableOfContentsLabels, TabsLabels, ToasterLabels, TourLabels, TreeLabels, ClipboardLabels } from '@ruckc/truss-ui';
+import type { AvatarGroupLabels, BottomSheetLabels, ResponsivePanelLabels, CalloutLabels, CarouselLabels, CommandPaletteLabels, ContextMenuLabels, MenuLabels, DesktopOnlyLabels, DrawerLabels, GalleryLabels, HoverCardLabels, InfiniteScrollLabels, KbdLabels, LightboxLabels, LinkLabels, ProgressBarLabels, ProviderButtonLabels, ShellLabels, AppShellLabels, ShortcutSheetLabels, ShowMoreLabels, LogViewLabels, SidebarLabels, SkipLinkLabels, SplitButtonLabels, SplitPaneLabels, DockWorkspaceLabels, StepperLabels, TableOfContentsLabels, TabsLabels, ToasterLabels, TourLabels, TreeLabels, ClipboardLabels } from '@ruckc/truss-ui';
 import type { CalendarLabels, DatePickerLabels, DateRangePickerLabels, DateTimePickerLabels, DateTimeRangePickerLabels, TimePickerLabels, TimeRangePickerLabels, TimeListLabels, DurationInputLabels, RRuleInputLabels, HistoricalDateInputLabels, NumberInputLabels, ColorPickerLabels, ComboboxLabels, MultiSelectLabels, SelectLabels, OptionListLabels, SearchFieldLabels, TagInputLabels, TreeSelectLabels, PasswordInputLabels, PinInputLabels, SliderLabels, CardInputLabels, FileUploadLabels, EditableTextLabels, JsonControlLabels, FormDialogLabels, TransferListLabels, SchemaLabels, RatingLabels, WizardLabels, FloatingPanelLabels } from '@ruckc/truss-ui';
 import type { MergeViewLabels } from '@ruckc/truss-code';
 import type { ToolCallLabels, ToolCallsLabels, ChatMessageLabels, ChatThreadLabels, ChatSessionsLabels, ProposalCardLabels, QuestionAnswersLabels, QuestionFormLabels } from '@ruckc/truss-chat';
@@ -1226,6 +1226,26 @@ export const FR = {
 		collapse: (pane) => `Réduire le ${pane === 'first' ? 'premier' : 'second'} volet`,
 		expand: (pane) => `Développer le ${pane === 'first' ? 'premier' : 'second'} volet`
 	} satisfies SplitPaneLabels,
+	DockWorkspace: {
+		group: (n) => `Groupe d’onglets ${n}`,
+		resize: (before, after) => `Redimensionner ${before} et ${after}`,
+		closeTab: (tab) => `Fermer ${tab}`,
+		actions: (tab) => `Actions de ${tab}`,
+		unsavedChanges: ', modifications non enregistrées',
+		busy: ', en cours',
+		empty: 'Aucun onglet ouvert',
+		splitLeft: 'Déplacer dans un nouveau volet à gauche',
+		splitRight: 'Déplacer dans un nouveau volet à droite',
+		splitUp: 'Déplacer dans un nouveau volet au-dessus',
+		splitDown: 'Déplacer dans un nouveau volet en dessous',
+		nextGroup: 'Déplacer vers le groupe suivant',
+		previousGroup: 'Déplacer vers le groupe précédent',
+		maximize: 'Agrandir',
+		restore: 'Restaurer',
+		close: 'Fermer',
+		closeOthers: 'Fermer les autres',
+		closeRight: 'Fermer les onglets à droite'
+	} satisfies DockWorkspaceLabels,
 	Stepper: { progress: 'Progression', optional: '· facultatif' } satisfies StepperLabels,
 	TableOfContents: { title: 'Sur cette page' } satisfies TableOfContentsLabels,
 	Tabs: {

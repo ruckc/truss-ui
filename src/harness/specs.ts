@@ -93,6 +93,7 @@ export const specs: Record<string, Spec> = {
 	// #441: surface="bare" (shadow only), apart from the card and pill samples. kind: a pill of round buttons, of a 32px Avatar, of an Avatar MenuButton, or an untitled card (a title or actions warn in dev)
 	FloatingPanelBare: { options: { kind: ['pill', 'pill-avatar', 'pill-menu', 'card'], anchor: ['top-left', 'top-right', 'bottom-left', 'bottom-right'], stack: B, title: B, toggle: ['touch', 'always', 'never'], open: B, padding: ['default', 'none', 'sm', 'md'], labels: B, count: [1, 2] }, mode: 'pairwise' },
 	Accordion: { options: { multiple: B, open: [[], ['a'], ['a', 'b']], disabledItem: B }, mode: 'pairwise' },
+	DockWorkspace: { options: { layout: ['split', 'single', 'nested', 'unknown', 'empty'], labels: B, keepMounted: [N, false, true], controlled: B }, mode: 'pairwise' },
 	SplitPane: { options: { labels: B, orientation: ['horizontal', 'vertical'], size: [30, 50, 80], minFirst: [0, 120], nested: B, defaultSize: [50, 25] }, mode: 'pairwise' },
 	Divider: { options: { vertical: B, label: B }, mode: 'pairwise' },
 	HistoricalDateForm: { options: { novalidate: B, hint: B, defaults: B }, mode: 'pairwise' },

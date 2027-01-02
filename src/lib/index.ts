@@ -35,6 +35,7 @@ export { default as ReorderList } from './components/ReorderList.svelte';
 export type { ReorderListLabels } from './components/ReorderList.svelte';
 export { default as Accordion } from './components/Accordion.svelte';
 export { default as SplitPane } from './components/SplitPane.svelte';
+export { default as DockWorkspace } from './components/DockWorkspace.svelte';
 export { default as Tooltip } from './components/Tooltip.svelte';
 export { default as FloatingTip } from './components/FloatingTip.svelte';
 export { default as Kbd } from './components/Kbd.svelte';
@@ -340,6 +341,9 @@ export type { SidebarLabels } from './components/Sidebar.svelte';
 export type { SkipLinkLabels } from './components/SkipLink.svelte';
 export type { SplitButtonLabels } from './components/SplitButton.svelte';
 export type { SplitPaneLabels } from './components/SplitPane.svelte';
+export type { DockWorkspaceLabels, DockTab, DockContentState } from './components/DockWorkspace.svelte';
+// the layout model's types; its functions are on the `@ruckc/truss-ui/dock` subpath
+export type { DockLayout, DockNode, DockGroup, DockSplit, DockSide, DockTarget, DockChange, DockMigrate } from './dock.js';
 export type { StepperLabels } from './components/Stepper.svelte';
 export type { TableOfContentsLabels } from './components/TableOfContents.svelte';
 export type { TabsLabels } from './components/Tabs.svelte';
