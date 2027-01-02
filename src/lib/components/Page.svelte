@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { getContext, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import PageHeader from './PageHeader.svelte';
 	import type { IconSource } from '../types.js';
@@ -22,6 +22,7 @@
 		compact = false,
 		inset,
 		fill = false,
+		contained = getContext<boolean>('tr-contained') === true,
 		level = 1,
 		nav,
 		meta,
@@ -43,6 +44,11 @@
 		inset?: 'none' | 'sm' | 'md';
 		/** Body with no padding and no scroll; the children size themselves. */
 		fill?: boolean;
+		/**
+		 * Take the narrow (phone) padding from the page's own width, with a container query, instead of the window's. On by default inside a
+		 * container that sets it, such as a DockWorkspace panel; off at page level, where the window's width decides as before.
+		 */
+		contained?: boolean;
 		level?: 1 | 2 | 3 | 4 | 5 | 6;
 		/** A line above the title (see `PageHeader`): the `setPageNav` snippet when omitted at `level` 1, none when `null`. */
 		nav?: Snippet | null;
@@ -66,7 +72,7 @@
 	});
 </script>
 
-<div class="page {klass}" {...split.root}>
+<div class="page {klass}" {...split.root} data-contained={contained || undefined}>
 	<PageHeader {title} {subtitle} {icon} {compact} {inset} {level} {nav} titleId="{uid}-title" {meta} {actions} {toolbar} {headerAttrs} {...split.data} />
 	<div {...bodyAttrs} class={['body', bodyAttrs?.class]} data-fill={fill} {@attach scrollFocus(() => ({ labelledby: `${uid}-title` }))}>{@render children?.()}</div>
 </div>
@@ -79,8 +85,15 @@
 	.body[data-fill='true'] { gap: 0; padding: 0; overflow: hidden; }
 	.body[data-fill='true'] > :global(*) { flex-shrink: 1; }
 	@media (max-width: 639px) {
-		.page { --tr-page-pad: var(--tr-space-3); }
-		.body { gap: var(--tr-space-3); }
-		.body[data-fill='true'] { gap: 0; padding: 0; }
+		.page:not([data-contained]) { --tr-page-pad: var(--tr-space-3); }
+		.page:not([data-contained]) > .body { gap: var(--tr-space-3); }
+		.page:not([data-contained]) > .body[data-fill='true'] { gap: 0; padding: 0; }
+	}
+	/* #456 inside a dock panel the page's own width decides: it is the container, so its children take the narrow padding */
+	.page[data-contained] { container: tr-page / inline-size; }
+	@container tr-page (max-width: 639px) {
+		.page[data-contained] > :global(*) { --tr-page-pad: var(--tr-space-3); }
+		.page[data-contained] > .body { gap: var(--tr-space-3); }
+		.page[data-contained] > .body[data-fill='true'] { gap: 0; padding: 0; }
 	}
 </style>
