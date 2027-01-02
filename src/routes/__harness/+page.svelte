@@ -25,6 +25,7 @@
 	import * as dashboard from '#lib/dashboard.js';
 	import * as popover from '#lib/popover.js';
 	import * as env from '#lib/env.js';
+	import * as menuFit from '#lib/menu-fit.js';
 	import * as prefs from '#lib/prefs.js';
 	import * as clipboard from '#lib/clipboard.js';
 	import * as urlStateMod from '#lib/url-state.svelte.js';
@@ -203,7 +204,7 @@
 			defaultTrussTheme: (name: string | null) => { baseTheme = name; themes.setTrussTheme(name); },
 			/** the shared stores, for tests that drive them directly */
 			api: { isTyping, hotkeys, commands, dialogs, toasts, fuzzyScore },
-			lib: { relativeTimeMod, diffWordsMod, deviceMod, breakpointsMod, datatypes, status, date, time, duration, rrule, edtf, edtfCases, color, tableExport, keys, routing, graphLayout, graphCard, chartHistogram, gridLayout, popover, env, prefs, clipboard, urlStateMod, iconRegistry, drag, testing, form, schema, pagination, password, tourGeometry, chartUtil, axisTicks, mapUtil, mapEdit, codeLang, codeTheme, codeEditorUtil, codeHighlight, codeMonaco, scrollFocusCore, scrollFocusCode, scrollFocusMarkdown, scrollFocusCharts, scrollFocusChat, codeMonacoCsp, codeMonacoDefault, codeEditorDefaults, codeFallback, codeSyntax, codePatchText, codeDiff, codeMerge, codePatch, codeFiles, codeMoves, codeRows, codeVirtual, markdown, highlight, mathml, tex, chat, pdfQuote, pdfPaging, pdfPages, pdfJs, pdfAssets, pdfBidi, pdfFixtures, networkOps, networkGeometry, networkSpatial, networkIcons, networkNav, networkTheme, networkRender, networkExport, networkExportSvg, networkScene, networkEditor, networkLayout, networkLayoutClient, networkTime, networkFixtures, themes, resolveColor, dashboard, kanban, calendarEvents, rating, pin, toc, wizard, labelsMod, media, virtualMod, masonryMod, maskMod, formatted, gantt, pwaMod, logMod }
+			lib: { menuFit, relativeTimeMod, diffWordsMod, deviceMod, breakpointsMod, datatypes, status, date, time, duration, rrule, edtf, edtfCases, color, tableExport, keys, routing, graphLayout, graphCard, chartHistogram, gridLayout, popover, env, prefs, clipboard, urlStateMod, iconRegistry, drag, testing, form, schema, pagination, password, tourGeometry, chartUtil, axisTicks, mapUtil, mapEdit, codeLang, codeTheme, codeEditorUtil, codeHighlight, codeMonaco, scrollFocusCore, scrollFocusCode, scrollFocusMarkdown, scrollFocusCharts, scrollFocusChat, codeMonacoCsp, codeMonacoDefault, codeEditorDefaults, codeFallback, codeSyntax, codePatchText, codeDiff, codeMerge, codePatch, codeFiles, codeMoves, codeRows, codeVirtual, markdown, highlight, mathml, tex, chat, pdfQuote, pdfPaging, pdfPages, pdfJs, pdfAssets, pdfBidi, pdfFixtures, networkOps, networkGeometry, networkSpatial, networkIcons, networkNav, networkTheme, networkRender, networkExport, networkExportSvg, networkScene, networkEditor, networkLayout, networkLayoutClient, networkTime, networkFixtures, themes, resolveColor, dashboard, kanban, calendarEvents, rating, pin, toc, wizard, labelsMod, media, virtualMod, masonryMod, maskMod, formatted, gantt, pwaMod, logMod }
 		};
 		// #302: truss-ol's OpenLayers style entry imports `ol`, so it stays out of the server render: loaded here, tests wait for it
 		import('../../../packages/map/src/lib/ol-style').then((m) => { if ((window as any).__h) (window as any).__h.lib.mapOlStyle = m; });

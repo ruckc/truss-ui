@@ -37,7 +37,8 @@ async function openButton(h: Harness) {
 test.describe('Menu height (#455)', () => {
 	test('a 60-item menu in a short viewport stays inside it and scrolls; the last item is reached by scrolling and by End, and clicking it works', async ({ h }) => {
 		await h.page.setViewportSize({ width: 900, height: 400 });
-		await h.mount('MenuHeight');
+		// in the page flow above a tall spacer: the page can scroll, so a wheel that chained out of the menu would show
+		await h.mount('MenuHeight', { spacer: true });
 		let m = await openButton(h);
 		await inside(h.page, m);
 		expect(await scrolls(m)).toBe(true);
@@ -50,6 +51,10 @@ test.describe('Menu height (#455)', () => {
 		await h.page.mouse.move(mb.x + mb.width / 2, mb.y + mb.height / 2);
 		for (let i = 0; i < 20 && !(await last.evaluate((el) => { const r = el.getBoundingClientRect(), u = el.closest('ul')!.getBoundingClientRect(); return r.bottom <= u.bottom + 0.5; })); i++) await h.page.mouse.wheel(0, 400);
 		await shown(h.page, last, m);
+		// wheeling on at the end does not scroll the page (overscroll-behavior: contain)
+		for (let i = 0; i < 3; i++) await h.page.mouse.wheel(0, 400);
+		await h.page.waitForTimeout(200);
+		expect(await h.page.evaluate(() => document.documentElement.scrollHeight > innerHeight + 1000)).toBe(true);
 		expect(await h.page.evaluate(() => scrollY)).toBe(0);
 		await last.click();
 		expect((await h.events('last')).length).toBe(1);
@@ -66,47 +71,51 @@ test.describe('Menu height (#455)', () => {
 	test('keyboard: arrows, Home and type-ahead scroll the active item into view', async ({ h }) => {
 		await h.page.setViewportSize({ width: 900, height: 400 });
 		await h.mount('MenuHeight');
-		const m = await openButton(h);
-		const item = (name: string) => m.getByRole('menuitem', { name, exact: true });
-		await expect(item('Apple')).toBeFocused();
-		// ArrowUp from the first item wraps to the last one
-		await h.page.keyboard.press('ArrowUp');
-		await expect(item('Zucchini')).toBeFocused();
-		await shown(h.page, item('Zucchini'), m);
-		await h.page.keyboard.press('Home');
-		await expect(item('Apple')).toBeFocused();
-		await shown(h.page, item('Apple'), m);
-		for (let i = 0; i < 20; i++) await h.page.keyboard.press('ArrowDown');
-		await expect(item('Item 18')).toBeFocused();
-		await shown(h.page, item('Item 18'), m);
-		// type-ahead: the next item starting with the letter, one letter repeated cycles, several letters typed together match the prefix
-		await h.page.keyboard.press('z');
-		await expect(item('Zucchini')).toBeFocused();
-		await shown(h.page, item('Zucchini'), m);
-		await h.page.waitForTimeout(600);
-		await h.page.keyboard.press('a');
-		await expect(item('Apple')).toBeFocused();
-		await shown(h.page, item('Apple'), m);
-		await h.page.keyboard.press('a');
-		await expect(item('Apricot')).toBeFocused();
-		await h.page.waitForTimeout(600);
-		await h.page.keyboard.type('item 42');
-		await expect(item('Item 42')).toBeFocused();
-		await shown(h.page, item('Item 42'), m);
-		// no item matches: focus stays; a key with a modifier is not typed
-		await h.page.waitForTimeout(600);
-		await h.page.keyboard.press('q');
-		await expect(item('Item 42')).toBeFocused();
-		await h.page.keyboard.press('Control+b');
-		await expect(item('Item 42')).toBeFocused();
-		await h.page.waitForTimeout(600);
-		await h.page.keyboard.press('b');
-		await expect(item('Banana')).toBeFocused();
-		// Space with nothing typed still activates the item
-		await h.page.waitForTimeout(600);
-		await h.page.keyboard.press(' ');
-		expect((await h.events('item-2')).length).toBe(1);
-		await expect(m).toHaveCount(0);
+		// a longer type-ahead window, so slow key presses on a busy runner still build one search; the waits below end a search
+		await h.lib('menuFit.setTypeaheadMs', 1500);
+		try {
+			const m = await openButton(h);
+			const item = (name: string) => m.getByRole('menuitem', { name, exact: true });
+			await expect(item('Apple')).toBeFocused();
+			// ArrowUp from the first item wraps to the last one
+			await h.page.keyboard.press('ArrowUp');
+			await expect(item('Zucchini')).toBeFocused();
+			await shown(h.page, item('Zucchini'), m);
+			await h.page.keyboard.press('Home');
+			await expect(item('Apple')).toBeFocused();
+			await shown(h.page, item('Apple'), m);
+			for (let i = 0; i < 20; i++) await h.page.keyboard.press('ArrowDown');
+			await expect(item('Item 18')).toBeFocused();
+			await shown(h.page, item('Item 18'), m);
+			// type-ahead: the next item starting with the letter, one letter repeated cycles, several letters typed together match the prefix
+			await h.page.keyboard.press('z');
+			await expect(item('Zucchini')).toBeFocused();
+			await shown(h.page, item('Zucchini'), m);
+			await h.page.waitForTimeout(2000);
+			await h.page.keyboard.press('a');
+			await expect(item('Apple')).toBeFocused();
+			await shown(h.page, item('Apple'), m);
+			await h.page.keyboard.press('a');
+			await expect(item('Apricot')).toBeFocused();
+			await h.page.waitForTimeout(2000);
+			await h.page.keyboard.type('item 42');
+			await expect(item('Item 42')).toBeFocused();
+			await shown(h.page, item('Item 42'), m);
+			// no item matches: focus stays; a key with a modifier is not typed
+			await h.page.waitForTimeout(2000);
+			await h.page.keyboard.press('q');
+			await expect(item('Item 42')).toBeFocused();
+			await h.page.keyboard.press('Control+b');
+			await expect(item('Item 42')).toBeFocused();
+			await h.page.waitForTimeout(2000);
+			await h.page.keyboard.press('b');
+			await expect(item('Banana')).toBeFocused();
+			// Space with nothing typed still activates the item
+			await h.page.waitForTimeout(2000);
+			await h.page.keyboard.press(' ');
+			expect((await h.events('item-2')).length).toBe(1);
+			await expect(m).toHaveCount(0);
+		} finally { await h.lib('menuFit.setTypeaheadMs', 500); }
 	});
 
 	test('a menu at the bottom of the viewport opens on the side with more room, above, and scrolls there', async ({ h }) => {
@@ -243,5 +252,193 @@ test.describe('Menu height (#455)', () => {
 		await last.click();
 		expect((await h.events('last')).length).toBe(1);
 		await expect(m).toHaveCount(0);
+	});
+	test('the page scrolling closes an open submenu, and focus inside it returns to its item', async ({ h }) => {
+		await h.page.setViewportSize({ width: 900, height: 600 });
+		await h.mount('MenuHeight', { mode: 'sub', count: 8, spacer: true });
+		await openButton(h);
+		await h.page.keyboard.press('ArrowDown');
+		await h.page.keyboard.press('ArrowRight');
+		const sub = h.page.getByRole('menu', { name: 'More' }), more = h.page.getByRole('menuitem', { name: 'More' });
+		await expect(sub.getByRole('menuitem').first()).toBeFocused();
+		// the wheel over the page, away from the menu
+		await h.page.mouse.move(700, 500);
+		await h.page.mouse.wheel(0, 150);
+		await expect.poll(() => h.page.evaluate(() => scrollY)).toBeGreaterThan(0);
+		await expect(sub).toHaveCount(0);
+		await expect(more).toBeFocused();
+		await h.page.keyboard.press('Escape');
+		await expect(h.page.getByRole('menu', { name: 'Long' })).toHaveCount(0);
+	});
+
+	test('nested submenus: a sub-submenu is placed and limited too, and scrolling its parent submenu with focus in it returns focus to its item', async ({ h }) => {
+		await h.page.setViewportSize({ width: 1100, height: 400 });
+		await h.mount('MenuHeight', { mode: 'sub', nested: true });
+		await openButton(h);
+		await h.page.keyboard.press('ArrowDown');
+		await h.page.keyboard.press('ArrowRight');
+		const sub = h.page.getByRole('menu', { name: 'More' });
+		await expect(sub).toBeVisible();
+		await inside(h.page, sub);
+		expect(await scrolls(sub)).toBe(true);
+		// type-ahead back to "Deeper" (the first entry) and open it
+		await h.page.keyboard.press('End');
+		await h.page.keyboard.press('d');
+		const deeper = sub.getByRole('menuitem', { name: 'Deeper' });
+		await expect(deeper).toBeFocused();
+		await h.page.keyboard.press('ArrowRight');
+		const deep = h.page.getByRole('menu', { name: 'Deeper' });
+		await expect(deep.getByRole('menuitem', { name: 'Deep 1', exact: true })).toBeFocused();
+		await inside(h.page, deep);
+		expect(await scrolls(deep)).toBe(true);
+		const s = await box(surface(sub)), d = await box(surface(deep));
+		// beside it, past its scrollbar gutter (tucked 2px inside its edge, as submenus always were)
+		expect(d.x).toBeGreaterThanOrEqual(s.x + s.width - 4);
+		// End inside the sub-submenu scrolls it, not its parent: it stays open
+		await h.page.keyboard.press('End');
+		await shown(h.page, deep.getByRole('menuitem', { name: 'Deep 60' }), deep);
+		await expect(deep).toBeVisible();
+		// wheel the parent submenu: the sub-submenu closes and focus goes back to "Deeper", where Escape still closes the menu
+		// (the pointer rests on "Deeper" itself: hovering another row would switch submenus by hover instead)
+		const db = await box(deeper);
+		await h.page.mouse.move(db.x + 20, db.y + db.height / 2);
+		await h.page.mouse.wheel(0, 200);
+		await expect(deep).toHaveCount(0);
+		await expect(deeper).toBeFocused();
+		// the same when the parent submenu scrolls with no pointer involved
+		await h.page.keyboard.press('ArrowRight');
+		await h.page.keyboard.press('End');
+		await expect(deep.getByRole('menuitem', { name: 'Deep 60' })).toBeFocused();
+		await sub.evaluate((el) => { el.scrollTop = 0; });
+		await expect(deep).toHaveCount(0);
+		await expect(deeper).toBeFocused();
+		await h.page.keyboard.press('Escape');
+		await expect(h.page.getByRole('menu', { name: 'Long' })).toHaveCount(0);
+	});
+
+	test('an endless animation on an ancestor does not keep a submenu opened during the opening animation from being placed again', async ({ h }) => {
+		await h.page.setViewportSize({ width: 900, height: 400 });
+		await h.mount('MenuHeight', { mode: 'sub', at: 'bottom' });
+		await h.page.evaluate(() => {
+			document.documentElement.style.setProperty('--tr-popup-enter-dur', '800ms');
+			document.getElementById('stage')!.animate([{ opacity: 1 }, { opacity: 1 }], { duration: 1000, iterations: Infinity });
+		});
+		try {
+			await h.page.getByTestId('mb').click();
+			await h.page.keyboard.press('ArrowDown');
+			await h.page.keyboard.press('ArrowRight');
+			const sub = h.page.getByRole('menu', { name: 'More' });
+			await expect(sub).toBeVisible();
+			await h.page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))));
+			await h.page.evaluate(() => new Promise(requestAnimationFrame));
+			await inside(h.page, sub);
+		} finally {
+			await h.page.evaluate(() => { document.documentElement.style.removeProperty('--tr-popup-enter-dur'); document.getAnimations().forEach((a) => a.cancel()); });
+		}
+	});
+
+	test('while only the visual viewport changes (the keyboard) a menu keeps the side it opened on and only its height limit follows', async ({ h }) => {
+		await h.page.setViewportSize({ width: 900, height: 900 });
+		await h.mount('MenuHeight', { count: 20, spacer: true });
+		await h.page.evaluate(() => {
+			(document.querySelector('[data-testid=mb]')!.closest('.mb')!.parentElement as HTMLElement).style.setProperty('padding-top', '350px');
+			const vv: any = new EventTarget();
+			vv.height = 900; vv.offsetTop = 0; vv.width = 900;
+			Object.defineProperty(window, 'visualViewport', { value: vv, configurable: true });
+		});
+		try {
+			const m = await openButton(h);
+			const t = await box(h.page.getByTestId('mb'));
+			expect((await box(surface(m))).y).toBeGreaterThanOrEqual(t.y + t.height);
+			// more room above than below now, but it stays below, shorter
+			await h.page.evaluate(() => { const vv: any = window.visualViewport; vv.height = 500; vv.dispatchEvent(new Event('resize')); });
+			await expect.poll(async () => { const s = await box(surface(m)); return s.y + s.height; }).toBeLessThanOrEqual(500 - MARGIN + 1);
+			expect((await box(surface(m))).y).toBeGreaterThanOrEqual(t.y + t.height);
+			expect(await scrolls(m)).toBe(true);
+		} finally {
+			await h.page.evaluate(() => { delete (window as any).visualViewport; });
+		}
+	});
+
+	test('the visual viewport\'s offsetTop (iOS panning for the keyboard) is kept clear: popover, submenu and context menu', async ({ h }) => {
+		const stub = (top: number, height: number) => h.page.evaluate(([t, ht]) => {
+			const vv: any = new EventTarget();
+			vv.height = ht; vv.offsetTop = t; vv.width = 900;
+			Object.defineProperty(window, 'visualViewport', { value: vv, configurable: true });
+		}, [top, height] as const);
+		const visible = async (m: Locator) => {
+			const s = await box(surface(m));
+			expect(s.y, 'below the panned-away top').toBeGreaterThanOrEqual(150 + MARGIN - 1);
+			expect(s.y + s.height, 'above the keyboard').toBeLessThanOrEqual(550 - MARGIN + 1);
+		};
+		await h.page.setViewportSize({ width: 900, height: 900 });
+		try {
+			// a MenuButton low in the visible part opens above, up to the visible top; it follows a visual viewport scroll
+			await h.mount('MenuHeight', { spacer: true });
+			await h.page.evaluate(() => (document.querySelector('[data-testid=mb]')!.closest('.mb')!.parentElement as HTMLElement).style.setProperty('padding-top', '500px'));
+			await stub(0, 550);
+			const m = await openButton(h);
+			await h.page.evaluate(() => { const vv: any = window.visualViewport; vv.offsetTop = 150; vv.height = 400; vv.dispatchEvent(new Event('scroll')); });
+			await expect.poll(async () => (await box(surface(m))).y).toBeGreaterThanOrEqual(150 + MARGIN - 1);
+			await visible(m);
+			await h.page.keyboard.press('Escape');
+			// a tall submenu
+			await stub(150, 400);
+			await h.mount('MenuHeight', { mode: 'sub', spacer: true });
+			await h.page.evaluate(() => (document.querySelector('[data-testid=mb]')!.closest('.mb')!.parentElement as HTMLElement).style.setProperty('padding-top', '250px'));
+			await openButton(h);
+			await h.page.keyboard.press('ArrowDown');
+			await h.page.keyboard.press('ArrowRight');
+			await visible(h.page.getByRole('menu', { name: 'More' }));
+			await h.page.keyboard.press('Escape');
+			// a context menu
+			await h.mount('MenuHeight', { mode: 'context' });
+			await stub(150, 400);
+			await h.page.getByTestId('open').click();
+			await visible(h.page.getByRole('menu', { name: 'Long context' }));
+		} finally {
+			await h.page.evaluate(() => { delete (window as any).visualViewport; });
+		}
+	});
+
+	test('viewport changes are handled once per frame', async ({ h }) => {
+		await h.page.setViewportSize({ width: 900, height: 600 });
+		await h.mount('MenuHeight', { mode: 'sub' });
+		await h.page.evaluate(() => {
+			const vv: any = new EventTarget();
+			vv.height = 600; vv.offsetTop = 0; vv.width = 900;
+			Object.defineProperty(window, 'visualViewport', { value: vv, configurable: true });
+		});
+		try {
+			await openButton(h);
+			await h.page.keyboard.press('ArrowDown');
+			await h.page.keyboard.press('ArrowRight');
+			await expect(h.page.getByRole('menu', { name: 'More' })).toBeVisible();
+			// five keyboard steps in one frame: the submenu's limit is written once, for the last
+			const limits = await h.page.evaluate(async () => {
+				const sub = document.querySelector<HTMLElement>('.sub')!, seen: string[] = [];
+				const mo = new MutationObserver(() => seen.push(sub.style.getPropertyValue('--tr-menu-max-h')));
+				mo.observe(sub, { attributes: true, attributeFilter: ['style'] });
+				const vv: any = window.visualViewport;
+				for (const ht of [550, 500, 450, 400, 350]) { vv.height = ht; vv.dispatchEvent(new Event('resize')); await Promise.resolve(); }
+				await new Promise(requestAnimationFrame);
+				await new Promise(requestAnimationFrame);
+				mo.disconnect();
+				return [...new Set(seen)];
+			});
+			expect(limits).toEqual([`${350 - 2 * MARGIN - 2}px`]);
+		} finally {
+			await h.page.evaluate(() => { delete (window as any).visualViewport; });
+		}
+	});
+
+	test('a Popover of other content never takes the menu height limit', async ({ h }) => {
+		await h.page.setViewportSize({ width: 900, height: 400 });
+		await h.mount('MenuHeight', { mode: 'popover' });
+		await h.page.getByTestId('pop').click();
+		const pop = h.page.locator('.tr-popover');
+		await expect(h.page.getByTestId('tall')).toBeVisible();
+		await expect(pop).not.toHaveAttribute('data-tr-menu-fit');
+		expect(await pop.evaluate((el: HTMLElement) => el.style.getPropertyValue('--tr-menu-max-h'))).toBe('');
 	});
 });

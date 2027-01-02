@@ -29,7 +29,7 @@
 	import Menu from './Menu.svelte';
 	import { consumeEscape } from '../popover.js';
 	import { observeResize } from '../env.js';
-	import { MENU_MARGIN, naturalHeight, viewBottom, onViewportResize } from '../menu-fit.js';
+	import { MENU_MARGIN, naturalHeight, viewBottom, viewTop, onViewportResize } from '../menu-fit.js';
 	import { longPress as pressOn, LONG_PRESS_MS } from '../tip.js';
 	import type { MenuEntry } from '../types.js';
 
@@ -132,12 +132,13 @@
 		if (!p || !el) return;
 		const clamp = (v: number, size: number, view: number) => Math.min(Math.max(4, v), Math.max(4, view - size - 4));
 		const fit = () => {
-			const w = el.getBoundingClientRect().width, h = naturalHeight(el), vh = viewBottom(), room = vh - 2 * MENU_MARGIN;
+			// the visible viewport: below what iOS pans out of view, above the keyboard
+			const w = el.getBoundingClientRect().width, h = naturalHeight(el), vt = viewTop(), vh = viewBottom(), room = vh - vt - 2 * MENU_MARGIN;
 			cap = h > room ? Math.max(0, room - (el.offsetHeight - el.clientHeight)) : undefined;
-			pos = { left: clamp(p.x, w, innerWidth), top: h > room ? MENU_MARGIN : clamp(p.y, h, vh) };
+			pos = { left: clamp(p.x, w, innerWidth), top: h > room ? vt + MENU_MARGIN : Math.min(Math.max(vt + 4, p.y), Math.max(vt + 4, vh - h - 4)) };
 		};
 		fit();
-		const stopResize = observeResize(el, fit), stopViewport = onViewportResize(fit);
+		const stopResize = observeResize(el, fit), stopViewport = onViewportResize(() => fit());
 		return () => { stopResize(); stopViewport(); };
 	});
 </script>

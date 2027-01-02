@@ -5,7 +5,7 @@
 	import type { Snippet } from 'svelte';
 	import { ensureId, consumeEscape } from '../popover.js';
 	import { showTopLayer, observeResize } from '../env.js';
-	import { MENU_MARGIN, naturalHeight, viewBottom, onViewportResize } from '../menu-fit.js';
+	import { MENU_MARGIN, naturalHeight, viewBottom, viewTop, onViewportResize } from '../menu-fit.js';
 
 	/**
 	 * Anchored surface. By default it is shown in the browser's top layer (`popover="manual"`) and positioned against the
@@ -90,7 +90,10 @@
 		const fit = fitted;
 		// never wider than the viewport, whatever the anchor's width or `minWidth` ask for
 		const floor = (anchorW: number) => Math.min(Math.max(fit ? 0 : anchorW, minWidth ?? 0), Math.max(0, window.innerWidth - 8));
-		const place = () => {
+		// the side a menu opened on: kept while only the visual viewport (the keyboard animating) or the content size changes, so it does not jump under
+		// the finger (its own height limit changing would otherwise flip it); chosen again when the window is resized or the page scrolls
+		let menuAbove = false;
+		const place = (keepSide = false) => {
 			const r = host.getBoundingClientRect();
 			// align is logical: in RTL the start edge is the anchor's right edge
 			const right = (align === 'end') !== (getComputedStyle(host).direction === 'rtl');
@@ -117,8 +120,8 @@
 			let fitH = h, limit: number | undefined;
 			if (menu) {
 				// a menu that fits on neither side opens on the side with more room and scrolls inside it
-				const down = vh - r.bottom - 4 - MENU_MARGIN, up = r.top - 4 - MENU_MARGIN;
-				above = h > down && (h <= up || up > down);
+				const down = vh - r.bottom - 4 - MENU_MARGIN, up = r.top - viewTop() - 4 - MENU_MARGIN;
+				above = menuAbove = keepSide ? menuAbove : h > down && (h <= up || up > down);
 				const room = above ? up : down;
 				if (h > room) { fitH = Math.max(0, room); limit = Math.max(0, room - (el!.offsetHeight - el!.clientHeight)); }
 			}
@@ -143,10 +146,10 @@
 		keyTarget.addEventListener('keydown', key as EventListener);
 		// scrolling inside the popover (a long menu) moves nothing
 		const scrolled = (e: Event) => { if (!el!.contains(e.target as Node)) place(); };
-		const stopViewport = onViewportResize(place);
+		const stopViewport = onViewportResize((visualOnly) => place(visualOnly));
 		if (fixed) window.addEventListener('scroll', scrolled, true);
 		// Content that changes size while open (e.g. loaded asynchronously) moves the edge it grows from
-		const stopResize = fixed ? observeResize(el, place) : undefined;
+		const stopResize = fixed ? observeResize(el, () => place(true)) : undefined;
 		return () => {
 			stopResize?.();
 			window.removeEventListener('pointerdown', down);

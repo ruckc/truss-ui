@@ -10,7 +10,7 @@
 	import { tick } from 'svelte';
 	import { useLabels } from '../labels.js';
 	import { scrollIntoViewIfPossible } from '../env.js';
-	import { MENU_MARGIN, naturalHeight, viewBottom, onViewportResize } from '../menu-fit.js';
+	import { MENU_MARGIN, naturalHeight, viewBottom, viewTop, onViewportResize, typeahead as typeaheadMs } from '../menu-fit.js';
 	import Icon from '../icons/Icon.svelte';
 	import MenuItemBody, { itemAria } from './MenuItemBody.svelte';
 	import Menu from './Menu.svelte';
@@ -87,18 +87,35 @@
 	 * (`style.setProperty`, allowed by a CSP without `'unsafe-inline'`), as `cssvars` does.
 	 */
 	const M = 4;
+	/**
+	 * Closes the open submenu when what it sits beside moves (the parent menu or the page scrolled), as native menus do. Focus inside it returns to
+	 * its item first, so it is not dropped to <body> (where Escape and the arrows would no longer reach the menu).
+	 */
+	function closeSub() {
+		const sub = root?.querySelector<HTMLElement>(':scope > li > .sub');
+		if (sub?.contains(document.activeElement)) sub.parentElement!.querySelector<HTMLElement>(':scope > button, :scope > span > button')!.focus({ preventScroll: true });
+		openSub = null;
+	}
+	/** Hovering a row opens its submenu, or closes the open one (focus inside it first returning to its item, as in `closeSub`). */
+	function hoverRow(it: MenuItem, i: number) {
+		const next = it.items && !it.disabled ? i : null;
+		if (next !== openSub) closeSub();
+		openSub = next;
+	}
 	const fitSub = (node: HTMLElement) => {
 		let at = { left: 0, top: 0 };
 		const set = (k: string, v: string | undefined) => (v == null ? node.style.removeProperty(k) : node.style.setProperty(k, v));
 		const mark = (k: string, on: boolean) => (on ? node.setAttribute(k, 'true') : node.removeAttribute(k));
 		const place = () => {
-			const r = node.getBoundingClientRect(), li = node.parentElement!.getBoundingClientRect();
-			const w = r.width, h = naturalHeight(node), vh = viewBottom(), room = vh - 2 * MENU_MARGIN, tall = h > room;
-			const x = li.right + 2 + w > innerWidth - M && li.left - 2 - w >= M;
-			const y = !tall && li.top - 5 + h > vh - M && li.bottom + 5 - h >= M;
+			// sideways it sits 2px inside the parent menu's edge (the item's edge plus the menu's padding, and past the scrollbar gutter of a parent that scrolls)
+			const r = node.getBoundingClientRect(), li = node.parentElement!.getBoundingClientRect(), pm = root.getBoundingClientRect();
+			// the visible viewport: below what iOS pans out of view, above the keyboard
+			const w = r.width, h = naturalHeight(node), vt = viewTop(), vh = viewBottom(), room = vh - vt - 2 * MENU_MARGIN, tall = h > room;
+			const x = pm.right - 2 + w > innerWidth - M && pm.left + 2 - w >= M;
+			const y = !tall && li.top - 5 + h > vh - M && li.bottom + 5 - h >= vt + M;
 			// flipped sides are mirrored, then whatever still overhangs is shifted back (the left edge wins when it is wider than the viewport)
-			const left = Math.max(M, Math.min(x ? li.left - 2 - w : li.right + 2, innerWidth - M - w));
-			const top = tall ? MENU_MARGIN : Math.max(M, Math.min(y ? li.bottom + 5 - h : li.top - 5, vh - M - h));
+			const left = Math.max(M, Math.min(x ? pm.left + 2 - w : pm.right - 2, innerWidth - M - w));
+			const top = tall ? vt + MENU_MARGIN : Math.max(vt + M, Math.min(y ? li.bottom + 5 - h : li.top - 5, vh - M - h));
 			// fixed is against the viewport, unless an ancestor's transform (the popover's opening animation) makes it the containing block
 			at = { left: Math.round(left - (r.left - at.left)), top: Math.round(top - (r.top - at.top)) };
 			mark('data-flip-x', x);
@@ -110,12 +127,16 @@
 		};
 		place();
 		// an ancestor still animating in (the popover's rise) is the containing block only until it ends: place again then, against the viewport
+		// (an endless animation on an ancestor never finishes: it is not waited for)
 		let live = true;
 		const moving: Animation[] = [];
-		for (let a = node.parentElement; a; a = a.parentElement) moving.push(...a.getAnimations());
+		for (let a = node.parentElement; a; a = a.parentElement) moving.push(...a.getAnimations().filter((an) => an.effect?.getTiming().iterations !== Infinity));
 		Promise.allSettled(moving.map((a) => a.finished)).then(() => live && place());
-		const stop = onViewportResize(place);
-		return () => { live = false; stop(); };
+		const stop = onViewportResize(() => place());
+		// the page (or any other scroller but the submenu itself) scrolling moves its item away from it: it closes
+		const scrolled = (e: Event) => { if (!node.contains(e.target as Node)) closeSub(); };
+		addEventListener('scroll', scrolled, true);
+		return () => { live = false; stop(); removeEventListener('scroll', scrolled, true); };
 	};
 	/** A link's `rel`: as given, else `noopener noreferrer` for a new tab. */
 	/** Any target but the current browsing context (`_self`, `_parent`, `_top`) opens a new tab the first time, named targets included (#317). */
@@ -134,19 +155,22 @@
 		// close after the browser (or router) has handled the click, so the anchor is still in the DOM for it
 		setTimeout(() => onclose?.(), 0);
 	}
-	/** Type-ahead: printable keys typed within half a second of each other move to the next item whose label starts with them; one letter repeated cycles through the items starting with it. */
+	/**
+	 * Type-ahead: printable keys typed within half a second of each other (`typeahead.ms`) move to the next item whose label starts with them; one letter
+	 * repeated cycles through the items starting with it. Space with nothing typed activates the item; typed after other keys it extends the search (APG).
+	 */
 	let typed = '', typedAt = 0;
 	function typeahead(e: KeyboardEvent, els: HTMLElement[], i: number): boolean {
-		if (e.key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey) return false;
-		if (e.timeStamp - typedAt > 500) typed = '';
+		if (e.key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return false;
+		if (e.timeStamp - typedAt > typeaheadMs.ms) typed = '';
 		if (e.key === ' ' && !typed) return false; // Space activates the item
 		typedAt = e.timeStamp;
-		typed += e.key.toLowerCase();
+		typed += e.key.toLocaleLowerCase();
 		e.preventDefault();
 		const q = [...typed].every((c) => c === typed[0]) ? typed[0] : typed;
 		for (let k = q.length > 1 ? 0 : 1; k <= els.length; k++) {
 			const b = els[(i + k) % els.length];
-			if ((items[Number(b.dataset.i)] as MenuItem).label.toLowerCase().startsWith(q)) { openSub = null; focusItem(b); break; }
+			if ((items[Number(b.dataset.i)] as MenuItem).label.trimStart().toLocaleLowerCase().startsWith(q)) { openSub = null; focusItem(b); break; }
 		}
 		return true;
 	}
@@ -173,8 +197,8 @@
 	}
 </script>
 
-<!-- a parent menu that scrolls leaves a submenu open beside nothing: it closes -->
-<ul class="menu" role="menu" data-tr-popover data-tr-fit data-tr-owner={owner} aria-label={label} bind:this={root} onkeydown={onKey} onscroll={() => (openSub = null)}>
+<!-- a parent menu that scrolls leaves a submenu open beside nothing: it closes (closeSub) -->
+<ul class="menu" role="menu" data-tr-popover data-tr-fit data-tr-owner={owner} aria-label={label} bind:this={root} onkeydown={onKey} onscroll={closeSub}>
 	{#each items as it, i}
 		{#if 'divider' in it}
 			<li role="separator" class="sep"></li>
@@ -186,7 +210,7 @@
 				<span class="htext"><span class="hlbl">{it.label}</span>{#if it.description}<span class="hdesc">{it.description}</span>{/if}</span>
 			</li>
 		{:else if isItem(it)}
-			<li role="none" data-has-act={actionOf(it) ? '' : undefined} onpointerenter={() => (openSub = it.items && !it.disabled ? i : null)}>
+			<li role="none" data-has-act={actionOf(it) ? '' : undefined} onpointerenter={() => hoverRow(it, i)}>
 				{#snippet entry()}
 				{#if it.href && !it.items && !it.disabled}
 					<a href={it.href} target={it.target} rel={relOf(it)} data-i={i} role="menuitem" data-danger={it.danger} data-rich={it.description ? '' : undefined} {...itemAria(it, `${uid}-${i}`)} onclick={(e) => follow(e, it)}>
@@ -226,7 +250,7 @@
 	.menu { margin: 0; padding: 4px; list-style: none; min-width: 180px; }
 	/* #455: a menu directly inside a surface that limits its height (`data-tr-menu-fit`, `--tr-menu-max-h`: Popover, ContextMenu, a submenu) scrolls
 	   within it, headers and dividers included; the gutter is kept so the scrollbar shifts nothing, and scrolling to its end does not scroll the page */
-	:global([data-tr-menu-fit]) > .menu { max-height: calc(var(--tr-menu-max-h) - 8px); overflow: hidden auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+	:global([data-tr-menu-fit]) > .menu { max-height: calc(var(--tr-menu-max-h) - 8px); /* less the 4px padding at each end (.menu above), so the var is the surface's content height */ overflow: hidden auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
 	li { min-width: 0; }
 	li { position: relative; }
 	button, a { display: flex; align-items: center; gap: 8px; width: 100%; height: var(--tr-control-h); padding: 0 8px; border: 0; border-radius: var(--tr-radius-item, var(--tr-radius-sm)); background: none; color: var(--tr-on-surface); font: inherit; text-align: left; text-decoration: none; white-space: nowrap; cursor: pointer; box-sizing: border-box; }
