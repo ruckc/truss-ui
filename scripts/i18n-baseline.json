@@ -1,4 +1,14 @@
 {
+	"src/lib/dock.ts": [
+		"{}.active: expected a string",
+		"{}.children: expected a non-empty array",
+		"{}.dir: expected \"row\" or \"column\"",
+		"{}.id: expected a non-empty string",
+		"{}.sizes: expected {} numbers",
+		"{}.tabs: expected an array of strings",
+		"{}.type: expected \"group\" or \"split\"",
+		"{}: expected a group or a split"
+	],
 	"src/lib/rrule.ts": [
 		"MINUTELY, HOURLY, DAILY, WEEKLY, MONTHLY or YEARLY"
 	]

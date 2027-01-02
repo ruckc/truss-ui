@@ -56,6 +56,10 @@
       "types": "./dist/types/edtf.d.ts",
       "default": "./dist/src/edtf.js"
     },
+    "./dock": {
+      "types": "./dist/types/dock.d.ts",
+      "default": "./dist/src/dock.js"
+    },
     "./tokens.css": "./dist/src/styles/tokens.css"
   },
   "files": [
