@@ -208,6 +208,7 @@ export class Scene {
 		}
 		this.order = [...next.values()].sort((a, b) => Number(b.kind === 'themeline') - Number(a.kind === 'themeline') || byRank(a, b));
 		this.rank = new Map(this.order.map((e, i) => [e.id, i]));
+		this.order.forEach((e, i) => this.eIndex.retag(e.id, i));
 		this.themelines = this.order.filter((e) => e.kind === 'themeline').map((e) => e.id);
 	}
 
@@ -236,6 +237,7 @@ export class Scene {
 			if (dirty) {
 				this.linkOrder = [...next.values()].sort(byRank);
 				this.linkRank = new Map(this.linkOrder.map((l, i) => [l.id, i]));
+				this.linkOrder.forEach((l, i) => this.lIndex.retag(l.id, i));
 				const fan = fanOffsets(this.linkOrder);
 				for (const [id, off] of fan) if (this.fan.get(id) !== off) relayout.add(id);
 				this.fan = fan;
@@ -311,7 +313,8 @@ export class Scene {
 		const g = entityGeom(e, { x: Number.isFinite(x) ? x : 0, y: Number.isFinite(e.y) ? e.y : 0 }, this.measure, this.format, span);
 		this.eg.set(id, g);
 		if (e.kind === 'themeline') this.eIndex.delete(id);
-		else this.eIndex.set(id, g.bounds);
+		// the index keeps each item's paint order (a new item's is set once the order is sorted again)
+		else this.eIndex.set(id, g.bounds, this.rank.get(id) ?? -1);
 	}
 
 	private anchor(end: NetworkLink['from']): Anchor | null {
@@ -339,7 +342,7 @@ export class Scene {
 		const w = (shown!.width ?? 1.5) + 12;
 		let box = { x: g.bbox.x - w, y: g.bbox.y - w, width: g.bbox.width + 2 * w, height: g.bbox.height + 2 * w };
 		if (g.label) box = union(box, g.label);
-		this.lIndex.set(id, box);
+		this.lIndex.set(id, box, this.linkRank.get(id) ?? -1);
 	}
 
 	/** Shows (or, with `null`, stops showing) a gesture's values for an entity or a link; its geometry and its links' follow. */
@@ -372,7 +375,7 @@ export class Scene {
 		const flags = this.eFlags;
 		flags.fill(0, 0, n);
 		for (const id of this.themelines) flags[this.rank.get(id)!] = 1;
-		this.eIndex.each(r, (id) => (flags[this.rank.get(id)!] = 1));
+		this.eIndex.each(r, (_, rank) => (flags[rank] = 1));
 		const out = this.eOut;
 		out.length = 0;
 		for (let i = 0; i < n; i++) if (flags[i] && !skip(this.order[i].id)) out.push(this.order[i]);
@@ -385,11 +388,30 @@ export class Scene {
 		if (this.lFlags.length < n) this.lFlags = new Uint8Array(n * 2);
 		const flags = this.lFlags;
 		flags.fill(0, 0, n);
-		this.lIndex.each(r, (id) => (flags[this.linkRank.get(id)!] = 1));
+		this.lIndex.each(r, (_, rank) => (flags[rank] = 1));
 		const out = this.lOut;
 		out.length = 0;
 		for (let i = 0; i < n; i++) if (flags[i] && !skip(this.linkOrder[i])) out.push(this.linkOrder[i]);
 		return out;
+	}
+
+	/**
+	 * The items a gesture shows somewhere else than the document, in paint order: the overridden entities, and the drawable links that are
+	 * overridden or end at an overridden entity. Its cost follows the overrides, not the size of the chart.
+	 */
+	liveItems(): { entities: NetworkEntity[]; links: NetworkLink[] } {
+		const es = new Set<Id>();
+		const ls = new Set<Id>();
+		for (const id of this.overrides.keys()) {
+			if (this.links.has(id)) ls.add(id);
+			else if (this.entities.has(id)) {
+				es.add(id);
+				for (const l of this.adj.get(id) ?? []) ls.add(l);
+			}
+		}
+		const entities = [...es].sort((a, b) => this.rank.get(a)! - this.rank.get(b)!).map((id) => this.entities.get(id)!);
+		const links = [...ls].filter((id) => this.lg.has(id)).sort((a, b) => this.linkRank.get(a)! - this.linkRank.get(b)!).map((id) => this.links.get(id)!);
+		return { entities, links };
 	}
 
 	/** Whether both ends of a link are present (a dangling link is not drawn, hit or listed). */

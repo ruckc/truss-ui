@@ -335,4 +335,43 @@ test.describe('helpers', () => {
 		expect(r.extentLine).toEqual({ x: 0, y: expect.closeTo(278.5, 1), width: 0, height: expect.any(Number) });
 		expect(r.extentNone).toBeNull();
 	});
+
+	test('the items a gesture moves come from its overrides, in paint order; culling keeps the paint order as items come, go and move (#458)', async ({ h }) => {
+		const r = await h.page.evaluate(() => {
+			const lib = (window as any).__h.lib;
+			const sc = new lib.networkScene.Scene((t: string, s: number) => t.length * s * 0.5, () => 'date');
+			const box = (id: string, x: number, z?: number) => ({ id, kind: 'box', x, y: 0, width: 40, height: 20, z });
+			const ids = (xs: { id: string }[]) => xs.map((x) => x.id);
+			const all = { x: -1000, y: -1000, width: 3000, height: 2000 };
+			let ents = [box('a', 0), box('b', 100), box('c', 200)];
+			const links = [{ id: 'ab', from: 'a', to: 'b' }, { id: 'bc', from: 'b', to: 'c' }, { id: 'ca', from: 'c', to: 'a' }, { id: 'aq', from: 'a', to: 'q' }];
+			sc.sync(ents, links);
+			const none = sc.liveItems();
+			// an entity (its links come along, the dangling one has no geometry), a link, and an id the chart does not know
+			sc.override('a', { x: 10 });
+			sc.override('bc', { bends: [{ x: 150, y: 50 }] });
+			sc.override('zz', { x: 1 });
+			const live = sc.liveItems();
+			sc.override('a', null);
+			sc.override('bc', null);
+			sc.override('zz', null);
+			const first = ids(sc.visibleEntities(all));
+			// a new entity drawn first (lower z), one drawn last, and one moved: the order the index hands back follows
+			ents = [box('d', 300, -1), ...ents.map((e) => (e.id === 'b' ? { ...e, z: 5 } : e)), box('e', 400)];
+			sc.sync(ents, [...links, { id: 'de', from: 'd', to: 'e' }]);
+			const resorted = ids(sc.visibleEntities(all));
+			const linkOrder = ids(sc.visibleLinks(all));
+			// a document that only moves things keeps the order without sorting again
+			ents = ents.map((e) => ({ ...e, x: e.x + 1 }));
+			sc.sync(ents, [...links, { id: 'de', from: 'd', to: 'e' }]);
+			const moved = ids(sc.visibleEntities({ x: 250, y: -10, width: 200, height: 50 }));
+			return { none: [none.entities.length, none.links.length], live: [ids(live.entities), ids(live.links)], first, resorted, linkOrder, moved };
+		});
+		expect(r.none).toEqual([0, 0]);
+		expect(r.live).toEqual([['a'], ['ab', 'bc', 'ca']]);
+		expect(r.first).toEqual(['a', 'b', 'c']);
+		expect(r.resorted).toEqual(['d', 'a', 'c', 'e', 'b']);
+		expect(r.linkOrder).toEqual(['ab', 'bc', 'ca', 'de']);
+		expect(r.moved).toEqual(['d', 'e']);
+	});
 });

@@ -7,7 +7,8 @@ const LEVELS = 8;
 const SPAN = 1 << 21;
 const OFF = 1 << 20;
 
-type Entry = { id: Id; rect: Rect; level: number; keys: number[]; stamp: number };
+/** `tag`: a number the owner keeps with the item (its paint order), handed back by `each`. */
+type Entry = { id: Id; rect: Rect; level: number; keys: number[]; stamp: number; tag: number };
 
 /**
  * A multi-level grid ("loose grid") over chart space, for culling and hit testing. Every item goes into the finest level whose cells are at
@@ -27,14 +28,14 @@ export class SpatialIndex {
 		return this.items.size;
 	}
 
-	/** Adds an item or moves it to a new rectangle. */
-	set(id: Id, rect: Rect) {
+	/** Adds an item or moves it to a new rectangle, with the number it carries (see `retag`). */
+	set(id: Id, rect: Rect, tag = -1) {
 		this.delete(id);
 		const size = Math.max(rect.width, rect.height);
 		let level = 0;
 		while (level < LEVELS - 1 && BASE * 4 ** level < size) level++;
 		const keys = cellKeys(rect, BASE * 4 ** level);
-		const e: Entry = { id, rect, level, keys, stamp: 0 };
+		const e: Entry = { id, rect, level, keys, stamp: 0, tag };
 		const cells = this.levels[level];
 		for (const k of keys) {
 			const list = cells.get(k);
@@ -70,32 +71,59 @@ export class SpatialIndex {
 		this.ext = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
 	}
 
+	/** Changes the number an item carries (nothing for an unknown id). */
+	retag(id: Id, tag: number) {
+		const e = this.items.get(id);
+		if (e) e.tag = tag;
+	}
+
 	rect(id: Id): Rect | undefined {
 		return this.items.get(id)?.rect;
 	}
 
-	/** Calls `visit` once for every item whose rectangle intersects `r`. */
-	each(r: Rect, visit: (id: Id) => void) {
+	/** Calls `visit` once for every item whose rectangle intersects `r`, with the number it carries. */
+	each(r: Rect, visit: (id: Id, tag: number) => void) {
 		const x = this.ext;
 		if (r.x <= x.x0 && r.y <= x.y0 && r.x + r.width >= x.x1 && r.y + r.height >= x.y1) {
-			for (const id of this.items.keys()) visit(id);
+			for (const e of this.items.values()) visit(e.id, e.tag);
 			return;
 		}
 		const stamp = ++this.stamp;
+		const rx0 = r.x;
+		const ry0 = r.y;
+		const rx1 = r.x + r.width;
+		const ry1 = r.y + r.height;
+		// every item once (the stamp), when its rectangle intersects r; no allocation (this runs for every frame's culling)
+		const scan = (list: Entry[]) => {
+			for (let i = 0; i < list.length; i++) {
+				const e = list[i];
+				if (e.stamp === stamp) continue;
+				e.stamp = stamp;
+				const b = e.rect;
+				if (b.x <= rx1 && rx0 <= b.x + b.width && b.y <= ry1 && ry0 <= b.y + b.height) visit(e.id, e.tag);
+			}
+		};
 		for (let level = 0; level < LEVELS; level++) {
 			if (!this.counts[level]) continue;
 			const cells = this.levels[level];
 			const cell = BASE * 4 ** level;
-			const [x0, y0, x1, y1] = cellRange(r, cell);
+			const x0 = Math.floor(rx0 / cell);
+			const y0 = Math.floor(ry0 / cell);
+			const x1 = Math.floor(rx1 / cell);
+			const y1 = Math.floor(ry1 / cell);
 			// more cells to visit than there are cells holding anything: walk the occupied cells instead
-			const visitCells = (x1 - x0 + 1) * (y1 - y0 + 1) > cells.size ? scanOccupied(cells, x0, y0, x1, y1) : rangeKeys(x0, y0, x1, y1);
-			for (const k of visitCells) {
-				for (const e of cells.get(k) ?? []) {
-					if (e.stamp === stamp) continue;
-					e.stamp = stamp;
-					if (intersects(e.rect, r)) visit(e.id);
+			if ((x1 - x0 + 1) * (y1 - y0 + 1) > cells.size) {
+				for (const [k, list] of cells) {
+					const cx = Math.floor(k / SPAN) - OFF;
+					const cy = (k % SPAN) - OFF;
+					if (cx >= x0 && cx <= x1 && cy >= y0 && cy <= y1) scan(list);
 				}
-			}
+			} else
+				for (let cx = x0; cx <= x1; cx++)
+					for (let cy = y0; cy <= y1; cy++) {
+						const list = cells.get(key(cx, cy));
+						if (list) scan(list);
+					}
 		}
 	}
 
@@ -119,16 +147,6 @@ const key = (cx: number, cy: number) => (cx + OFF) * SPAN + (cy + OFF);
 function rangeKeys(x0: number, y0: number, x1: number, y1: number): number[] {
 	const out: number[] = [];
 	for (let cx = x0; cx <= x1; cx++) for (let cy = y0; cy <= y1; cy++) out.push(key(cx, cy));
-	return out;
-}
-
-function scanOccupied(cells: Map<number, Entry[]>, x0: number, y0: number, x1: number, y1: number): number[] {
-	const out: number[] = [];
-	for (const k of cells.keys()) {
-		const cx = Math.floor(k / SPAN) - OFF;
-		const cy = (k % SPAN) - OFF;
-		if (cx >= x0 && cx <= x1 && cy >= y0 && cy <= y1) out.push(k);
-	}
 	return out;
 }
 

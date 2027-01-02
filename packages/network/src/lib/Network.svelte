@@ -596,7 +596,10 @@
 		invalidate();
 	}
 	function onpointermove(e: PointerEvent) {
+		const z = view.zoom;
 		editor.pointerMove(e);
+		// a pinch: the overview layer is scaled from its first frame
+		if (view.zoom !== z) layer.zoomedAt = performance.now();
 		cursor(editor.toChart({ x: e.clientX, y: e.clientY }));
 	}
 	function onpointerup(e: PointerEvent) {
@@ -605,7 +608,9 @@
 	}
 	function onwheel(e: WheelEvent) {
 		e.preventDefault();
+		const z = view.zoom;
 		editor.wheel(e);
+		if (view.zoom !== z) layer.zoomedAt = performance.now();
 	}
 
 	/* ───────────── keyboard ───────────── */

@@ -110,11 +110,13 @@ export function draw(ctx: CanvasRenderingContext2D, scene: Scene, s: DrawState):
 	if (s.axis?.time.breaks.length) drawBreakLines(ctx, s.axis.time, s, vr);
 	for (const id of scene.themelines) if (!s.hidden.has(id)) drawThemeLine(ctx, scene.entities.get(id) as NetworkEntity & { kind: 'themeline' }, scene.eg.get(id)!, s, vr);
 	if (z >= LOD_DOT || !overview(ctx, scene, s)) {
-		// links first: the next visible* call reuses its array, so draw each before asking for the other
-		const links = scene.visibleLinks(cull, (l) => !scene.isShown(l.id, s.hidden));
+		// links first: the next visible* call reuses its array, so draw each before asking for the other. With nothing hidden every indexed
+		// link is shown (the index holds drawable links only): no test per link
+		const hiding = s.hidden.size > 0;
+		const links = scene.visibleLinks(cull, hiding ? (l) => !scene.isShown(l.id, s.hidden) : undefined);
 		count = links.length;
 		drawLinks(ctx, scene, links, s);
-		const entities = scene.visibleEntities(cull, (id) => s.hidden.has(id));
+		const entities = scene.visibleEntities(cull, hiding ? (id) => s.hidden.has(id) : undefined);
 		count += entities.length;
 		if (z < LOD_DOT) drawDots(ctx, scene, entities, s);
 		else for (const e of entities) if (e.kind !== 'themeline') drawEntity(ctx, e, scene.eg.get(e.id)!, s);
@@ -205,23 +207,39 @@ export function linkStroke(s: Pick<DrawState, 'colors' | 'palette'>, l: NetworkL
 	return { color: accent(s, l) ?? s.palette.outline, width: Math.max(0.5, l.width ?? 1.5), style: (l.style ?? 'solid') as LineStyle };
 }
 
+type StrokeMemo = { palette: Palette | null; colors: ColorCache | null; map: WeakMap<NetworkLink, { st: ReturnType<typeof linkStroke>; key: string }> };
+const strokeMemos = new WeakMap<Layer, StrokeMemo>();
+
+/**
+ * Each link object's stroke and batch key, worked out once while the colours stay the same (a new palette or colour cache starts afresh; a
+ * changed link is a new object). Kept per chart, by its overview layer.
+ */
+function strokeMemo(s: Pick<DrawState, 'layer' | 'palette' | 'colors'>): StrokeMemo['map'] {
+	let m = strokeMemos.get(s.layer);
+	if (!m || m.palette !== s.palette || m.colors !== s.colors) strokeMemos.set(s.layer, (m = { palette: s.palette, colors: s.colors, map: new WeakMap() }));
+	return m.map;
+}
+
 function tracePath(ctx: CanvasRenderingContext2D | Path2D, g: LinkGeom) {
 	ctx.moveTo(g.a.x, g.a.y);
 	if (g.ctrl) ctx.quadraticCurveTo(g.ctrl.x, g.ctrl.y, g.b.x, g.b.y);
-	else for (const p of g.path.slice(1)) ctx.lineTo(p.x, p.y);
+	else for (let i = 1; i < g.path.length; i++) ctx.lineTo(g.path[i].x, g.path[i].y);
 }
 
+/** An arrowhead, for a fill (which closes it: an explicit closePath costs more than the triangle on a path holding many heads). */
 function arrow(ctx: CanvasRenderingContext2D, tip: Point, ang: number, size: number) {
 	ctx.moveTo(tip.x, tip.y);
 	ctx.lineTo(tip.x - size * Math.cos(ang - 0.42), tip.y - size * Math.sin(ang - 0.42));
 	ctx.lineTo(tip.x - size * Math.cos(ang + 0.42), tip.y - size * Math.sin(ang + 0.42));
-	ctx.closePath();
 }
 
 /** Links batched by stroke (colour, width, dash, dimming) into one path each, then arrowheads and labels. */
 function drawLinks(ctx: CanvasRenderingContext2D, scene: Scene, links: NetworkLink[], s: DrawState) {
 	const z = s.view.zoom;
 	const batches = new Map<string, { st: ReturnType<typeof linkStroke>; dim: boolean; items: LinkGeom[] }>();
+	// far out, dashes and widths are invisible: one solid batch per colour
+	const far = z < LOD_DOT;
+	const strokes = strokeMemo(s);
 	for (const l of links) {
 		const g = scene.lg.get(l.id)!;
 		if (s.highlighted.has(l.id)) {
@@ -232,13 +250,16 @@ function drawLinks(ctx: CanvasRenderingContext2D, scene: Scene, links: NetworkLi
 			tracePath(ctx, g);
 			ctx.stroke();
 		}
-		const st = linkStroke(s, l);
+		let m = strokes.get(l);
+		if (!m) {
+			const st = linkStroke(s, l);
+			strokes.set(l, (m = { st, key: `${st.color}|${st.width}|${st.style}` }));
+		}
 		const dim = s.dimmed.has(l.id);
-		// far out, dashes and widths are invisible: one solid batch per colour
-		if (z < LOD_DOT) [st.style, st.width] = ['solid', 1 / z];
-		const k = `${st.color}|${st.width}|${st.style}|${dim}`;
+		const base = far ? m.st.color : m.key;
+		const k = dim ? `${base}|dim` : base;
 		let b = batches.get(k);
-		if (!b) batches.set(k, (b = { st, dim, items: [] }));
+		if (!b) batches.set(k, (b = { st: far ? { color: m.st.color, width: 1 / z, style: 'solid' } : m.st, dim, items: [] }));
 		b.items.push(g);
 	}
 	ctx.lineCap = 'round';
@@ -254,19 +275,31 @@ function drawLinks(ctx: CanvasRenderingContext2D, scene: Scene, links: NetworkLi
 	}
 	ctx.setLineDash([]);
 	if (z >= LOD_ARROW) {
+		// consecutive arrowheads of one colour, not dimmed, share one path and one fill (the paint order stays as it is); a dimmed one is
+		// filled on its own, so overlapping translucent heads still add up
+		let run: string | null = null;
 		for (const l of links) {
 			const dir = l.direction ?? 'none';
 			if (dir === 'none') continue;
 			const g = scene.lg.get(l.id)!;
-			const st = linkStroke(s, l);
-			ctx.globalAlpha = s.dimmed.has(l.id) ? 0.25 : 1;
-			ctx.fillStyle = st.color;
-			ctx.beginPath();
+			const st = strokes.get(l)!.st;
+			const dim = s.dimmed.has(l.id);
+			if (run !== null && (dim || st.color !== run)) {
+				ctx.fill();
+				run = null;
+			}
+			if (run === null) {
+				ctx.globalAlpha = dim ? 0.25 : 1;
+				ctx.fillStyle = st.color;
+				ctx.beginPath();
+			}
 			const size = 7 + st.width * 2;
 			if (dir === 'forward' || dir === 'both') arrow(ctx, g.b, g.angB, size);
 			if (dir === 'back' || dir === 'both') arrow(ctx, g.a, g.angA, size);
-			ctx.fill();
+			if (dim) ctx.fill();
+			else run = st.color;
 		}
+		if (run !== null) ctx.fill();
 	}
 	if (z >= LOD_LINK_LABEL) {
 		ctx.font = `${ATTR_FONT}px ${s.palette.font}`;
@@ -476,6 +509,14 @@ export class Layer {
 	y = 0;
 	/** When the layer was last shown scaled (a zoom in progress). */
 	last = 0;
+	/**
+	 * When a zooming gesture (the wheel, a pinch) last changed the view: its first frame scales the layer too, instead of drawing the whole
+	 * chart again just as the gesture starts.
+	 */
+	zoomedAt = 0;
+	/** The chart's extent, and the key it was worked out for. */
+	ext: Rect | null = null;
+	extKey = '';
 }
 
 /** The largest overview layer, in device pixels (about 16 MB). */
@@ -494,10 +535,12 @@ function overview(ctx: CanvasRenderingContext2D, scene: Scene, s: DrawState): bo
 	const key = `${scene.docVersion}|${scene.liveKey}|${s.styleKey}|${dpr}`;
 	const now = performance.now();
 	const ratio = z / layer.zoom;
-	const scaled = layer.key === key && ratio > 0.25 && ratio < 4 && now - layer.last < 150;
+	const scaled = layer.key === key && ratio > 0.25 && ratio < 4 && (now - layer.last < 150 || now - layer.zoomedAt < 150);
 	if (ratio !== 1 && layer.key === key) layer.last = now;
 	if (layer.key !== key || (ratio !== 1 && !scaled)) {
-		const ext = scene.extent(null, (id) => s.hidden.has(id));
+		// the extent, once per document and styles: not again on every frame that finds the layer would be too large (zoomed in too far)
+		if (layer.extKey !== key) [layer.ext, layer.extKey] = [scene.extent(null, (id) => s.hidden.has(id)), key];
+		const ext = layer.ext;
 		if (!ext) return true;
 		const pad = 20 / z;
 		const w = Math.ceil((ext.width + 2 * pad) * z * dpr);
@@ -518,11 +561,11 @@ function overview(ctx: CanvasRenderingContext2D, scene: Scene, s: DrawState): bo
 	ctx.setTransform(1, 0, 0, 1, 0, 0);
 	ctx.drawImage(layer.canvas!, (layer.x - view.x) * z * dpr, (layer.y - view.y) * z * dpr, layer.canvas!.width * k, layer.canvas!.height * k);
 	ctx.restore();
-	// the items a gesture moves, and their links, on top of the layer
+	// the items a gesture moves, and their links, on top of the layer: found from the overrides, not by sifting every item in view
 	if (scene.overrides.size) {
-		const vr = viewRect(view, s.width, s.height);
-		drawLinks(ctx, scene, scene.visibleLinks(vr, (l) => !scene.isShown(l.id, s.hidden) || !isLive(scene, l)), s);
-		drawDots(ctx, scene, scene.visibleEntities(vr, (id) => s.hidden.has(id) || !scene.overrides.has(id)), s);
+		const live = scene.liveItems();
+		drawLinks(ctx, scene, live.links.filter((l) => scene.isShown(l.id, s.hidden)), s);
+		drawDots(ctx, scene, live.entities.filter((e) => !s.hidden.has(e.id)), s);
 	}
 	return true;
 }
@@ -533,31 +576,31 @@ function overview(ctx: CanvasRenderingContext2D, scene: Scene, s: DrawState): bo
  */
 function drawDots(ctx: CanvasRenderingContext2D, scene: Scene, entities: NetworkEntity[], s: DrawState) {
 	const p = s.palette;
-	const batches = new Map<string, Path2D>();
-	const add = (key: string, fn: (path: Path2D) => void) => {
-		let path = batches.get(key);
-		if (!path) batches.set(key, (path = new Path2D()));
-		fn(path);
+	// one path per colour and opacity, in the order each first appears
+	const batches = new Map<string, { color: string; alpha: number; path: Path2D }>();
+	const batch = (color: string, alpha: number) => {
+		const key = alpha === 1 ? color : `${color}|${alpha}`;
+		let b = batches.get(key);
+		if (!b) batches.set(key, (b = { color, alpha, path: new Path2D() }));
+		return b.path;
 	};
 	for (const e of entities) {
 		if (e.kind === 'themeline') continue;
 		const r = scene.eg.get(e.id)!.shape;
-		const round = (e.kind === 'icon' || e.kind === 'circle') && r.width * s.view.zoom >= 4;
-		const color = accent(s, e) ?? (e.kind === 'icon' || e.kind === 'circle' ? p.onSurfaceVariant : p.outline);
-		const dim = s.dimmed.has(e.id) ? 0.25 : 1;
-		if (s.highlighted.has(e.id)) add(`${alpha(p.warning, 0.5)}|1`, (path) => path.rect(r.x - 0.5 * r.width, r.y - 0.5 * r.height, r.width * 2, r.height * 2));
-		add(`${color}|${dim}`, (path) => {
-			if (round) {
-				path.moveTo(r.x + r.width, r.y + r.height / 2);
-				path.arc(r.x + r.width / 2, r.y + r.height / 2, r.width / 2, 0, Math.PI * 2);
-			} else path.rect(r.x, r.y, r.width, r.height);
-		});
+		const disc = e.kind === 'icon' || e.kind === 'circle';
+		const round = disc && r.width * s.view.zoom >= 4;
+		const color = accent(s, e) ?? (disc ? p.onSurfaceVariant : p.outline);
+		if (s.highlighted.has(e.id)) batch(alpha(p.warning, 0.5), 1).rect(r.x - 0.5 * r.width, r.y - 0.5 * r.height, r.width * 2, r.height * 2);
+		const path = batch(color, s.dimmed.has(e.id) ? 0.25 : 1);
+		if (round) {
+			path.moveTo(r.x + r.width, r.y + r.height / 2);
+			path.arc(r.x + r.width / 2, r.y + r.height / 2, r.width / 2, 0, Math.PI * 2);
+		} else path.rect(r.x, r.y, r.width, r.height);
 	}
-	for (const [key, path] of batches) {
-		const [color, a] = key.split('|');
-		ctx.globalAlpha = Number(a);
-		ctx.fillStyle = color;
-		ctx.fill(path);
+	for (const b of batches.values()) {
+		ctx.globalAlpha = b.alpha;
+		ctx.fillStyle = b.color;
+		ctx.fill(b.path);
 	}
 	ctx.globalAlpha = 1;
 }
