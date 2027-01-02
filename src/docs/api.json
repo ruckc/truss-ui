@@ -11412,7 +11412,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Below this width of the workspace itself (not the window), in px, it shows a single tab group holding every shown tab in layout order, with the layout's focused tab current; the layout is kept as it is and comes back, contents still mounted, once the workspace is wider again. Moves that need panes (split, next group, maximize) and dragging are off meanwhile. Default: the app's narrow breakpoint (`narrowBreakpoint()`, 640 unless configured); `0` never collapses."
+				"doc": "Below this width of the workspace itself (its border box, not the window), in px, it shows one page: the focused tab in its group, with an All tabs menu and the arrow keys to switch between every shown tab. Switching there writes nothing; on expanding, the tab picked last becomes the layout's `active` (one `focus` change), and nothing else in the layout changes (`maximized` included). It expands again at `collapseBelow + 8`. Moves that need panes (split, next group, maximize) and dragging are off meanwhile. Default: the app's narrow breakpoint (`narrowBreakpoint()`, 640 unless configured); `0` never collapses."
 			},
 			{
 				"name": "collapsed",
@@ -11422,7 +11422,7 @@
 				"bindable": true,
 				"snippet": false,
 				"callback": false,
-				"doc": "Read-only, bound: whether the workspace is collapsed now (narrower than `collapseBelow`)."
+				"doc": "Bound, read-only: whether the workspace is collapsed (a value the app writes is put back). Its initial value is the guess for the server render and the first paint, until the workspace is measured: pass `true` on phones so they do not flash the wide layout."
 			},
 			{
 				"name": "oncollapse",
@@ -11431,7 +11431,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": true,
-				"doc": "Called when the workspace collapses (`true`) or expands again (`false`)."
+				"doc": "Called when the workspace collapses (`true`) or expands again (`false`), from the first measurement on."
 			},
 			{
 				"name": "onclose",
@@ -11467,7 +11467,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": true,
-				"doc": "Something dragged in from outside the workspace (native drag and drop, a list row say) was dropped: on a group's content area (`{ group }`, stack), near its edge (`{ group, side }`, split) or on its strip (`{ group, index }`, the index in the layout's group). The workspace changes nothing itself: open the tab with `openTab` from `@ruckc/truss-ui/dock`. Tabs dragged inside the workspace never come here."
+				"doc": "Something dragged in from outside the workspace (native drag and drop, a list row say) was dropped: on a group's content area (`{ group }`, stack), near its edge (`{ group, side }`, split) or on its strip (`{ group, index }`, the index in the layout's group). The workspace changes nothing itself: open the tab with `openTab` from `@ruckc/truss-ui/dock`. Never taken: tabs dragged inside the workspace (they move), native drags that start inside it (in a panel's content), drags the content already handled (`preventDefault`), and drags over an input, a textarea or an editable element, so text drops into them still work."
 			},
 			{
 				"name": "acceptDrop",

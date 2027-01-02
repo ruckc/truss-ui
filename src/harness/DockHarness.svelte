@@ -16,7 +16,7 @@
 		labels,
 		page = false,
 		height = 420,
-		collapseBelow,
+		collapseBelow = $bindable(),
 		narrow = $bindable(false),
 		collapsed = $bindable(false),
 		oncollapse,

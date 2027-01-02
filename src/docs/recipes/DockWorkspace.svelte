@@ -153,12 +153,15 @@ Divider: arrows (Shift for larger steps), Home/End to the limits, Enter or doubl
 <h2>Recipe: small screens, overflow, confirmation, focus and drops from outside</h2>
 <p>
 	Below <code>collapseBelow</code> (its own width, by default the app's narrow breakpoint) the workspace shows one page: the focused tab, in its group, with
-	an All tabs button to switch and the arrow keys going through every tab. The layout is not touched and comes back, every content still mounted, when it
-	is wider again; <code>collapsed</code> (bindable, read-only) and <code>oncollapse</code> report it. A strip whose tabs do not fit scrolls, and gets the
+	an All tabs button to switch and the arrow keys going through every tab. Switching there writes nothing; when it is wider again (at
+	<code>collapseBelow</code> + 8px) the layout comes back, every content still mounted, and only its <code>active</code> takes the tab picked last
+	(<code>maximized</code> and everything else stay). <code>collapsed</code> (bindable, read-only) and <code>oncollapse</code> report it; its initial
+	value is the guess for the server render and the first paint, so pass <code>true</code> on phones. A strip whose tabs do not fit scrolls, and gets the
 	same All tabs button (the current tab checked, unsaved and busy tabs marked); the keyboard keeps the focused tab in view. <code>onclose</code> is asked once
 	per action with every tab it closes, and may answer with a promise. The instance's <code>focus(id, 'tab' | 'panel')</code> moves focus after the app
 	changed the layout itself. <code>groupActions</code> adds controls at the end of each strip, <code>empty</code> replaces the "No open tabs" text, and
-	<code>ondropitem</code> takes native drags from outside (filtered by <code>acceptDrop</code>) with the same previews as a tab drag. Moves, splits,
+	<code>ondropitem</code> takes native drags from outside (filtered by <code>acceptDrop</code>) with the same previews as a tab drag; drags that start
+	in a panel, drags the content handles itself and drops into inputs are left alone. Moves, splits,
 	maximize, restore and closes are announced politely.
 </p>
 <pre><code>{moreCode}</code></pre>

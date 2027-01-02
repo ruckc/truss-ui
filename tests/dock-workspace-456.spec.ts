@@ -2,6 +2,7 @@ import { test, expect, formatAxe, type Harness } from './fixtures';
 import { sample, title, wanted } from './helpers';
 import type { Locator } from '@playwright/test';
 import type { DockGroup, DockLayout, DockSplit } from '../src/lib/dock';
+import { DOCK_LAYOUTS } from '../src/harness/dock-fixtures';
 
 // #456: DockWorkspace (tab groups in nested splits, tabs moved by drag, keyboard and menu) and its /dock layout model.
 
@@ -582,7 +583,9 @@ if (wanted('DockWorkspace'))
 			await expect(probe(h, 'c')).toHaveAttribute('data-visible', 'true');
 			await expect(probe(h, 'a')).toHaveAttribute('data-visible', 'false');
 			await expect(h.stage.getByTestId('add-g2')).toHaveCount(1);
-			expect(await layout(h)).toEqual({ ...before, active: 'c' });
+			// switching while collapsed writes nothing
+			expect(await layout(h)).toEqual(before);
+			expect(await h.events('change')).toEqual([]);
 			// the arrows and Ctrl+PageDown go through every tab
 			await h.page.keyboard.press('ArrowRight');
 			await expect(tab(h, /Output/)).toBeFocused();
@@ -612,8 +615,11 @@ if (wanted('DockWorkspace'))
 			expect(await layout(h)).toEqual(nav);
 			const found2 = await h.axe();
 			expect(found2, formatAxe(found2)).toEqual([]);
-			// wide again: the layout as it was, each content still its first instance
+			// wide again: the layout as it was, each content still its first instance; the tab picked last is now the focused one
+			expect(await layout(h)).toEqual(before);
 			await h.set('narrow', false);
+			await expect.poll(async () => (await h.events('change')).map((x) => x.args[1])).toEqual([{ type: 'focus', tab: 'c' }]);
+			expect(await layout(h)).toEqual({ ...before, active: 'c' });
 			await expect(dock).toHaveAttribute('data-collapsed', 'false');
 			await expect.poll(() => h.val('collapsed')).toBe(false);
 			expect((await h.events('collapse')).map((x) => x.args[0])).toEqual([true, false]);
@@ -751,7 +757,8 @@ if (wanted('DockWorkspace'))
 			await tab(h, 'Editor').focus();
 			await h.page.keyboard.press('Delete');
 			await h.page.keyboard.press('Alt+Shift+ArrowRight');
-			await h.page.waitForTimeout(100);
+			// announcements wait one tick after the change; a frame later every one of them has run
+			await h.page.evaluate(() => new Promise((res) => requestAnimationFrame(() => setTimeout(res))));
 			await expect(live(h)).toHaveText('before');
 		});
 
@@ -880,12 +887,182 @@ if (wanted('DockWorkspace'))
 			const c1 = (await area(h, 1).boundingBox())!;
 			await native(c1.x + 4, c1.y + c1.height / 2, 'drop');
 			expect((await h.events('dropitem')).map((e) => e.args[1])).toEqual([{ group: 'g1' }]);
-			// a tab dragged inside: the pointer path, never ondropitem
+			// collapsed, the strip holds the current tab alone: before it, or after it, in its layout group (ghost is hidden)
+			await h.mount('DockWorkspace', { layout: 'unknown' }, { props: { narrow: true } });
+			const only = (await h.stage.locator('.tab').first().boundingBox())!;
+			await native(only.x + 3, only.y + only.height / 2, 'drop');
+			const list = (await h.stage.locator('.list').first().boundingBox())!;
+			await native(list.x + list.width - 4, only.y + only.height / 2, 'drop');
+			expect((await h.events('dropitem')).map((e) => e.args[1])).toEqual([{ group: 'g1', index: 0 }, { group: 'g1', index: 1 }]);
+		});
+
+		test('drops from outside leave alone: drags that start in a panel, drags the content takes, inputs; with no ondropitem nothing is taken', async ({ h }) => {
 			await h.mount('DockWorkspace', { layout: 'split' });
+			/** A native drag: optionally a dragstart on `from`, then dragover and drop at the element under (x, y). Returns whether it was taken. */
+			const native = (x: number, y: number, from?: string) => h.page.evaluate(([px, py, f]) => {
+				const dt = new DataTransfer();
+				dt.setData('text/plain', 'hello');
+				const opts = { bubbles: true, cancelable: true, clientX: px as number, clientY: py as number, dataTransfer: dt };
+				if (f) document.querySelector(f as string)!.dispatchEvent(new DragEvent('dragstart', opts));
+				const at = document.elementFromPoint(px as number, py as number)!;
+				const over = at.dispatchEvent(new DragEvent('dragover', opts));
+				at.dispatchEvent(new DragEvent('drop', opts));
+				if (f) window.dispatchEvent(new DragEvent('dragend', opts));
+				return !over;
+			}, [x, y, from] as const);
 			const c2 = await center(area(h, 2));
-			await drag(h, tab(h, 'Editor'), c2.x, c2.y);
-			expect(await h.events('dropitem')).toEqual([]);
-			expect(await groupsOf(h)).toEqual([['b'], ['c', 'a']]);
+			// a drag that starts in a panel's content (selected text, a link) is not an outside drop
+			expect(await native(c2.x, c2.y, '[data-testid="c-a"]')).toBe(false);
+			await expect(h.stage.locator('.drop')).toHaveCount(0);
+			// once it ended, drags from outside are taken again
+			expect(await native(c2.x, c2.y)).toBe(true);
+			// content that handles the drag itself (preventDefault) keeps it
+			await h.stage.locator('[data-panel="c"]').evaluate((el) => el.addEventListener('dragover', (e) => e.preventDefault()));
+			await h.stage.locator('[data-panel="c"]').evaluate((el) => el.addEventListener('drop', (e) => e.preventDefault()));
+			expect(await native(c2.x, c2.y)).toBe(true);
+			await expect(h.stage.locator('.drop')).toHaveCount(0);
+			// a text drop into an input is the input's
+			const input = await center(h.stage.getByTestId('in-a'));
+			expect(await native(input.x, input.y)).toBe(false);
+			expect((await h.events('dropitem')).map((e) => e.args[1])).toEqual([{ group: 'g2' }]);
+			// no ondropitem: nothing is taken, so a drop handler on the page still gets the drop
+			await h.mount('DockWorkspace', { layout: 'split' }, { omit: ['ondrop'] });
+			await h.page.evaluate(() => { (globalThis as unknown as { __pageDrop: number }).__pageDrop = 0; document.addEventListener('drop', (e) => { if (!e.defaultPrevented) (globalThis as unknown as { __pageDrop: number }).__pageDrop++; }, { once: true }); });
+			const d2 = await center(area(h, 2));
+			expect(await native(d2.x, d2.y)).toBe(false);
+			expect(await h.page.evaluate(() => (globalThis as unknown as { __pageDrop: number }).__pageDrop)).toBe(1);
+			await expect(h.stage.locator('.drop')).toHaveCount(0);
+			// a preview left by a drag that ended elsewhere (over an iframe, outside the window) is cleared
+			await h.mount('DockWorkspace', { layout: 'split' });
+			const e2 = await center(area(h, 2));
+			await h.page.evaluate(([x, y]) => {
+				const dt = new DataTransfer();
+				dt.setData('text/plain', 'x');
+				document.elementFromPoint(x, y)!.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, clientX: x, clientY: y, dataTransfer: dt }));
+			}, [e2.x, e2.y] as const);
+			await expect(h.stage.locator('.drop')).toHaveCount(1);
+			await h.page.evaluate(() => document.body.dispatchEvent(new DragEvent('dragleave', { bubbles: true, relatedTarget: null })));
+			await expect(h.stage.locator('.drop')).toHaveCount(0);
+			await h.page.evaluate(([x, y]) => {
+				const dt = new DataTransfer();
+				document.elementFromPoint(x, y)!.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, clientX: x, clientY: y, dataTransfer: dt }));
+			}, [e2.x, e2.y] as const);
+			await expect(h.stage.locator('.drop')).toHaveCount(1);
+			await h.page.evaluate(() => window.dispatchEvent(new DragEvent('dragend')));
+			await expect(h.stage.locator('.drop')).toHaveCount(0);
+		});
+
+		test('close races: the descriptor or the tab goes while onclose is pending, an unmount, a thenable; a middle click on ⋯ does not close', async ({ h }) => {
+			const errors: string[] = [];
+			h.page.on('pageerror', (err) => errors.push(err.message));
+			const fns = { onclose: '(ev) => (ids) => new Promise((res) => { ev("asked", ids); globalThis.__answer = res; })' };
+			const answer = (v: unknown) => h.page.evaluate((x) => (globalThis as unknown as { __answer: (v: unknown) => void }).__answer(x), v);
+			// the descriptor removed while pending: nothing closes, nothing breaks
+			await h.mount('DockWorkspace', { layout: 'single' }, { fns });
+			await tab(h, 'Editor').focus();
+			await h.page.keyboard.press('Delete');
+			const tabs = await h.val('tabs');
+			const { a: _a, ...rest } = tabs;
+			void _a;
+			await h.set('tabs', rest);
+			await expect(tab(h, 'Editor')).toHaveCount(0);
+			await answer(true);
+			await h.page.evaluate(() => new Promise((res) => requestAnimationFrame(() => setTimeout(res))));
+			expect(await groupsOf(h)).toEqual([['a', 'b', 'c']]);
+			expect((await h.events('change')).filter((e) => (e.args[1] as { type: string }).type !== 'focus')).toEqual([]);
+			// the tab closed and opened again by the app while pending: the old answer does not close the new one
+			await h.mount('DockWorkspace', { layout: 'single' }, { fns });
+			const full = await layout(h);
+			await tab(h, 'Editor').focus();
+			await h.page.keyboard.press('Delete');
+			await h.set('layout', { version: 1, root: { type: 'group', id: 'g1', tabs: ['b', 'c'], active: 'b' }, active: 'b' });
+			await expect(tab(h, 'Editor')).toHaveCount(0);
+			await h.set('layout', full);
+			await expect(tab(h, 'Editor')).toHaveCount(1);
+			await answer(true);
+			await h.page.evaluate(() => new Promise((res) => requestAnimationFrame(() => setTimeout(res))));
+			await expect(tab(h, 'Editor')).toHaveCount(1);
+			// and it can be closed again at once (no stale pending entry)
+			await tab(h, 'Editor').focus();
+			await h.page.keyboard.press('Delete');
+			expect((await h.events('asked')).length).toBe(2);
+			// unmounted while pending: the answer does nothing
+			await h.mount('DockWorkspace', { layout: 'single' }, { fns });
+			await tab(h, 'Editor').focus();
+			await h.page.keyboard.press('Delete');
+			await h.clear();
+			await answer(true);
+			await h.page.evaluate(() => new Promise((res) => requestAnimationFrame(() => setTimeout(res))));
+			// a thenable counts as a promise: repeats wait for it
+			await h.mount('DockWorkspace', { layout: 'single' }, { fns: { onclose: '(ev) => (ids) => ({ then(res) { ev("asked", ids); globalThis.__answer = res; } })' } });
+			await tab(h, 'Editor').focus();
+			await h.page.keyboard.press('Delete');
+			await h.page.keyboard.press('Delete');
+			expect((await h.events('asked')).length).toBe(1);
+			await answer(true);
+			await expect(tab(h, 'Editor')).toHaveCount(0);
+			// a middle click on the ⋯ or close button is not a middle click on the tab
+			await h.mount('DockWorkspace', { layout: 'single' });
+			await h.stage.getByRole('button', { name: 'Preview actions' }).click({ button: 'middle', force: true });
+			await h.stage.getByRole('button', { name: 'Close Preview' }).click({ button: 'middle', force: true });
+			await expect(tab(h, 'Preview')).toHaveCount(1);
+			expect(await h.events('close')).toEqual([]);
+			expect(errors).toEqual([]);
+		});
+
+		test('collapse: maximized survives; the initial collapsed is the first guess; the border-box threshold, its margin, and collapseBelow at runtime', async ({ h }) => {
+			// maximized g1: collapse, switch, expand: only active changes
+			const maxed = { ...structuredClone(DOCK_LAYOUTS.split), maximized: 'g1' };
+			await h.mount('DockWorkspace', { layout: 'split' }, { props: { layout: maxed, narrow: false, collapsed: false }, bind: ['layout', 'tabs', 'narrow', 'collapsed'] });
+			await expect(h.stage.getByRole('tablist')).toHaveCount(1);
+			await h.set('narrow', true);
+			await expect(h.stage.getByTestId('dock')).toHaveAttribute('data-collapsed', 'true');
+			await h.stage.getByRole('button', { name: 'All tabs' }).click();
+			await h.page.getByRole('menuitemcheckbox', { name: /Preview/ }).click();
+			await expect(tab(h, 'Preview')).toBeFocused();
+			expect(await layout(h)).toEqual(maxed);
+			await h.set('narrow', false);
+			await expect(h.stage.getByTestId('dock')).toHaveAttribute('data-collapsed', 'false');
+			await expect.poll(async () => (await layout(h)).active).toBe('b');
+			expect(await layout(h)).toEqual({ ...maxed, active: 'b' });
+			await expect(h.stage.getByRole('tablist')).toHaveCount(1);
+			// the app's initial collapsed: a guess until measured; wide, it expands and reports it once
+			await h.mount('DockWorkspace', { layout: 'split' }, { props: { collapsed: true }, bind: ['layout', 'tabs', 'collapsed'] });
+			await expect(h.stage.getByRole('tablist')).toHaveCount(2);
+			await expect.poll(async () => (await h.events('collapse')).map((e) => e.args[0])).toEqual([false]);
+			// narrow and guessed right: nothing to report
+			await h.mount('DockWorkspace', { layout: 'split' }, { props: { collapsed: true, narrow: true }, bind: ['layout', 'tabs', 'collapsed'] });
+			await expect(h.stage.getByRole('tablist')).toHaveCount(1);
+			await expect(h.stage.getByTestId('dock')).toHaveAttribute('data-collapsed', 'true');
+			expect(await h.events('collapse')).toEqual([]);
+			// the app writing the binding is put back
+			await h.set('collapsed', false);
+			await expect.poll(() => h.val('collapsed')).toBe(true);
+			await expect(h.stage.getByTestId('dock')).toHaveAttribute('data-collapsed', 'true');
+			// the threshold is the border box: 399 collapses, 400 does not; back up, it takes collapseBelow + 8 to expand
+			await h.mount('DockWorkspace', { layout: 'split' }, { props: { collapseBelow: 400, collapsed: false }, bind: ['layout', 'tabs', 'collapsed', 'collapseBelow'] });
+			const dock = h.stage.getByTestId('dock');
+			const width = (px: number) => h.stage.getByTestId('frame').evaluate((el, w) => ((el as HTMLElement).style.width = `${w}px`), px);
+			await width(401);
+			await expect(dock).toHaveAttribute('data-collapsed', 'false');
+			await width(400);
+			await h.page.evaluate(() => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res))));
+			await expect(dock).toHaveAttribute('data-collapsed', 'false');
+			expect(await h.events('collapse')).toEqual([]);
+			await width(399);
+			await expect(dock).toHaveAttribute('data-collapsed', 'true');
+			await width(405);
+			await h.page.evaluate(() => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res))));
+			await expect(dock).toHaveAttribute('data-collapsed', 'true');
+			await width(408);
+			await expect(dock).toHaveAttribute('data-collapsed', 'false');
+			expect((await h.events('collapse')).map((e) => e.args[0])).toEqual([true, false]);
+			// collapseBelow changed at runtime
+			await h.set('collapseBelow', 900);
+			await expect(dock).toHaveAttribute('data-collapsed', 'true');
+			await h.set('collapseBelow', 0);
+			await expect(dock).toHaveAttribute('data-collapsed', 'false');
+			expect((await h.events('collapse')).map((e) => e.args[0])).toEqual([true, false, true, false]);
 		});
 
 		test('busy and dirty marks are in the tab names', async ({ h }) => {

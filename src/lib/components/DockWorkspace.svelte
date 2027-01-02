@@ -179,15 +179,19 @@
 		/** Smallest width and height of a group, in pixels, when a divider is moved. */
 		minSize?: number;
 		/**
-		 * Below this width of the workspace itself (not the window), in px, it shows a single tab group holding every shown tab in layout
-		 * order, with the layout's focused tab current; the layout is kept as it is and comes back, contents still mounted, once the
-		 * workspace is wider again. Moves that need panes (split, next group, maximize) and dragging are off meanwhile. Default: the app's
-		 * narrow breakpoint (`narrowBreakpoint()`, 640 unless configured); `0` never collapses.
+		 * Below this width of the workspace itself (its border box, not the window), in px, it shows one page: the focused tab in its group,
+		 * with an All tabs menu and the arrow keys to switch between every shown tab. Switching there writes nothing; on expanding, the tab
+		 * picked last becomes the layout's `active` (one `focus` change), and nothing else in the layout changes (`maximized` included).
+		 * It expands again at `collapseBelow + 8`. Moves that need panes (split, next group, maximize) and dragging are off meanwhile.
+		 * Default: the app's narrow breakpoint (`narrowBreakpoint()`, 640 unless configured); `0` never collapses.
 		 */
 		collapseBelow?: number;
-		/** Read-only, bound: whether the workspace is collapsed now (narrower than `collapseBelow`). */
+		/**
+		 * Bound, read-only: whether the workspace is collapsed (a value the app writes is put back). Its initial value is the guess for the
+		 * server render and the first paint, until the workspace is measured: pass `true` on phones so they do not flash the wide layout.
+		 */
 		collapsed?: boolean;
-		/** Called when the workspace collapses (`true`) or expands again (`false`). */
+		/** Called when the workspace collapses (`true`) or expands again (`false`), from the first measurement on. */
 		oncollapse?: (collapsed: boolean) => void;
 		/**
 		 * Tabs are about to close, once per user action with every tab it closes: one for the close button, Delete, a middle click or
@@ -203,8 +207,9 @@
 		/**
 		 * Something dragged in from outside the workspace (native drag and drop, a list row say) was dropped: on a group's content area
 		 * (`{ group }`, stack), near its edge (`{ group, side }`, split) or on its strip (`{ group, index }`, the index in the layout's group).
-		 * The workspace changes nothing itself: open the tab with `openTab` from `@ruckc/truss-ui/dock`. Tabs dragged inside the workspace
-		 * never come here.
+		 * The workspace changes nothing itself: open the tab with `openTab` from `@ruckc/truss-ui/dock`. Never taken: tabs dragged inside the
+		 * workspace (they move), native drags that start inside it (in a panel's content), drags the content already handled
+		 * (`preventDefault`), and drags over an input, a textarea or an editable element, so text drops into them still work.
 		 */
 		ondropitem?: (data: DataTransfer, target: DockTarget) => void;
 		/** Which outside drags (by their `DataTransfer.types`) the workspace takes and previews. Default: all of them once `ondropitem` is set. */
@@ -226,13 +231,28 @@
 	const view = $derived(prune(full, known));
 	/** The operations pick only tabs with a descriptor to take a moved or closed tab's place. */
 	const pick = { keep: known };
-	// the workspace's own width: below `collapseBelow` it shows one group (`disp`) and leaves the layout alone
+	// the workspace's own width (border box): below `collapseBelow` it shows one group (`disp`) and leaves the layout alone
 	let width = $state(0);
-	const narrow = $derived(collapseBelow > 0 && width > 0 && width < collapseBelow);
+	/** Expanding again needs this much more than `collapseBelow`, so a width at the edge does not flip back and forth. */
+	const HYSTERESIS = 8;
+	// before the first measurement (server render, first paint) the `collapsed` the app passed is the guess
+	let narrow = $state(untrack(() => collapsed));
+	let reported = untrack(() => collapsed);
+	$effect(() => {
+		const w = width, below = collapseBelow;
+		if (!w) return;
+		untrack(() => {
+			narrow = below > 0 && w < below + (narrow ? HYSTERESIS : 0);
+		});
+	});
 	$effect(() => {
 		const c = narrow;
+		void collapsed;
 		untrack(() => {
-			if (collapsed === c) return;
+			// the binding is ours: a value the app writes is put back
+			if (collapsed !== reported) collapsed = reported;
+			if (!width || c === reported) return;
+			reported = c;
 			collapsed = c;
 			oncollapse?.(c);
 		});
@@ -240,13 +260,28 @@
 	/** Every shown tab, in layout order (what the collapsed workspace switches between). */
 	const allShown = $derived(tabsOf(view));
 	/**
+	 * The tab the collapsed workspace shows: picked there without touching the layout, for as long as the layout's focused tab stays
+	 * what it was when it was picked; else the layout's focused tab.
+	 */
+	let solo = $state<{ id: string; base: string | undefined }>();
+	const current = $derived(solo && solo.base === view.active && allShown.includes(solo.id) ? solo.id : (view.active ?? allShown[0]));
+	// expanding: the tab picked while collapsed becomes the layout's focused tab (only `active` is written)
+	$effect(() => {
+		if (narrow) return;
+		untrack(() => {
+			const id = solo && solo.base === view.active && allShown.includes(solo.id) ? solo.id : undefined;
+			solo = undefined;
+			if (id !== undefined && id !== full.active) apply((l) => ({ ...l, active: id }), { type: 'focus', tab: id });
+		});
+	});
+	/**
 	 * What is on screen: the view, or collapsed, the focused tab's group holding that tab alone (one page; the All tabs button lists the
 	 * rest).
 	 */
 	const disp = $derived.by((): DockLayout => {
 		const t = allShown;
 		if (!narrow || !t.length) return view;
-		const a = view.active ?? t[0];
+		const a = current!;
 		return { version: 1, root: { type: 'group', id: findGroup(view, a)!.id, tabs: [a], active: a }, active: a };
 	});
 	const shown = $derived(disp.maximized ? findNode(disp, disp.maximized)! : disp.root);
@@ -303,6 +338,7 @@
 		});
 
 	function select(id: string) {
+		if (narrow) return void (solo = { id, base: view.active });
 		apply((l) => focusTab(l, id), { type: 'focus', tab: id });
 	}
 	/**
@@ -343,27 +379,36 @@
 		else apply((l) => maximize(l, { tab: id }), { type: 'maximize', group: g.id, tab: id }, () => L.announceMaximize(titleOf(id)));
 		refocus(id);
 	}
-	const closable = (id: string) => desc(id).closable !== false;
+	const closable = (id: string) => known(id) && desc(id).closable !== false;
 	/**
 	 * Closes these tabs as one change (asking `onclose` about each). A focused tab that closed hands focus to the tab the layout now
 	 * focuses; if the layout did not change (a controlled parent that ignored it), focus stays where it is.
 	 */
-	const pending = new Set<string>();
+	/** Tabs waiting for an asynchronous `onclose`, each with a token; a tab that leaves the layout loses its token, so a later answer skips it. */
+	const pending = new Map<string, object>();
+	$effect(() => {
+		const open = new Set(tabsOf(full));
+		untrack(() => { for (const id of [...pending.keys()]) if (!open.has(id)) pending.delete(id); });
+	});
+	let alive = true;
+	$effect(() => () => { alive = false; });
 	async function close(ids: string[]) {
-		const ok = ids.filter((id) => closable(id) && !pending.has(id));
+		let ok = ids.filter((id) => closable(id) && !pending.has(id));
 		if (!ok.length) return;
 		const had = root!.contains(document.activeElement);
 		const asked = onclose?.(ok);
-		if (asked instanceof Promise) {
-			ok.forEach((id) => pending.add(id));
+		if (typeof (asked as PromiseLike<unknown> | undefined)?.then === 'function') {
+			const mine = ok.map((id) => { const t = {}; pending.set(id, t); return [id, t] as const; });
 			let answer: boolean | void = false;
 			try { answer = await asked; } catch { /* a rejected confirmation keeps the tabs */ }
-			ok.forEach((id) => pending.delete(id));
-			if (answer === false) return;
+			ok = mine.filter(([id, t]) => pending.get(id) === t).map(([id]) => id);
+			for (const [id, t] of mine) if (pending.get(id) === t) pending.delete(id);
+			if (!alive || answer === false) return;
 		} else if (asked === false) return;
-		shut(ok, had);
+		shut(ok.filter((id) => closable(id) && !!findGroup(full, id)), had);
 	}
 	function shut(ok: string[], had: boolean) {
+		if (!ok.length) return;
 		const titles = ok.map(titleOf);
 		apply((l) => closeTabs(l, ok, pick), ok.length === 1 ? { type: 'close', tab: ok[0] } : { type: 'closeMany', tabs: ok }, () => L.announceClose(titles));
 		if (had) tick().then(() => { if (!root!.contains(document.activeElement) && full.active !== undefined) refocus(full.active); });
@@ -408,7 +453,7 @@
 		const over: Record<string, boolean> = {};
 		for (const [el, g] of lists) if (el.scrollWidth > el.clientWidth + 1) over[g] = true;
 		if (JSON.stringify(over) !== JSON.stringify(untrack(() => overflow))) overflow = over;
-		if (el0.clientWidth !== untrack(() => width)) width = el0.clientWidth;
+		if (el0.offsetWidth !== untrack(() => width)) width = el0.offsetWidth;
 	}
 	const observer = () => (ro ??= new ResizeObserver(() => measure()));
 	const track = (map: Map<HTMLElement, string>, id: string): Attachment<HTMLElement> => (el) => {
@@ -431,13 +476,15 @@
 	$effect(() => {
 		void shown;
 		void mounted;
+		// titles and marks change the strip's width too (the All tabs button)
+		for (const id of allShown) void [desc(id).title, desc(id).dirty, desc(id).busy, desc(id).icon];
 		measure();
 	});
 
 	function stateOf(id: string): DockContentState {
 		const g = findGroup(disp, id);
 		const r = g && rects[g.id];
-		return { active: view.active === id, visible: visible.has(id), size: { width: r?.w ?? 0, height: r?.h ?? 0 } };
+		return { active: disp.active === id, visible: visible.has(id), size: { width: r?.w ?? 0, height: r?.h ?? 0 } };
 	}
 	function panelVars(id: string) {
 		const g = findGroup(disp, id);
@@ -590,7 +637,7 @@
 		return (narrow ? allShown : g.tabs).map((id) => {
 			const d = desc(id);
 			const meta = [d.dirty ? L.unsavedShort : '', d.busy ? L.busyShort : ''].filter(Boolean).join(', ');
-			return { label: d.title, icon: d.icon, checked: id === (narrow ? view.active : g.active), ...(meta ? { meta } : {}), onselect: () => { select(id); refocus(id); } };
+			return { label: d.title, icon: d.icon, checked: id === (narrow ? current : g.active), ...(meta ? { meta } : {}), onselect: () => { select(id); refocus(id); } };
 		});
 	}
 	function contextFor(g: DockGroup, target: Element | null): MenuEntry[] {
@@ -665,9 +712,29 @@
 	}
 	// ───────────── native drags from outside the workspace (ondropitem): the same targets and previews, no tab of ours moving
 	let outside = $state<Drop | null>(null);
-	const takes = (e: DragEvent) => !!ondropitem && !!e.dataTransfer && (acceptDrop?.([...e.dataTransfer.types]) ?? true);
+	/** A native drag that started inside the workspace (in a panel's content): never an outside drop. */
+	let inner = false;
+	const editable = (t: EventTarget | null) => !!(t as Element | null)?.closest?.('input, textarea, select, [contenteditable]:not([contenteditable="false"])');
+	const takes = (e: DragEvent) =>
+		!!ondropitem && !inner && !e.defaultPrevented && !editable(e.target) && !!e.dataTransfer && (acceptDrop?.([...e.dataTransfer.types]) ?? true);
+	$effect(() => {
+		const clear = () => { outside = null; inner = false; };
+		const leave = (e: DragEvent) => { if (!e.relatedTarget) outside = null; };
+		window.addEventListener('dragend', clear);
+		window.addEventListener('drop', clear);
+		document.addEventListener('dragleave', leave);
+		return () => {
+			window.removeEventListener('dragend', clear);
+			window.removeEventListener('drop', clear);
+			document.removeEventListener('dragleave', leave);
+			outside = null;
+		};
+	});
 	function onOutsideOver(e: DragEvent) {
-		if (drag || !takes(e)) return;
+		if (drag || !takes(e)) {
+			if (!drag) outside = null;
+			return;
+		}
 		e.preventDefault();
 		let t = hit(e.clientX, e.clientY);
 		// collapsed: no panes to split into
@@ -683,7 +750,13 @@
 		outside = null;
 		if (!t || !takes(e)) return;
 		e.preventDefault();
-		const target: DockTarget = 'side' in t ? { group: t.group, side: t.side } : 'stack' in t ? { group: t.group } : { group: t.group, index: fullIndex(t.group, undefined, t.index) };
+		// collapsed, the strip holds the current tab alone: before it or after it in its group
+		const at = (i: number) => {
+			if (!narrow) return fullIndex(t.group, undefined, i);
+			const k = (findNode(full, t.group) as DockGroup).tabs.indexOf(current!);
+			return i === 0 ? k : k + 1;
+		};
+		const target: DockTarget = 'side' in t ? { group: t.group, side: t.side } : 'stack' in t ? { group: t.group } : { group: t.group, index: at(t.index) };
 		ondropitem!(e.dataTransfer!, target);
 	}
 	/** The drop in progress: a tab of ours, or something from outside. */
@@ -710,28 +783,36 @@
 	 * Moves focus to tab `id` (`'tab'`, its tab in the strip) or into its content (`'panel'`), making it the focused tab first, and waiting
 	 * for the layout to show it (call it right after opening a tab). Resolves to whether the tab was there to focus.
 	 */
+	let focusGen = 0;
+	/** The next frame, or a short timeout in a hidden page (no frames run there). */
+	const frame = () => new Promise<void>((res) => (document.hidden ? setTimeout(res, 16) : requestAnimationFrame(() => res())));
 	export async function focus(id: string, where: 'tab' | 'panel' = 'tab'): Promise<boolean> {
+		const gen = ++focusGen;
+		// superseded by a later call, or unmounted meanwhile
+		const stale = () => !alive || gen !== focusGen;
 		for (let i = 0; i < 20; i++) {
 			await tick();
+			if (stale()) return false;
 			if (findGroup(view, id)) break;
-			await new Promise((res) => requestAnimationFrame(res));
+			await frame();
 		}
-		if (!findGroup(view, id)) return false;
-		if (view.active !== id) select(id);
+		if (stale() || !findGroup(view, id)) return false;
+		if (disp.active !== id) select(id);
 		for (let i = 0; i < 20; i++) {
 			await tick();
+			if (stale()) return false;
 			const el = where === 'tab' ? tabEl(id) : root?.querySelector<HTMLElement>(`#${CSS.escape(panelDom(id))}[data-placed="true"]:not([hidden])`);
 			if (el) {
 				el.focus({ preventScroll: where === 'tab' });
 				if (where === 'tab') reveal(el);
 				return true;
 			}
-			await new Promise((res) => requestAnimationFrame(res));
+			await frame();
 		}
 		return false;
 	}
 	function onPanelFocus(id: string) {
-		if (view.active !== id) select(id);
+		if (disp.active !== id) select(id);
 	}
 </script>
 
@@ -773,7 +854,7 @@
 								class="tab" data-tab={id} data-active={id === g.active} data-dragging={drag?.id === id} data-drop={dropMark(g, i)}
 								onpointerdown={(e) => onTabDown(e, id)}
 								onmousedown={(e) => { if (e.button === 1) e.preventDefault(); }}
-								onauxclick={(e) => { if (e.button === 1 && closable(id)) close([id]); }}
+								onauxclick={(e) => { if (e.button === 1 && closable(id) && !(e.target as Element).closest('.more, .close')) close([id]); }}
 							>
 								<button
 									type="button" class="main" role="tab" id={tabDom(id)} aria-selected={id === g.active} tabindex={id === g.active ? 0 : -1}
@@ -802,7 +883,7 @@
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div {...rest} class={['dock', klass]} data-resizing={resizing} data-dragging={!!drag} data-collapsed={narrow} onkeydown={onRootKey}
-	ondragover={onOutsideOver} ondragleave={onOutsideLeave} ondrop={onOutsideDrop} {@attach rootAttach}>
+	ondragover={onOutsideOver} ondragleave={onOutsideLeave} ondrop={onOutsideDrop} ondragstart={() => (inner = true)} {@attach rootAttach}>
 	<div class="tree">{@render node(shown)}</div>
 	<div class="layer">
 		{#each mounted as id (id)}
