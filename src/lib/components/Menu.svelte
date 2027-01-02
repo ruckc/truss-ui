@@ -10,7 +10,7 @@
 	import { tick } from 'svelte';
 	import { useLabels } from '../labels.js';
 	import { scrollIntoViewIfPossible } from '../env.js';
-	import { MENU_MARGIN, naturalHeight, viewBottom, viewTop, onViewportResize, typeahead as typeaheadMs } from '../menu-fit.js';
+	import { MENU_MARGIN, naturalHeight, viewBottom, viewTop, onViewportResize, typeahead as typeaheadMs, menuAim, inTriangle } from '../menu-fit.js';
 	import Icon from '../icons/Icon.svelte';
 	import MenuItemBody, { itemAria } from './MenuItemBody.svelte';
 	import Menu from './Menu.svelte';
@@ -82,8 +82,9 @@
 	/**
 	 * A submenu is `position: fixed` beside its item, so that a parent menu that scrolls (#455) does not clip it. It opens to the right of its item,
 	 * top-aligned; one that would leave the viewport opens on the other side when there is room there (and grows upward from its item's bottom), else it
-	 * is shifted inside the viewport (a phone: it then overlaps its parent rather than leaving the screen). One taller than the viewport less a margin
-	 * at each end fills that height and scrolls. Placed as it opens, and again when the viewport is resized. The position is set through the CSSOM
+	 * is shifted inside the viewport (a phone: it then overlaps its parent rather than leaving the screen). A side that would cover an ancestor menu
+	 * (a third level flipping back over the first) gives way to one that covers none, or else to whichever covers the least (#463). One taller than
+	 * the viewport less a margin at each end fills that height and scrolls. Placed as it opens, and again when the viewport is resized. The position is set through the CSSOM
 	 * (`style.setProperty`, allowed by a CSP without `'unsafe-inline'`), as `cssvars` does.
 	 */
 	const M = 4;
@@ -100,13 +101,45 @@
 	 * A mouse hovering a row opens its submenu, or closes the open one (focus inside it first returning to its item, as in `closeSub`). Touch and pen
 	 * do not: their pointerenter comes with the tap, which would open the submenu under the finger and then choose from it in the same tap; the
 	 * tap's click on the row opens it instead.
+	 *
+	 * It runs on pointerenter and on every mouse pointermove over a row, so a row that came under a still pointer (the menu was wheel-scrolled, which
+	 * closes the open submenu) opens at the next move within it (#463).
+	 *
+	 * Aim (#463): a mouse moving from the open submenu's row towards that submenu crosses other rows on the way. While its last step points into the
+	 * triangle between its previous position and the submenu's near edge, those rows wait: the change is applied `menuAim.idle` ms after the pointer
+	 * stops (if it still rests on that row), or at the first move once `menuAim.grace` ms have passed since the wait began. Reaching the submenu (or
+	 * returning to its row) cancels the wait.
 	 */
-	function hoverRow(e: PointerEvent, it: MenuItem, i: number) {
-		if (e.pointerType !== 'mouse') return;
-		const next = it.items && !it.disabled ? i : null;
+	let last: { x: number; y: number } | null = null, aimSince = 0, aimTimer: ReturnType<typeof setTimeout> | undefined, pending: { next: number | null; li: HTMLElement } | null = null;
+	const cancelAim = () => { clearTimeout(aimTimer); aimSince = 0; pending = null; };
+	$effect(() => cancelAim);
+	function aiming(x: number, y: number): boolean {
+		const sub = openSub === null || !last ? null : root?.querySelector<HTMLElement>(':scope > li > .sub');
+		if (!sub || !last) return false;
+		const s = sub.getBoundingClientRect();
+		const edge = s.left >= last.x ? s.left : s.right <= last.x ? s.right : null;
+		return edge !== null && inTriangle({ x, y }, last, { x: edge, y: s.top }, { x: edge, y: s.bottom });
+	}
+	function apply(next: number | null) {
+		cancelAim();
 		if (next !== openSub) closeSub();
 		openSub = next;
 	}
+	function hoverRow(e: PointerEvent, it: MenuItem, i: number) {
+		if (e.pointerType !== 'mouse') return;
+		const next = it.items && !it.disabled ? i : null;
+		if (next === openSub) return cancelAim();
+		if (aiming(e.clientX, e.clientY) && (!aimSince || e.timeStamp - aimSince < menuAim.grace)) {
+			aimSince ||= e.timeStamp;
+			pending = { next, li: e.currentTarget as HTMLElement };
+			clearTimeout(aimTimer);
+			aimTimer = setTimeout(() => { const p = pending; if (p?.li.matches(':hover')) apply(p.next); else cancelAim(); }, Math.max(0, Math.min(menuAim.idle, menuAim.grace - (e.timeStamp - aimSince))));
+			return;
+		}
+		apply(next);
+	}
+	/** The mouse's previous position over this menu (aim above); a row's own handler runs first, so it still sees the one before. */
+	const track = (e: PointerEvent) => { if (e.pointerType === 'mouse') last = { x: e.clientX, y: e.clientY }; };
 	const fitSub = (node: HTMLElement) => {
 		// every placement is measured from a neutral state: the node's own position is cleared first (CSS puts it at 0,0), and its flips and limit live on
 		// the node itself (none is shared state, which once let one submenu measure with the previous one's flip applied and open off screen); the
@@ -122,11 +155,20 @@
 			const w = r.width, h = naturalHeight(node), vt = viewTop(), vh = viewBottom(), room = vh - vt - 2 * MENU_MARGIN, tall = h > room;
 			// a submenu of a submenu keeps its parent's direction while there is room that way (opening back over the first menu would cover its rows)
 			const rightFits = pm.right - 2 + w <= innerWidth - M, leftFits = pm.left + 2 - w >= M;
-			const x = root.parentElement!.hasAttribute('data-flip-x') ? leftFits || !rightFits : !rightFits && leftFits;
+			const prefer = root.parentElement!.hasAttribute('data-flip-x') ? leftFits || !rightFits : !rightFits && leftFits;
 			const y = !tall && li.top - 5 + h > vh - M && li.bottom + 5 - h >= vt + M;
-			// flipped sides are mirrored, then whatever still overhangs is shifted back (the left edge wins when it is wider than the viewport)
-			const left = Math.max(M, Math.min(x ? pm.left + 2 - w : pm.right - 2, innerWidth - M - w));
 			const top = tall ? vt + MENU_MARGIN : Math.max(vt + M, Math.min(y ? li.bottom + 5 - h : li.top - 5, vh - M - h));
+			// flipped sides are mirrored, then whatever still overhangs is shifted back (the left edge wins when it is wider than the viewport)
+			const sideLeft = (flip: boolean) => Math.max(M, Math.min(flip ? pm.left + 2 - w : pm.right - 2, innerWidth - M - w));
+			// #463: how much of the ancestor menus (this menu and every menu it is nested in) a submenu at `l` would cover, past the few px it always tucks in
+			const bottom = top + Math.min(h, room), anc: DOMRect[] = [];
+			for (let a: Element | null | undefined = root; a; a = a.parentElement?.closest('[role="menu"]')) anc.push(a.getBoundingClientRect());
+			const covers = (l: number) => anc.reduce((sum, a) => sum + Math.max(0, Math.min(l + w, a.right) - Math.max(l, a.left) - 4) * Math.max(0, Math.min(bottom, a.bottom) - Math.max(top, a.top)), 0);
+			// the preferred side when it fits and covers no ancestor (a third level opening back over the first does not count), else the other side when
+			// that does; with neither, the side (shifted inside the viewport) that covers the least of the ancestors, the preferred one on a tie
+			const clear = (flip: boolean) => (flip ? leftFits : rightFits) && covers(sideLeft(flip)) === 0;
+			const x = clear(prefer) ? prefer : clear(!prefer) ? !prefer : covers(sideLeft(!prefer)) < covers(sideLeft(prefer)) ? !prefer : prefer;
+			const left = sideLeft(x);
 			// fixed is against the viewport, unless an ancestor's transform (the popover's opening animation) makes it the containing block
 			const at = { left: Math.round(left - r.left), top: Math.round(top - r.top) };
 			mark('data-flip-x', x);
@@ -203,13 +245,13 @@
 		const to = e.key === 'ArrowDown' ? (i + 1) % els.length : e.key === 'ArrowUp' ? (i - 1 + els.length) % els.length : e.key === 'Home' ? 0 : e.key === 'End' ? els.length - 1 : -1;
 		if (to >= 0) { e.preventDefault(); openSub = null; focusItem(els[to]); }
 		else if (e.key === 'ArrowRight' && (items[idx] as MenuItem)?.items && !(items[idx] as MenuItem).disabled) { e.preventDefault(); openSubmenu(idx); }
-		else if (e.key === 'ArrowLeft' && onback) { e.preventDefault(); onback(); }
+		else if (e.key === 'ArrowLeft' && onback) { e.preventDefault(); e.stopPropagation(); onback(); } // the parent menu would take the same key and step back again
 		else typeahead(e, els, i);
 	}
 </script>
 
 <!-- a parent menu that scrolls leaves a submenu open beside nothing: it closes (closeSub) -->
-<ul class="menu" role="menu" data-tr-popover data-tr-fit data-tr-owner={owner} aria-label={label} bind:this={root} onkeydown={onKey} onscroll={closeSub}>
+<ul class="menu" role="menu" data-tr-popover data-tr-fit data-tr-owner={owner} aria-label={label} bind:this={root} onkeydown={onKey} onscroll={closeSub} onpointermove={track}>
 	{#each items as it, i}
 		{#if 'divider' in it}
 			<li role="separator" class="sep"></li>
@@ -221,7 +263,7 @@
 				<span class="htext"><span class="hlbl">{it.label}</span>{#if it.description}<span class="hdesc">{it.description}</span>{/if}</span>
 			</li>
 		{:else if isItem(it)}
-			<li role="none" data-has-act={actionOf(it) ? '' : undefined} onpointerenter={(e) => hoverRow(e, it, i)}>
+			<li role="none" data-has-act={actionOf(it) ? '' : undefined} onpointerenter={(e) => hoverRow(e, it, i)} onpointermove={(e) => hoverRow(e, it, i)}>
 				{#snippet entry()}
 				{#if it.href && !it.items && !it.disabled}
 					<a href={it.href} target={it.target} rel={relOf(it)} data-i={i} role="menuitem" data-danger={it.danger} data-rich={it.description ? '' : undefined} {...itemAria(it, `${uid}-${i}`)} onclick={(e) => follow(e, it)}>
