@@ -379,3 +379,131 @@ test.describe('force: a connected chart is laid out as before', () => {
 		});
 	});
 });
+
+test.describe('force and minimize-crossings: parts linked only to theme lines, and re-running on a connected chart (#447, 1.96.1)', () => {
+	test('parts linked only to theme lines, with no fixed entity, stay about as wide as they started and each stays by its line', async ({ h }) => {
+		// 1.96.1 ran such parts together as held parts, with nothing to pull them back but the lines (which pull only vertically): about
+		// 6,700 units wide here (one chart came out 8,474 wide instead of about 900)
+		const r = await h.page.evaluate((kinds) => {
+			const { computeLayout } = (window as any).__h.lib.networkLayout;
+			const node = (id: string, x: number, y: number) => ({ id, x, y, l: -30, t: -20, r: 30, b: 20, move: 1 });
+			const line = (id: string, y: number) => ({ id, x: 0, y, l: 0, t: 0, r: 0, b: 0, move: 2, line: true });
+			const out: any[] = [];
+			// a few parts (placed one by one) and many (run together), by two or three lines 400 apart
+			for (const [count, columns] of [[8, 4], [24, 6]])
+				for (const lines of [2, 3]) {
+					const nodes: any[] = [];
+					const edges: any[] = [];
+					const parts: { base: number; size: number; y: number }[] = [];
+					for (let k = 0; k < lines; k++) nodes.push(line(`line${k}`, k * 400));
+					// parts of three or four entities in a chain, squashed on one spot 80 below their line, the first linked to the line
+					for (let p = 0; p < count; p++) {
+						const ln = p % lines;
+						const size = 3 + (p % 2);
+						const base = nodes.length;
+						for (let k = 0; k < size; k++) nodes.push(node(`p${String(p).padStart(2, '0')}e${k}`, (p % columns) * 300 + k * 4, ln * 400 + 80 + k * 3));
+						for (let k = 1; k < size; k++) edges.push({ a: base + k - 1, b: base + k });
+						edges.push({ a: base, b: ln });
+						parts.push({ base, size, y: ln * 400 });
+					}
+					const solid = nodes.map((n, i) => (n.line ? -1 : i)).filter((i) => i >= 0);
+					const spread = (xs: number[]) => Math.max(...xs) - Math.min(...xs);
+					const circular = computeLayout({ kind: 'circular', nodes, edges });
+					for (const kind of kinds) {
+						const res = computeLayout({ kind, nodes, edges });
+						const again = computeLayout({ kind, nodes: nodes.map((n, i) => ({ ...n, x: res.x[i], y: res.y[i] })), edges });
+						out.push({
+							name: `${count} parts, ${lines} lines, ${kind}`,
+							many: count > 16,
+							start: spread(solid.map((i) => nodes[i].x)),
+							circular: spread(solid.map((i) => circular.x[i])),
+							width: spread(solid.map((i) => res.x[i])),
+							// how far each part's linked entity, and the part's centre, are from its line
+							linked: parts.map(({ base, y }) => Math.abs(res.y[base] - y)),
+							centre: parts.map(({ base, size, y }) => Math.abs(Array.from({ length: size }, (_, k) => res.y[base + k]).reduce((t, v) => t + v, 0) / size - y)),
+							// and a second run on the result
+							moved: Math.max(...solid.map((i) => Math.hypot(again.x[i] - res.x[i], again.y[i] - res.y[i])))
+						});
+					}
+				}
+			return out;
+		}, KINDS);
+		// the ideal link length: twice the typical radius (30, for 60 by 40 boxes) plus the spacing (48)
+		const K = 2 * 30 + 48;
+		for (const c of r) {
+			expect(c.width, `${c.name}: width against where the parts started`).toBeLessThanOrEqual(2 * c.start);
+			expect(c.width, `${c.name}: width against circular`).toBeLessThanOrEqual(1.5 * c.circular);
+			for (const d of c.linked) expect(d, `${c.name}: the linked entity from its line`).toBeLessThanOrEqual(c.many ? 1.5 * K : K);
+			for (const d of c.centre) expect(d, `${c.name}: a part's centre from its line`).toBeLessThanOrEqual(c.many ? 3 * K : 2 * K);
+			expect(c.moved, `${c.name}: the second run`).toBeLessThanOrEqual(1);
+		}
+	});
+
+	test('re-running on its own result moves nothing: connected random charts of 30, 80 and 200, theme lines with timed events, a part held by a fixed chart', async ({ h }) => {
+		// 1.96.1 laid a connected chart out again from scratch: up to about 1,700 units of movement on the second run
+		const r = await h.page.evaluate((kinds) => {
+			const { computeLayout } = (window as any).__h.lib.networkLayout;
+			let seed = 0;
+			const rand = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff), seed / 0x7fffffff);
+			const node = (id: string, x: number, y: number, move = 1) => ({ id, x, y, l: -30, t: -20, r: 30, b: 20, move });
+			const cases: Record<string, { nodes: any[]; edges: any[] }> = {};
+			// a random tree over n entities scattered over a square, with a quarter as many links again
+			for (const n of [30, 80, 200]) {
+				seed = n;
+				const nodes: any[] = [];
+				const edges: any[] = [];
+				for (let k = 0; k < n; k++) {
+					nodes.push(node('c' + String(k).padStart(3, '0'), rand() * Math.sqrt(n) * 100, rand() * Math.sqrt(n) * 100));
+					if (k) edges.push({ a: Math.floor(rand() * k), b: k });
+				}
+				for (let k = 0; k < n / 4; k++) {
+					const [a, b] = [Math.floor(rand() * n), Math.floor(rand() * n)];
+					if (a !== b) edges.push({ a, b });
+				}
+				cases[`connected ${n}`] = { nodes, edges };
+			}
+			// on a time axis: three theme lines, twelve events on them at their times (vertical moves only), ten entities linked to events
+			seed = 3;
+			const nodes: any[] = [];
+			const edges: any[] = [];
+			for (let k = 0; k < 3; k++) nodes.push({ id: `line${k}`, x: 0, y: k * 250, l: 0, t: 0, r: 0, b: 0, move: 2, line: true });
+			for (let k = 0; k < 12; k++) {
+				nodes.push(node('e' + String(k).padStart(2, '0'), 100 + k * 90, rand() * 600, 2));
+				edges.push({ a: nodes.length - 1, b: k % 3, bx: 100 + k * 90 });
+			}
+			for (let k = 0; k < 10; k++) {
+				nodes.push(node('u' + String(k).padStart(2, '0'), rand() * 1200, rand() * 700));
+				edges.push({ a: nodes.length - 1, b: 3 + Math.floor(rand() * 12) });
+				if (k % 3 === 0) edges.push({ a: nodes.length - 1, b: 3 + Math.floor(rand() * 12) });
+			}
+			cases['timed events'] = { nodes, edges };
+			// a part of twenty linked to one entity of a fixed chart of thirty (held)
+			seed = 1;
+			const fixed: any[] = Array.from({ length: 30 }, (_, i) => node(`f${String(i).padStart(2, '0')}`, (i % 6) * 200, Math.floor(i / 6) * 200, 0));
+			const fedges: any[] = fixed.slice(1).map((_, i) => ({ a: i, b: i + 1 }));
+			for (let k = 0; k < 20; k++) {
+				fixed.push(node('h' + String(k).padStart(2, '0'), 1300 + rand() * 600, rand() * 600));
+				fedges.push({ a: 30 + k, b: k ? 30 + Math.floor(rand() * k) : 5 });
+			}
+			cases['held by a fixed chart'] = { nodes: fixed, edges: fedges };
+			const out: Record<string, { moved: number; first: number; xs: number }> = {};
+			for (const [name, { nodes, edges }] of Object.entries(cases))
+				for (const kind of kinds) {
+					const a = computeLayout({ kind, nodes, edges });
+					const b = computeLayout({ kind, nodes: nodes.map((n, i) => ({ ...n, x: a.x[i], y: a.y[i] })), edges });
+					out[`${name}, ${kind}`] = {
+						moved: Math.max(...nodes.map((_, i) => Math.hypot(b.x[i] - a.x[i], b.y[i] - a.y[i]))),
+						// the first run still lays the chart out, and timed events keep their x
+						first: Math.max(...nodes.map((n, i) => Math.hypot(a.x[i] - n.x, a.y[i] - n.y))),
+						xs: Math.max(...nodes.map((n, i) => (n.move === 2 ? Math.abs(a.x[i] - n.x) + Math.abs(b.x[i] - n.x) : 0)))
+					};
+				}
+			return out;
+		}, KINDS);
+		for (const [name, v] of Object.entries(r)) {
+			expect(v.moved, `${name}: the second run`).toBeLessThanOrEqual(1);
+			expect(v.first, `${name}: the first run`).toBeGreaterThan(50);
+			expect(v.xs, `${name}: timed x`).toBe(0);
+		}
+	});
+});

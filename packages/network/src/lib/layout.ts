@@ -254,6 +254,11 @@ class State {
 	B: Float64Array;
 	line: Uint8Array;
 	movable: number[];
+	/**
+	 * Nodes a pass left where they were because they already read as well as it would leave them (force's `unlessReadable`): the passes
+	 * after it (stretch, separate, the readability pass) leave them alone too, so a second run moves nothing. A move clears the mark.
+	 */
+	kept: Uint8Array;
 	inc: number[][];
 	spacing: number;
 	clearance: number;
@@ -282,6 +287,7 @@ class State {
 		this.B = Float64Array.from(nodes, (p) => num(p.b));
 		this.line = Uint8Array.from(nodes, (p) => (p.line ? 1 : 0));
 		this.movable = nodes.map((p, i) => (p.move ? i : -1)).filter((i) => i >= 0);
+		this.kept = new Uint8Array(this.n);
 		this.inc = nodes.map(() => []);
 		this.edges.forEach((e, k) => {
 			this.inc[e.a].push(k);
@@ -544,7 +550,7 @@ class Tidy {
 	run(rounds: number, rings: number): number {
 		const s = this.s;
 		let total = 0;
-		const who = s.movable.filter((i) => !s.line[i]);
+		const who = s.movable.filter((i) => !s.line[i] && !s.kept[i]);
 		// a node whose search found nothing better is not searched again (what is around it rarely changes enough)
 		const stuck = new Uint8Array(s.n);
 		for (let round = 0; round < rounds && this.budget > 0; round++) {
@@ -637,10 +643,10 @@ function buckets(s: State, ids: number[], cell: number): Map<number, number[]> {
 
 /**
  * The force layout, part by part (#447). The movable nodes split into connected parts (over links between movable nodes). A part that is
- * held (a link to a fixed entity or a theme line, or a node that moves vertically only) keeps its place through those links: every held
- * part runs in one spring-electrical pass with the fixed entities, as a whole chart would. A lone free part with nothing else around is a
- * whole chart too. Otherwise the free parts, whose only pull is each other, each keep the spacing (or the clearance, if larger) from the
- * others, and stay by where they were:
+ * held (a link to a fixed entity, or a node that moves vertically only, such as a timed event on a time axis) keeps its place through
+ * those links: every held part runs in one spring-electrical pass with the fixed entities, as a whole chart would. A lone free part with
+ * nothing else around is a whole chart too. Otherwise the free parts, whose only pull is each other, each keep the spacing (or the
+ * clearance, if larger) from the others, and stay by where they were:
  * - a few (up to FEW parts and FEW_NODES nodes): each part with links runs on its own with damped steps until it settles (a few passes at
  *   most), then every part goes back to where it was, or to the nearest spot from there where it meets nothing (`place`), one after
  *   another in the canonical order;
@@ -648,10 +654,17 @@ function buckets(s: State, ids: number[], cell: number): Map<number, number[]> {
  *   with nothing overlapping it or behind it and no crossings). Single entities go to the nearest free spot as above, unless more than
  *   PLACE_MAX of them crowd each other; the rest run in one pass with repulsion cut off at a distance (the fixed entities, held parts and
  *   what stays repel them too), each node pulled towards where its own part started.
+ * A part whose only links out go to theme lines is free too (1.96.1 held it: with no fixed entity, nothing but the lines, which pull only
+ * vertically, kept such parts from pushing each other thousands of units apart). Its links still pull it towards its lines in its pass
+ * (a line is a fixed end there), and it is placed where that pass leaves it, by its lines, rather than back where it was.
  * Free parts never feel all-pairs repulsion among themselves: without a cut-off it pushes unlinked parts thousands of units apart.
- * A part with links that already read well (nothing overlapping it or behind it, links no shorter or longer than its pass makes them by
- * much, and no more crossings than the pass leaves) goes back to where it was after its pass, so re-running the layout on its own result
- * moves nothing.
+ * What already reads well stays, so re-running the layout on its own result moves nothing wherever that result passes these checks:
+ * - a free part with links goes back to where it was after its pass if nothing overlapped it or ran behind it, its links were no shorter
+ *   or longer than the pass makes them by much, and the pass left no fewer crossings (`judge`; a part linked to a theme line is weighed
+ *   as the held parts are);
+ * - the held parts together, and a lone free part, go back to where they were if they read at least as well as the pass leaves them,
+ *   readability problems and crossings together (`unlessReadable`). They are marked `kept`, so the passes after this one leave them
+ *   alone too. A chart laid out for the first time reads far worse than any pass leaves it, and is laid out as before.
  */
 function force(s: State) {
 	const M = s.movable.filter((i) => !s.line[i]);
@@ -662,19 +675,24 @@ function force(s: State) {
 	const part = new Int32Array(s.n).fill(-1);
 	const held: number[] = [];
 	const free: number[][] = [];
+	// per free part: whether it links to a theme line
+	const lined: boolean[] = [];
 	for (const i of M) {
 		if (part[i] >= 0) continue;
 		const list = [i];
 		part[i] = i;
 		let anchored = false;
+		let toLine = false;
 		for (let h = 0; h < list.length; h++) {
 			const a = list[h];
 			if (s.nodes[a].move !== 1) anchored = true;
 			for (const k of s.inc[a]) {
 				const e = s.edges[k];
 				const b = e.a === a ? e.b : e.a;
-				if (!isM[b]) anchored = true;
-				else if (part[b] < 0) {
+				if (!isM[b]) {
+					if (s.line[b]) toLine = true;
+					else anchored = true;
+				} else if (part[b] < 0) {
 					part[b] = i;
 					list.push(b);
 				}
@@ -682,7 +700,10 @@ function force(s: State) {
 		}
 		list.sort((x, y) => x - y);
 		if (anchored) held.push(...list);
-		else free.push(list);
+		else {
+			free.push(list);
+			lined.push(toLine);
+		}
 	}
 	held.sort((x, y) => x - y);
 	const fixedIds: number[] = [];
@@ -690,12 +711,104 @@ function force(s: State) {
 	const run = new Uint8Array(s.n);
 	const dx = new Float64Array(s.n);
 	const dy = new Float64Array(s.n);
+	const K = s.r0 * 2 + s.spacing;
+	const once = new Uint8Array(s.edges.length);
+	// the links of the nodes of `p`, each once; `solid`: only those between two entities (a link to a theme line has no ideal length)
+	const linksOf = (p: number[], solid = false) => {
+		const out: number[] = [];
+		for (const i of p)
+			for (const k of s.inc[i]) {
+				const e = s.edges[k];
+				if (once[k] || (solid && (s.line[e.a] || s.line[e.b]))) continue;
+				once[k] = 1;
+				out.push(k);
+			}
+		for (const k of out) once[k] = 0;
+		return out;
+	};
+	const length = (k: number) => Math.hypot(s.X[s.edges[k].a] - s.X[s.edges[k].b], s.Y[s.edges[k].a] - s.Y[s.edges[k].b]);
+	/** What measures the shortest and the longest link between entities of `p`, wherever they are when it is called. */
+	const lengths = (p: number[]) => {
+		const solid = linksOf(p, true);
+		return () => solid.reduce(([lo, hi], k) => [Math.min(lo, length(k)), Math.max(hi, length(k))], [Infinity, 0]);
+	};
+	/**
+	 * Whether links from `lo` to `hi` long are neither much shorter nor much longer than a pass made them (`after`): no shorter than half
+	 * the ideal length or 0.8 of the pass's shortest, no longer than twice it or `most` times the pass's longest.
+	 */
+	const near = (lo: number, hi: number, [nlo, nhi]: number[], most = 1.25) => lo >= Math.min(K / 2, nlo * 0.8) && hi <= Math.max(K * 2, nhi * most);
+	/**
+	 * Whether `p` read at least as well before its pass (with `bad` readability problems and `before` crossings among its links) as the
+	 * pass leaves it (`crossed` crossings, and the problems a readability pass over the nodes where they are now, from `after`, counts):
+	 * no more problems in all, give or take two crossings and a quarter of the pass's, which the readability pass can add. So the layout's
+	 * own result, which has been through the readability pass, stays, even where that pass could not clear every problem; a chart laid
+	 * out for the first time reads far worse than any pass leaves it.
+	 */
+	const noWorse = (p: number[], bad: number, before: number, crossed: number, after: () => Tidy) => {
+		const need = bad + before - crossed - 2 - Math.floor(crossed / 4);
+		if (need <= 0) return true;
+		const t = after();
+		let left = 0;
+		for (const i of p) if ((left += t.cost(i, s.X[i], s.Y[i], need - left)) >= need) break;
+		return left >= need;
+	};
+	/**
+	 * Judges `p` (a free part) where it is now, and returns what to call after its pass: that puts it back if it already read well: nothing
+	 * overlapped it or ran behind it, its links between entities were neither much shorter nor much longer than the pass made them (`near`),
+	 * and the pass did not cross its links less. A part linked to a theme line, which its links stretch towards the line, is weighed as
+	 * the held parts are: links up to twice the pass's longest, and no more problems in all than the pass leaves (`noWorse`, with a
+	 * readability pass from `after`). So a second run moves nothing. The call returns whether it put `p` back.
+	 */
+	const judge = (p: number[], tidy: Tidy, lined = false) => {
+		const ks = linksOf(p);
+		const range = lengths(p);
+		const [lo, hi] = range();
+		let bad = 0;
+		if (lined) for (const i of p) bad += tidy.cost(i, s.X[i], s.Y[i]);
+		// (links three times the ideal length are longer than any pass leaves a free part's: no need to weigh the rest)
+		const kept = lined || (hi <= K * 3 && p.every((i) => !tidy.cost(i, s.X[i], s.Y[i]))) ? p.map((i) => [s.X[i], s.Y[i]]) : null;
+		const before = kept ? crossingsAmong(s, ks) : 0;
+		return (after: () => Tidy) => {
+			if (!kept || !near(lo, hi, range(), lined ? 2 : 1.25)) return false;
+			const crossed = crossingsAmong(s, ks);
+			if (lined ? !noWorse(p, bad, before, crossed, after) : before > crossed) return false;
+			p.forEach((i, j) => s.set(i, kept[j][0], kept[j][1]));
+			return true;
+		};
+	};
+	/**
+	 * Runs `pass` over `p` (the held parts, or a lone free part: a whole chart's pass), then puts `p` back if it already read at least as
+	 * well as the pass leaves it (as `noWorse` weighs it), with links between entities neither much shorter nor much longer than the pass
+	 * made them (`near`, up to twice the pass's longest). A chart that reads worse is laid out as before. The nodes put back are marked
+	 * `kept`. What the pass leaves is counted first, and what was there before only up to that: a chart laid out for the first time, with
+	 * long links everywhere, would cost far more to count in full than the pass itself.
+	 */
+	const unlessReadable = (p: number[], pass: () => void) => {
+		const ks = linksOf(p);
+		const range = lengths(p);
+		const [lo, hi] = range();
+		const was = p.map((i) => [s.X[i], s.Y[i]]);
+		pass();
+		if (!near(lo, hi, range(), 2)) return;
+		const now = p.map((i) => [s.X[i], s.Y[i]]);
+		const to = (at: number[][]) => p.forEach((i, j) => s.set(i, at[j][0], at[j][1]));
+		const crossed = crossingsAmong(s, ks);
+		const after = new Tidy(s);
+		// the problems `p` may have had for it to stay
+		let room = crossed + 2 + Math.floor(crossed / 4);
+		for (const i of p) room += after.cost(i, s.X[i], s.Y[i]);
+		to(was);
+		const tidy = new Tidy(s);
+		for (const i of p) if ((room -= tidy.cost(i, s.X[i], s.Y[i], room + 1)) < 0) return to(now);
+		if (crossingsAmong(s, ks, room + 1) > room) return to(now);
+		for (const i of p) s.kept[i] = 1;
+	};
 	// held parts feel the fixed entities, and drift only when there are none (a little gravity then)
-	if (held.length) spring(s, held, fixedIds, !fixedIds.length, false, 1, run, dx, dy);
+	if (held.length) unlessReadable(held, () => spring(s, held, fixedIds, !fixedIds.length, false, 1, run, dx, dy));
 	const obstacles = fixedIds.length > 0 || held.length > 0;
 	if (!free.length) return;
 	if (free.length === 1 && !obstacles) {
-		if (free[0].length > 1) spring(s, free[0], [], true, false, 1, run, dx, dy);
+		if (free[0].length > 1 || lined[0]) unlessReadable(free[0], () => spring(s, free[0], [], true, false, 1, run, dx, dy));
 		return;
 	}
 	// every free part keeps `spacing` from the others (and the clearance from everything else)
@@ -703,40 +816,16 @@ function force(s: State) {
 	free.forEach((p, k) => p.forEach((i) => (group[i] = k)));
 	const gap = Math.max(s.spacing, s.clearance);
 	const was = free.map((p) => centreOf(s, p));
-	const links = (p: number[]) => p.flatMap((i) => s.inc[i].filter((k) => s.edges[k].a === i));
-	/**
-	 * Judges `p` (a set of free nodes) where it is now, and returns what to call after its pass: that puts it back if it already read
-	 * well: nothing overlapped it or ran behind it, its links were neither much shorter nor much longer than the pass made them (no shorter
-	 * than half the ideal length or 0.8 of the pass's shortest, no longer than twice it or 1.25 times the pass's longest), and the pass did
-	 * not cross its links less. So a second run moves nothing.
-	 */
-	const judge = (p: number[], tidy: Tidy) => {
-		const ks = links(p);
-		const K = s.r0 * 2 + s.spacing;
-		const length = (k: number) => Math.hypot(s.X[s.edges[k].a] - s.X[s.edges[k].b], s.Y[s.edges[k].a] - s.Y[s.edges[k].b]);
-		const range = () => ks.reduce(([lo, hi], k) => [Math.min(lo, length(k)), Math.max(hi, length(k))], [Infinity, 0]);
-		const [lo, hi] = range();
-		// (links three times the ideal length are longer than any pass leaves a small part's: no need to weigh the rest)
-		const kept = hi <= K * 3 && p.every((i) => !tidy.cost(i, s.X[i], s.Y[i])) ? p.map((i) => [s.X[i], s.Y[i]]) : null;
-		const before = kept ? crossingsAmong(s, ks) : 0;
-		return () => {
-			if (!kept) return;
-			const [nlo, nhi] = range();
-			if (lo >= Math.min(K / 2, nlo * 0.8) && hi <= Math.max(K * 2, nhi * 1.25) && before <= crossingsAmong(s, ks)) p.forEach((i, j) => s.set(i, kept[j][0], kept[j][1]));
-		};
-	};
 	if (free.length > FEW || free.reduce((t, p) => t + p.length, 0) > FEW_NODES) {
 		// many: the parts that already read well stay (a single entity clear of everything; a part whose links are also half to twice the ideal
 		// length and cross nowhere); the rest run in one pass, with repulsion cut off at a distance (what stays repels them too) and each
 		// pulled towards where its own part started, so each stays by where it was, as a few do
 		const tidy = new Tidy(s, group, gap);
-		const K = s.r0 * 2 + s.spacing;
-		const length = (k: number) => Math.hypot(s.X[s.edges[k].a] - s.X[s.edges[k].b], s.Y[s.edges[k].a] - s.Y[s.edges[k].b]);
 		// (a single entity only has to be clear of the others: a link running behind it is the readability pass's to fix)
 		const settled = (p: number[]) =>
 			p.length === 1
 				? tidy.clear(p[0])
-				: links(p).every((k) => length(k) >= K / 2 && length(k) <= K * 2) && p.every((i) => !tidy.cost(i, s.X[i], s.Y[i])) && !crossingsAmong(s, links(p));
+				: linksOf(p, true).every((k) => length(k) >= K / 2 && length(k) <= K * 2) && p.every((i) => !tidy.cost(i, s.X[i], s.Y[i])) && !crossingsAmong(s, linksOf(p));
 		const stay: number[] = [];
 		const moving: number[] = [];
 		free.forEach((p, k) => (settled(p) ? stay.push(...p) : moving.push(k)));
@@ -758,16 +847,22 @@ function force(s: State) {
 		};
 		const crowd = new Set(moving.filter((k) => free[k].length === 1 && crowded(free[k][0])));
 		const few = crowd.size <= PLACE_MAX;
-		const alone = moving.filter((k) => free[k].length === 1 && (few || !crowd.has(k)));
-		const pass = moving.filter((k) => free[k].length > 1 || (!few && crowd.has(k)));
+		// (a single entity linked to a theme line runs in the pass, which pulls it towards the line)
+		const alone = moving.filter((k) => free[k].length === 1 && !lined[k] && (few || !crowd.has(k)));
+		const pass = moving.filter((k) => free[k].length > 1 || lined[k] || (!few && crowd.has(k)));
 		if (pass.length) {
 			const all = pass.flatMap((k) => free[k]).sort((x, y) => x - y);
 			const anchors: [Float64Array, Float64Array] = [new Float64Array(s.n), new Float64Array(s.n)];
 			for (const k of pass) for (const i of free[k]) [anchors[0][i], anchors[1][i]] = was[k];
-			const keeps = pass.map((k) => judge(free[k], tidy));
+			const keeps = pass.map((k) => judge(free[k], tidy, lined[k]));
 			const others = [...fixedIds, ...held, ...stay, ...alone.map((k) => free[k][0])].sort((x, y) => x - y);
 			spring(s, all, others, true, true, 1, run, dx, dy, anchors);
-			for (const keep of keeps) keep();
+			// (one readability pass over where the pass left them all, for the parts linked to a theme line, kept up to date as parts go back)
+			let after: Tidy | undefined;
+			const shared = () => (after ??= new Tidy(s, group, gap));
+			keeps.forEach((keep, q) => {
+				if (keep(shared) && after) for (const i of free[pass[q]]) after.moved(i);
+			});
 		}
 		if (alone.length) {
 			const after = new Tidy(s, group, gap);
@@ -779,11 +874,11 @@ function force(s: State) {
 	}
 	// a few: each part alone, with damped steps (it stops once its largest step falls below half a unit, instead of swinging about a balance)
 	const before = new Tidy(s, group, gap);
-	const keeps = free.map((p) => (p.length > 1 ? judge(p, before) : null));
+	const keeps = free.map((p, k) => (p.length > 1 || lined[k] ? judge(p, before, lined[k]) : null));
 	free.forEach((p, k) => {
 		if (!keeps[k]) return;
 		// until it settles (a few more passes at most), so a second run starts where this one ended; a pass that crosses more links is undone
-		const ks = links(p);
+		const ks = linksOf(p);
 		let settled = spring(s, p, [], true, true, 0.3, run, dx, dy);
 		for (let again = 0; again < 4 && !settled; again++) {
 			const [at, c] = [p.map((i) => [s.X[i], s.Y[i]]), crossingsAmong(s, ks)];
@@ -793,20 +888,21 @@ function force(s: State) {
 				break;
 			}
 		}
-		keeps[k]!();
+		keeps[k]!(() => new Tidy(s, group, gap));
 	});
-	// then back where it was, or the nearest free spot on a fine spiral (half an entity or half the spacing a step, wider for a larger part)
+	// then back where it was (a part linked to a theme line: where its pass left it, by the line), or the nearest free spot on a fine spiral
+	// (half an entity or half the spacing a step, wider for a larger part)
 	const tidy = new Tidy(s, group, gap);
 	tidy.budget = PLACE_BUDGET;
 	const step = Math.min(s.r0, s.spacing) / 2;
 	free.forEach((p, k) => {
 		const [cx, cy] = centreOf(s, p);
-		place(s, p, p.map((i) => s.X[i] - cx), p.map((i) => s.Y[i] - cy), was[k], true, step * Math.sqrt(p.length), 2000, 8000, tidy);
+		place(s, p, p.map((i) => s.X[i] - cx), p.map((i) => s.Y[i] - cy), lined[k] ? [cx, cy] : was[k], true, step * Math.sqrt(p.length), 2000, 8000, tidy);
 	});
 }
 
-/** How many pairs of the links `ks` cross (links sharing an end never count). */
-function crossingsAmong(s: State, ks: number[]): number {
+/** How many pairs of the links `ks` cross (links sharing an end never count), counted up to `limit`. */
+function crossingsAmong(s: State, ks: number[], limit = Infinity): number {
 	let c = 0;
 	if (ks.length <= 64) {
 		for (let u = 0; u < ks.length; u++) {
@@ -814,7 +910,7 @@ function crossingsAmong(s: State, ks: number[]): number {
 			for (let v = u + 1; v < ks.length; v++) {
 				if (shares(s.edges[ks[u]], s.edges[ks[v]])) continue;
 				s.seg(ks[v]);
-				if (segSeg(ax, ay, bx, by, s.ax, s.ay, s.bx, s.by)) c++;
+				if (segSeg(ax, ay, bx, by, s.ax, s.ay, s.bx, s.by) && ++c >= limit) return c;
 			}
 		}
 		return c;
@@ -829,7 +925,7 @@ function crossingsAmong(s: State, ks: number[]): number {
 			const o = buf[q];
 			if (o <= k || shares(s.edges[k], s.edges[o])) continue;
 			s.seg(o);
-			if (segSeg(ax, ay, bx, by, s.ax, s.ay, s.bx, s.by)) c++;
+			if (segSeg(ax, ay, bx, by, s.ax, s.ay, s.bx, s.by) && ++c >= limit) return c;
 		}
 	}
 	return c;
@@ -1015,7 +1111,7 @@ function stretch(s: State, sweeps = 8) {
 		for (const k of ks) {
 			const lack = s.short(k);
 			const e = s.edges[k];
-			const [ma, mb] = [s.nodes[e.a].move, s.nodes[e.b].move];
+			const [ma, mb] = [s.kept[e.a] ? 0 : s.nodes[e.a].move, s.kept[e.b] ? 0 : s.nodes[e.b].move];
 			if (lack <= 0.5 || (!ma && !mb)) continue;
 			any = true;
 			const vx = s.X[e.b] - s.X[e.a];
@@ -1032,7 +1128,7 @@ function stretch(s: State, sweeps = 8) {
 
 /** Pushes overlapping movable boxes apart (a few sweeps), before the finer post-pass. */
 function separate(s: State, sweeps: number) {
-	const M = s.movable.filter((i) => !s.line[i]);
+	const M = s.movable.filter((i) => !s.line[i] && !s.kept[i]);
 	const pad = s.clearance / 2;
 	const g = s.nodeGrid(pad);
 	const buf: number[] = [];
@@ -1047,7 +1143,7 @@ function separate(s: State, sweeps: number) {
 				const oy = Math.min(s.Y[i] + s.B[i], s.Y[j] + s.B[j]) - Math.max(s.Y[i] + s.T[i], s.Y[j] + s.T[j]) + 2 * pad;
 				if (ox <= 0 || oy <= 0) continue;
 				any = true;
-				const both = s.nodes[j].move ? 0.5 : 1;
+				const both = s.nodes[j].move && !s.kept[j] ? 0.5 : 1;
 				if (ox < oy && s.nodes[i].move !== 2) {
 					const d = (s.X[i] + (s.L[i] + s.R[i]) / 2 < s.X[j] + (s.L[j] + s.R[j]) / 2 ? -1 : 1) * ox * both;
 					s.set(i, s.X[i] + d, s.Y[i]);
@@ -1462,17 +1558,23 @@ class Crossings {
 	}
 }
 
-/**
- * Cuts link crossings: a force layout, then local search: each movable node tries swapping places with nearby movable nodes, and
- * spots around its neighbours' centre, keeping a move when it lowers the crossings on its links without adding overlaps or links behind
- * entities.
- */
+/** Cuts link crossings: a force layout (which already untangles most of it), then local search (`untangle`). */
 function minimizeCrossings(s: State) {
 	const M = s.movable.filter((i) => !s.nodes[i].line);
 	if (!M.length) return;
-	// from a force layout (which already untangles most of it), then local search
 	force(s);
 	separate(s, M.length > 1000 ? 4 : 12);
+	untangle(s);
+}
+
+/**
+ * The local search of minimize-crossings: each movable node tries swapping places with nearby movable nodes, and spots around its
+ * neighbours' centre, keeping a move when it lowers the crossings on its links without adding overlaps or links behind entities. Passes
+ * run until one gains nothing (at most four; one for more than a thousand nodes). Returns the crossings it cut.
+ */
+function untangle(s: State): number {
+	const M = s.movable.filter((i) => !s.nodes[i].line);
+	let total = 0;
 	const cr = new Crossings(s);
 	const tidy = new Tidy(s);
 	const touch = (i: number) => {
@@ -1489,9 +1591,12 @@ function minimizeCrossings(s: State) {
 			if (!before) continue;
 			const bad = tidy.cost(i, s.X[i], s.Y[i]);
 			const r = s.r0 * 4;
-			// swaps with nearby movable nodes (same kind of movement only)
+			// swaps with the nearest movable nodes within `r` (same kind of movement only), nearest first (what the grid finds, and in what
+			// order, depends on the area it covers, which changes with the chart)
 			const cands: number[] = [];
-			grid.each(s.X[i] - r, s.Y[i] - r, s.X[i] + r, s.Y[i] + r, (j) => j !== i && s.nodes[j].move === s.nodes[i].move && cands.push(j));
+			const far = (j: number) => (s.X[j] - s.X[i]) ** 2 + (s.Y[j] - s.Y[i]) ** 2;
+			grid.each(s.X[i] - r, s.Y[i] - r, s.X[i] + r, s.Y[i] + r, (j) => j !== i && s.nodes[j].move === s.nodes[i].move && far(j) <= r * r && cands.push(j));
+			cands.sort((a, b) => far(a) - far(b) || a - b);
 			let done = false;
 			for (const j of cands.slice(0, 12)) {
 				const [xi, yi, xj, yj] = [s.X[i], s.Y[i], s.X[j], s.Y[j]];
@@ -1505,6 +1610,7 @@ function minimizeCrossings(s: State) {
 				const worse = tidy.cost(i, s.X[i], s.Y[i]) + tidy.cost(j, s.X[j], s.Y[j]) > bad + badJ;
 				if (now < was && !worse) {
 					gained += was - now;
+					s.kept[i] = s.kept[j] = 0;
 					done = true;
 					break;
 				}
@@ -1534,10 +1640,15 @@ function minimizeCrossings(s: State) {
 				}
 			s.set(i, ...(best ?? [xi, yi]));
 			touch(i);
-			if (best) gained += before - bestC;
+			if (best) {
+				gained += before - bestC;
+				s.kept[i] = 0;
+			}
 		}
+		total += gained;
 		if (!gained) break;
 	}
+	return total;
 }
 
 /* ───────────── themeline-order ───────────── */
@@ -1786,6 +1897,9 @@ function run(req: LayoutRequest): { x: number[]; y: number[] } {
 		if (req.kind !== 'hierarchical') stretch(s);
 		if (req.kind === 'force') separate(s, large ? 4 : 12);
 		new Tidy(s).run(large ? 3 : 10, large ? 3 : 8);
+		// the readability pass can leave crossings that the local search cuts: it runs again (and the readability pass after it) until it
+		// cuts none, so a second run finds nothing left to cut
+		if (req.kind === 'minimize-crossings') for (let round = 0; round < 3 && untangle(s); round++) new Tidy(s).run(large ? 3 : 10, large ? 3 : 8);
 	}
 	return { x: Array.from(s.X), y: Array.from(s.Y) };
 }
