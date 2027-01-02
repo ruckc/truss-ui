@@ -1,3 +1,11 @@
+## [1.99.1](https://github.com/ruckc/truss-ui/compare/v1.99.0...v1.99.1) (2027-01-02)
+
+### Bug Fixes
+
+* **menu:** limit menus and submenus to the room they have and scroll inside it ([#455](https://github.com/ruckc/truss-ui/issues/455)) ([dd3ceb1](https://github.com/ruckc/truss-ui/commit/dd3ceb1eb5ed50b312f595a1e362372b163c59db))
+* **menu:** submenus close on scroll with focus kept, viewport handling from review ([#455](https://github.com/ruckc/truss-ui/issues/455)) ([846aa15](https://github.com/ruckc/truss-ui/commit/846aa1567423d9b428f0ad5f84d55582f8d2b7d1))
+* **menu:** touch taps open submenus without choosing from them; deeper levels keep their parent's direction ([#455](https://github.com/ruckc/truss-ui/issues/455)) ([a7fffb5](https://github.com/ruckc/truss-ui/commit/a7fffb5591b17954604f29550c2ff5f8aeb79d4e))
+
 ## [1.99.0](https://github.com/ruckc/truss-ui/compare/v1.98.1...v1.99.0) (2027-01-02)
 
 ### Features
