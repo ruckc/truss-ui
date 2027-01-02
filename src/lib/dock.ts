@@ -268,13 +268,13 @@ export function splitWith(layout: DockLayout, id: string, groupId: string, side:
 }
 
 /** Makes tab `id` its group's current tab and the focused one (restoring a maximized layout that hides it). */
-export function focusTab(layout: DockLayout, id: string): DockLayout {
+export function focusTab(layout: DockLayout, id: string, opts: { keepMaximized?: boolean } = {}): DockLayout {
 	const next = copyLayout(layout);
 	const group = findGroup(next, id);
 	if (!group) return layout;
 	group.active = id;
 	next.active = id;
-	if (next.maximized && next.maximized !== group.id) delete next.maximized;
+	if (next.maximized && next.maximized !== group.id && !opts.keepMaximized) delete next.maximized;
 	return tidy(next);
 }
 

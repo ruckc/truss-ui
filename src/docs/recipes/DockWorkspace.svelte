@@ -153,15 +153,16 @@ Divider: arrows (Shift for larger steps), Home/End to the limits, Enter or doubl
 <h2>Recipe: small screens, overflow, confirmation, focus and drops from outside</h2>
 <p>
 	Below <code>collapseBelow</code> (its own width, by default the app's narrow breakpoint) the workspace shows one page: the focused tab, in its group, with
-	an All tabs button to switch and the arrow keys going through every tab. Switching there writes nothing; when it is wider again (at
-	<code>collapseBelow</code> + 8px) the layout comes back, every content still mounted, and only its <code>active</code> takes the tab picked last
-	(<code>maximized</code> and everything else stay). <code>collapsed</code> (bindable, read-only) and <code>oncollapse</code> report it; its initial
+	an All tabs button to switch and the arrow keys going through every tab. It always shows the layout's <code>active</code> tab, so Back and Forward
+	that set it work; switching there is one <code>focus</code> change that writes <code>active</code> (and that group's current tab) and nothing else:
+	<code>maximized</code> stays. When it is wider again (at <code>collapseBelow</code> + 8px) the layout comes back as it is, every content still mounted. <code>collapsed</code> (bindable, read-only) and <code>oncollapse</code> report it; its initial
 	value is the guess for the server render and the first paint, so pass <code>true</code> on phones. A strip whose tabs do not fit scrolls, and gets the
 	same All tabs button (the current tab checked, unsaved and busy tabs marked); the keyboard keeps the focused tab in view. <code>onclose</code> is asked once
 	per action with every tab it closes, and may answer with a promise. The instance's <code>focus(id, 'tab' | 'panel')</code> moves focus after the app
 	changed the layout itself. <code>groupActions</code> adds controls at the end of each strip, <code>empty</code> replaces the "No open tabs" text, and
 	<code>ondropitem</code> takes native drags from outside (filtered by <code>acceptDrop</code>) with the same previews as a tab drag; drags that start
-	in a panel, drags the content handles itself and drops into inputs are left alone. Moves, splits,
+	in a panel are taken only when <code>acceptDrop(types, {'{'} inside: true {'}'})</code> says so, and drags the content handles itself and drops into
+	inputs are left alone. Moves, splits,
 	maximize, restore and closes are announced politely.
 </p>
 <pre><code>{moreCode}</code></pre>

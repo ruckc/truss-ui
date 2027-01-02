@@ -220,6 +220,9 @@ export const CASES: [name: string, run: (D: D) => void][] = [
 		eq(f.active, 'b');
 		eq(D.focusTab({ ...two(), maximized: 'g1' }, 'c').maximized, undefined);
 		eq(D.focusTab({ ...two(), maximized: 'g1' }, 'b').maximized, 'g1');
+		// keepMaximized: a tab of another group is focused and the maximize stays (a collapsed workspace)
+		const k = D.focusTab({ ...two(), maximized: 'g1' }, 'c', { keepMaximized: true });
+		eq([k.active, k.maximized], ['c', 'g1']);
 		const l = two();
 		ok(D.focusTab(l, 'zz') === l, 'unknown tab');
 	}],

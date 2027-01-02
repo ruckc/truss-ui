@@ -11412,7 +11412,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Below this width of the workspace itself (its border box, not the window), in px, it shows one page: the focused tab in its group, with an All tabs menu and the arrow keys to switch between every shown tab. Switching there writes nothing; on expanding, the tab picked last becomes the layout's `active` (one `focus` change), and nothing else in the layout changes (`maximized` included). It expands again at `collapseBelow + 8`. Moves that need panes (split, next group, maximize) and dragging are off meanwhile. Default: the app's narrow breakpoint (`narrowBreakpoint()`, 640 unless configured); `0` never collapses."
+				"doc": "Below this width of the workspace itself (its border box, not the window), in px, it shows one page: the focused tab in its group, with an All tabs menu and the arrow keys to switch between every shown tab. It always shows the layout's `active` tab; switching there is one `focus` change that writes `active` and that group's current tab, and nothing else (`maximized` stays). Expanding changes nothing. It expands again at `collapseBelow + 8`. Moves that need panes (split, next group, maximize) and dragging are off meanwhile. Default: the app's narrow breakpoint (`narrowBreakpoint()`, 640 unless configured); `0` never collapses."
 			},
 			{
 				"name": "collapsed",
@@ -11467,16 +11467,16 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": true,
-				"doc": "Something dragged in from outside the workspace (native drag and drop, a list row say) was dropped: on a group's content area (`{ group }`, stack), near its edge (`{ group, side }`, split) or on its strip (`{ group, index }`, the index in the layout's group). The workspace changes nothing itself: open the tab with `openTab` from `@ruckc/truss-ui/dock`. Never taken: tabs dragged inside the workspace (they move), native drags that start inside it (in a panel's content), drags the content already handled (`preventDefault`), and drags over an input, a textarea or an editable element, so text drops into them still work."
+				"doc": "Something dragged in from outside the workspace (native drag and drop, a list row say) was dropped: on a group's content area (`{ group }`, stack), near its edge (`{ group, side }`, split) or on its strip (`{ group, index }`, the index in the layout's group). The workspace changes nothing itself: open the tab with `openTab` from `@ruckc/truss-ui/dock`. Never taken: tabs dragged inside the workspace (they move), native drags that start inside it (in a panel's content) unless `acceptDrop` takes them, drags the content already handled (`preventDefault`), and drags over an input, a textarea or an editable element, so text drops into them still work."
 			},
 			{
 				"name": "acceptDrop",
-				"type": "(types: readonly string[]) => boolean",
+				"type": "(types: readonly string[], from: { inside: boolean }) => boolean",
 				"required": false,
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Which outside drags (by their `DataTransfer.types`) the workspace takes and previews. Default: all of them once `ondropitem` is set."
+				"doc": "Which native drags (by their `DataTransfer.types`) the workspace takes and previews. `inside` is true for a drag that started in a panel's content (a list row dragged onto another pane, say): those are taken only when this returns `true`. Default (no `acceptDrop`): every drag from outside once `ondropitem` is set, none from inside. The workspace's own tab drags never come here."
 			},
 			{
 				"name": "labels",

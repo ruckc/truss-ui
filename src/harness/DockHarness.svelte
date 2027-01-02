@@ -24,7 +24,8 @@
 		onadd,
 		customEmpty = false,
 		ondrop,
-		accept
+		accept,
+		acceptInside = false
 	}: {
 		layout?: DockLayout;
 		tabs: Record<string, DockTab>;
@@ -53,12 +54,14 @@
 		ondrop?: (text: string, target: DockTarget) => void;
 		/** Only drags carrying this type are taken (acceptDrop). */
 		accept?: string;
+		/** acceptDrop takes drags that start in a panel too. */
+		acceptInside?: boolean;
 	} = $props();
 	let dock = $state<ReturnType<typeof DockWorkspace>>();
 	// the instance, for the specs to call its focus()
 	$effect(() => { (globalThis as Record<string, unknown>).__dock = dock; });
 	const ondropitem = $derived(ondrop ? (d: DataTransfer, t: DockTarget) => ondrop(d.getData('text/plain'), t) : undefined);
-	const acceptDrop = $derived(accept ? (types: readonly string[]) => types.includes(accept) : undefined);
+	const acceptDrop = $derived(accept || acceptInside ? (types: readonly string[], from: { inside: boolean }) => (!accept || types.includes(accept)) && (!from.inside || acceptInside) : undefined);
 </script>
 
 {#snippet content(id: string, state: { active: boolean; visible: boolean; size: { width: number; height: number } })}

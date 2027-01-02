@@ -180,8 +180,9 @@
 		minSize?: number;
 		/**
 		 * Below this width of the workspace itself (its border box, not the window), in px, it shows one page: the focused tab in its group,
-		 * with an All tabs menu and the arrow keys to switch between every shown tab. Switching there writes nothing; on expanding, the tab
-		 * picked last becomes the layout's `active` (one `focus` change), and nothing else in the layout changes (`maximized` included).
+		 * with an All tabs menu and the arrow keys to switch between every shown tab. It always shows the layout's `active` tab; switching
+		 * there is one `focus` change that writes `active` and that group's current tab, and nothing else (`maximized` stays). Expanding
+		 * changes nothing.
 		 * It expands again at `collapseBelow + 8`. Moves that need panes (split, next group, maximize) and dragging are off meanwhile.
 		 * Default: the app's narrow breakpoint (`narrowBreakpoint()`, 640 unless configured); `0` never collapses.
 		 */
@@ -208,12 +209,16 @@
 		 * Something dragged in from outside the workspace (native drag and drop, a list row say) was dropped: on a group's content area
 		 * (`{ group }`, stack), near its edge (`{ group, side }`, split) or on its strip (`{ group, index }`, the index in the layout's group).
 		 * The workspace changes nothing itself: open the tab with `openTab` from `@ruckc/truss-ui/dock`. Never taken: tabs dragged inside the
-		 * workspace (they move), native drags that start inside it (in a panel's content), drags the content already handled
+		 * workspace (they move), native drags that start inside it (in a panel's content) unless `acceptDrop` takes them, drags the content already handled
 		 * (`preventDefault`), and drags over an input, a textarea or an editable element, so text drops into them still work.
 		 */
 		ondropitem?: (data: DataTransfer, target: DockTarget) => void;
-		/** Which outside drags (by their `DataTransfer.types`) the workspace takes and previews. Default: all of them once `ondropitem` is set. */
-		acceptDrop?: (types: readonly string[]) => boolean;
+		/**
+		 * Which native drags (by their `DataTransfer.types`) the workspace takes and previews. `inside` is true for a drag that started in
+		 * a panel's content (a list row dragged onto another pane, say): those are taken only when this returns `true`. Default (no
+		 * `acceptDrop`): every drag from outside once `ondropitem` is set, none from inside. The workspace's own tab drags never come here.
+		 */
+		acceptDrop?: (types: readonly string[], from: { inside: boolean }) => boolean;
 		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
 		labels?: Partial<DockWorkspaceLabels>;
 		/** Added to the root element's classes. */
@@ -259,21 +264,8 @@
 	});
 	/** Every shown tab, in layout order (what the collapsed workspace switches between). */
 	const allShown = $derived(tabsOf(view));
-	/**
-	 * The tab the collapsed workspace shows: picked there without touching the layout, for as long as the layout's focused tab stays
-	 * what it was when it was picked; else the layout's focused tab.
-	 */
-	let solo = $state<{ id: string; base: string | undefined }>();
-	const current = $derived(solo && solo.base === view.active && allShown.includes(solo.id) ? solo.id : (view.active ?? allShown[0]));
-	// expanding: the tab picked while collapsed becomes the layout's focused tab (only `active` is written)
-	$effect(() => {
-		if (narrow) return;
-		untrack(() => {
-			const id = solo && solo.base === view.active && allShown.includes(solo.id) ? solo.id : undefined;
-			solo = undefined;
-			if (id !== undefined && id !== full.active) apply((l) => ({ ...l, active: id }), { type: 'focus', tab: id });
-		});
-	});
+	/** The tab the collapsed workspace shows: always the layout's focused tab (so an app that sets `active`, on Back say, shows it at once). */
+	const current = $derived(view.active ?? allShown[0]);
 	/**
 	 * What is on screen: the view, or collapsed, the focused tab's group holding that tab alone (one page; the All tabs button lists the
 	 * rest).
@@ -338,8 +330,8 @@
 		});
 
 	function select(id: string) {
-		if (narrow) return void (solo = { id, base: view.active });
-		apply((l) => focusTab(l, id), { type: 'focus', tab: id });
+		// collapsed, a maximized group is out of sight, not over: it stays for when the workspace is wide again
+		apply((l) => focusTab(l, id, { keepMaximized: narrow }), { type: 'focus', tab: id });
 	}
 	/**
 	 * The index in the full group (which may hold tabs without a descriptor) for position `at` among the group's shown tabs, `id` left
@@ -481,14 +473,27 @@
 		measure();
 	});
 
+	/**
+	 * Each mounted panel's box: its group's content area, or while that is being measured again (a group just created or re-keyed), the box
+	 * it had last, so a panel once placed is never hidden again (which would drop the focus inside it). Only a panel never placed has none.
+	 */
+	let lastBox: Record<string, Rect> = {};
+	const boxes = $derived.by(() => {
+		const out: Record<string, Rect> = {};
+		for (const id of mounted) {
+			const g = findGroup(disp, id);
+			const r = (g && rects[g.id]) ?? lastBox[id];
+			if (r) out[id] = r;
+		}
+		lastBox = out;
+		return out;
+	});
 	function stateOf(id: string): DockContentState {
-		const g = findGroup(disp, id);
-		const r = g && rects[g.id];
+		const r = boxes[id];
 		return { active: disp.active === id, visible: visible.has(id), size: { width: r?.w ?? 0, height: r?.h ?? 0 } };
 	}
 	function panelVars(id: string) {
-		const g = findGroup(disp, id);
-		const r = g && rects[g.id];
+		const r = boxes[id];
 		return r ? { '--x': `${r.x}px`, '--y': `${r.y}px`, '--w': `${r.w}px`, '--h': `${r.h}px` } : {};
 	}
 
@@ -715,8 +720,12 @@
 	/** A native drag that started inside the workspace (in a panel's content): never an outside drop. */
 	let inner = false;
 	const editable = (t: EventTarget | null) => !!(t as Element | null)?.closest?.('input, textarea, select, [contenteditable]:not([contenteditable="false"])');
-	const takes = (e: DragEvent) =>
-		!!ondropitem && !inner && !e.defaultPrevented && !editable(e.target) && !!e.dataTransfer && (acceptDrop?.([...e.dataTransfer.types]) ?? true);
+	function takes(e: DragEvent) {
+		if (!ondropitem || e.defaultPrevented || editable(e.target) || !e.dataTransfer) return false;
+		const types = [...e.dataTransfer.types];
+		// a drag that started in a panel only when acceptDrop says so; any other one unless acceptDrop says no
+		return inner ? acceptDrop?.(types, { inside: true }) === true : (acceptDrop?.(types, { inside: false }) ?? true);
+	}
 	$effect(() => {
 		const clear = () => { outside = null; inner = false; };
 		const leave = (e: DragEvent) => { if (!e.relatedTarget) outside = null; };
@@ -805,6 +814,11 @@
 			if (el) {
 				el.focus({ preventScroll: where === 'tab' });
 				if (where === 'tab') reveal(el);
+				// a placement that lands a frame later must not have taken the focus away
+				await frame();
+				if (stale()) return false;
+				if (!el.isConnected) return false;
+				if (!el.contains(document.activeElement)) el.focus({ preventScroll: where === 'tab' });
 				return true;
 			}
 			await frame();
@@ -890,7 +904,7 @@
 			{const st = $derived(stateOf(id))}
 			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 			<div
-				class="panel" role="tabpanel" id={panelDom(id)} aria-labelledby={tabDom(id)} tabindex="0" data-panel={id} data-placed={!!findGroup(disp, id) && !!rects[findGroup(disp, id)!.id]}
+				class="panel" role="tabpanel" id={panelDom(id)} aria-labelledby={tabDom(id)} tabindex="0" data-panel={id} data-placed={!!boxes[id]}
 				hidden={!st.visible} {@attach cssvars(() => panelVars(id))} onfocusin={() => onPanelFocus(id)}
 			>
 				{@render content(id, st)}
