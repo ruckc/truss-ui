@@ -1,3 +1,13 @@
+## [1.99.2](https://github.com/ruckc/truss-ui/compare/v1.99.1...v1.99.2) (2027-01-02)
+
+### Bug Fixes
+
+* **network:** arrowheads keep one fill each; tests for pixels, theme, order and zoom ([#458](https://github.com/ruckc/truss-ui/issues/458)) ([fb10ac4](https://github.com/ruckc/truss-ui/commit/fb10ac492f182b39f4402ae8970e23a25f098e89))
+
+### Performance Improvements
+
+* **network:** overview drag and zoom frames well inside the frame budget ([#458](https://github.com/ruckc/truss-ui/issues/458)) ([9de932e](https://github.com/ruckc/truss-ui/commit/9de932e01e87618e25670579a8eef464ef68b011))
+
 ## [1.99.1](https://github.com/ruckc/truss-ui/compare/v1.99.0...v1.99.1) (2027-01-02)
 
 ### Bug Fixes
