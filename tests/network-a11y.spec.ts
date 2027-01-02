@@ -311,3 +311,116 @@ test.describe('rendering', () => {
 		await expect.poll(() => c.evaluate((el: HTMLCanvasElement) => el.width - Math.round(el.getBoundingClientRect().width * devicePixelRatio))).toBe(0);
 	});
 });
+
+/**
+ * #447 review: a link with a hidden end is not drawn, and nothing of it is: no selection outline, no peer outline or name tag, no focus ring,
+ * no handles, nothing in an export's overlays. Link ab runs along y 30 from a (x 120) to b (x 300); b is the end hidden.
+ */
+test.describe('a link with a hidden end', () => {
+	const mid = { x: 210, y: 30 };
+	/** Inside the selection outline (4 units wide on the line), outside the line itself (1.5 wide) and its label (at the middle). */
+	const edge = { x: 160, y: 31.5 };
+	const blank = (px: number[][]) => px.every((q) => q[3] === 0);
+	const inked = (px: number[][]) => px.some((q) => q[3] > 200);
+	const hide = async (h: Harness, ids: string[]) => {
+		await h.set('emphasis', { hidden: ids });
+		await h.settle(80);
+	};
+
+	test('its selection has no outline and no handles; unhiding the end brings them back', async ({ h }) => {
+		await mountApp(h, {}, { emphasis: { hidden: [] } });
+		await h.set('selection', ['ab']);
+		await h.settle(80);
+		expect(inked(await pixelsAt(h, edge, 0.5))).toBe(true);
+		await hide(h, ['b']);
+		expect(blank(await pixelsAt(h, mid, 14))).toBe(true);
+		// no bend handle either: a drag from the middle of where the link was adds no bend (it pans; without inertia, and the view is put back)
+		const a = await call(h, 'toClient', mid) as { x: number; y: number };
+		await h.page.emulateMedia({ reducedMotion: 'reduce' });
+		try {
+			await h.page.mouse.move(a.x, a.y);
+			await h.page.mouse.down();
+			for (let i = 1; i <= 4; i++) await h.page.mouse.move(a.x, a.y + 25 * i);
+			await h.page.mouse.up();
+		} finally {
+			await h.page.emulateMedia({ reducedMotion: null });
+		}
+		expect((await changes(h)).filter((c) => c.action === 'bend')).toEqual([]);
+		await h.set('viewport', { x: -50, y: -50, zoom: 1 });
+		await h.set('selection', ['ab']);
+		await hide(h, []);
+		expect(inked(await pixelsAt(h, edge, 0.5))).toBe(true);
+		// that pixel is the outline's, not the line's
+		await h.set('selection', []);
+		await h.settle(80);
+		expect(inked(await pixelsAt(h, edge, 0.5))).toBe(false);
+	});
+
+	test('a peer selecting it draws no outline and no name tag', async ({ h }) => {
+		const peers = [{ peer: 'u1', name: 'Grace', color: '#b3261e', cursor: null, selection: ['ab'] }];
+		await mountApp(h, {}, { emphasis: { hidden: ['b'] }, peers });
+		await h.settle(80);
+		expect(blank(await pixelsAt(h, mid, 14))).toBe(true);
+		await hide(h, []);
+		expect(near(await pixelsAt(h, mid, 14), [0xb3, 0x26, 0x1e])).toBe(true);
+	});
+
+	test('focus on it draws no ring and is dropped: Space selects nothing, the arrows start afresh', async ({ h }) => {
+		await mountApp(h, {}, { emphasis: { hidden: [] } });
+		await app(h).focus();
+		await call(h, 'focusItem', 'a');
+		await h.page.keyboard.press('Tab');
+		expect(await active(h)).toBe('Alpha to Bravo: ab');
+		await hide(h, ['b']);
+		expect(blank(await pixelsAt(h, mid, 14))).toBe(true);
+		expect(await app(h).getAttribute('aria-activedescendant')).toBeNull();
+		await h.page.keyboard.press('Space');
+		expect(await h.val('selection')).toEqual([]);
+		// nor does F2 (on the focus, or on the selected link), or editLabel, open the label editor over nothing
+		await h.page.keyboard.press('F2');
+		await h.set('selection', ['ab']);
+		await h.page.keyboard.press('F2');
+		await call(h, 'editLabel', 'ab');
+		await h.settle(80);
+		await expect(h.stage.locator('.edit')).toHaveCount(0);
+		await h.set('selection', []);
+		await h.page.keyboard.press('ArrowRight');
+		expect(['Alpha', 'Charlie', 'Delta', 'Line']).toContain(await active(h));
+		// and Tab from Alpha skips it
+		await call(h, 'focusItem', 'a');
+		expect(await app(h).evaluate((el) => !el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })))).toBe(false);
+		expect(await active(h)).toBe('Alpha');
+	});
+
+	test('exports with overlays draw no outline for it (SVG, and the PNG of the viewport)', async ({ h }) => {
+		const peers = [{ peer: 'u1', name: 'Grace', color: '#b3261e', cursor: null, selection: ['ab'] }];
+		await mountApp(h, {}, { emphasis: { hidden: ['b'] }, peers: [] });
+		await call(h, 'keep');
+		const svg = async () => {
+			const r = await call(h, 'exportSvg', { overlays: true }) as { ok: boolean; value: string };
+			return h.page.evaluate((src) => new DOMParser().parseFromString(src, 'image/svg+xml').querySelectorAll('*').length + '|' + src.includes('>Grace<'), r.value);
+		};
+		// the PNG of the viewport, at scale 1 on a transparent background: the pixels around the link's middle
+		const png = () => h.page.evaluate(async ([x, y]) => {
+			const b: Blob = await (window as any).__net.exportPng({ scope: 'viewport', overlays: true, background: 'transparent', scale: 1 });
+			const bmp = await createImageBitmap(b);
+			const c = document.createElement('canvas');
+			[c.width, c.height] = [bmp.width, bmp.height];
+			const ctx = c.getContext('2d')!;
+			ctx.drawImage(bmp, 0, 0);
+			const d = ctx.getImageData(x - 10, y - 10, 20, 20).data;
+			const out: number[][] = [];
+			for (let i = 0; i < d.length; i += 4) out.push([d[i], d[i + 1], d[i + 2], d[i + 3]]);
+			return out;
+		}, [mid.x + 50, mid.y + 50] as const);
+		const plain = await svg();
+		await h.set('selection', ['ab']);
+		await h.set('peers', peers);
+		await h.settle(80);
+		expect(await svg()).toBe(plain);
+		expect(blank(await png())).toBe(true);
+		await hide(h, []);
+		expect(await svg()).not.toBe(plain);
+		expect(inked(await png())).toBe(true);
+	});
+});

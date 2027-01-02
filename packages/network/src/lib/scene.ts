@@ -279,6 +279,16 @@ export class Scene {
 		return e && o ? ({ ...e, ...o } as NetworkEntity) : e;
 	}
 
+	/**
+	 * Whether an item is in the picture under `hidden` (`emphasis.hidden`): not hidden itself and, for a link, drawable with neither end hidden
+	 * (an entity or a theme line). The one rule for the links layer, overlays, handles, keyboard focus and exports (#447). An unknown id is shown.
+	 */
+	isShown(id: Id, hidden: { has(id: Id): boolean }): boolean {
+		if (hidden.has(id)) return false;
+		const l = this.links.get(id);
+		return !l || (this.lg.has(id) && !hidden.has(endId(l.from)) && !hidden.has(endId(l.to)));
+	}
+
 	private layoutEntity(id: Id) {
 		let e = this.shown(id)!;
 		let x = Number.isFinite(e.x) ? e.x : 0;

@@ -111,7 +111,7 @@ export function draw(ctx: CanvasRenderingContext2D, scene: Scene, s: DrawState):
 	for (const id of scene.themelines) if (!s.hidden.has(id)) drawThemeLine(ctx, scene.entities.get(id) as NetworkEntity & { kind: 'themeline' }, scene.eg.get(id)!, s, vr);
 	if (z >= LOD_DOT || !overview(ctx, scene, s)) {
 		// links first: the next visible* call reuses its array, so draw each before asking for the other
-		const links = scene.visibleLinks(cull, (l) => s.hidden.has(l.id) || isHiddenEnd(scene, l, s.hidden));
+		const links = scene.visibleLinks(cull, (l) => !scene.isShown(l.id, s.hidden));
 		count = links.length;
 		drawLinks(ctx, scene, links, s);
 		const entities = scene.visibleEntities(cull, (id) => s.hidden.has(id));
@@ -183,11 +183,6 @@ function drawRuler(ctx: CanvasRenderingContext2D, s: DrawState, a: TimeAxisState
 
 /** Whether a gesture shows a link somewhere else than the document: it, or one of its ends, has an override. */
 const isLive = (scene: Scene, l: NetworkLink) => scene.overrides.has(l.id) || scene.overrides.has(typeof l.from === 'string' ? l.from : l.from.id) || scene.overrides.has(typeof l.to === 'string' ? l.to : l.to.id);
-
-const isHiddenEnd = (scene: Scene, l: NetworkLink, hidden: ReadonlySet<Id>) => {
-	const g = scene.lg.get(l.id);
-	return !g || [l.from, l.to].some((e) => hidden.has(typeof e === 'string' ? e : e.id));
-};
 
 function drawGrid(ctx: CanvasRenderingContext2D, s: DrawState) {
 	const { view, grid } = s;
@@ -515,7 +510,7 @@ function overview(ctx: CanvasRenderingContext2D, scene: Scene, s: DrawState): bo
 		Object.assign(layer, { key, zoom: z, x: ext.x - pad, y: ext.y - pad });
 		lc.setTransform(dpr * z, 0, 0, dpr * z, -layer.x * z * dpr, -layer.y * z * dpr);
 		const all = { x: layer.x, y: layer.y, width: w / z / dpr, height: h / z / dpr };
-		drawLinks(lc, scene, scene.visibleLinks(all, (l) => s.hidden.has(l.id) || isHiddenEnd(scene, l, s.hidden) || isLive(scene, l)), s);
+		drawLinks(lc, scene, scene.visibleLinks(all, (l) => !scene.isShown(l.id, s.hidden) || isLive(scene, l)), s);
 		drawDots(lc, scene, scene.visibleEntities(all, (id) => s.hidden.has(id) || scene.overrides.has(id)), s);
 	} else if (ratio !== 1) s.again(160);
 	const k = z / layer.zoom;
@@ -526,7 +521,7 @@ function overview(ctx: CanvasRenderingContext2D, scene: Scene, s: DrawState): bo
 	// the items a gesture moves, and their links, on top of the layer
 	if (scene.overrides.size) {
 		const vr = viewRect(view, s.width, s.height);
-		drawLinks(ctx, scene, scene.visibleLinks(vr, (l) => s.hidden.has(l.id) || isHiddenEnd(scene, l, s.hidden) || !isLive(scene, l)), s);
+		drawLinks(ctx, scene, scene.visibleLinks(vr, (l) => !scene.isShown(l.id, s.hidden) || !isLive(scene, l)), s);
 		drawDots(ctx, scene, scene.visibleEntities(vr, (id) => s.hidden.has(id) || !scene.overrides.has(id)), s);
 	}
 	return true;
@@ -682,7 +677,8 @@ function drawOverlays(ctx: CanvasRenderingContext2D, scene: Scene, s: DrawState,
 		let first: Point | null = null;
 		const dragging = new Set(peer.dragging ?? []);
 		for (const id of peer.selection ?? []) {
-			if (s.hidden.has(id)) continue;
+			// an item out of the picture (hidden, or a link with a hidden end) has no outline, and no name tag (#447)
+			if (!scene.isShown(id, s.hidden)) continue;
 			ctx.globalAlpha = dragging.has(id) ? 0.5 : 1;
 			const at = outline(ctx, scene, id, color, 2 * k, 7 * k, vr, s);
 			first ??= at;
@@ -690,8 +686,8 @@ function drawOverlays(ctx: CanvasRenderingContext2D, scene: Scene, s: DrawState,
 		ctx.globalAlpha = 1;
 		if (first) tag(ctx, s, first, peer.name, color);
 	}
-	for (const id of s.selection) if (!s.hidden.has(id)) outline(ctx, scene, id, p.primary, 2 * k, 4 * k, vr, s);
-	if (s.focus && !s.hidden.has(s.focus)) {
+	for (const id of s.selection) if (scene.isShown(id, s.hidden)) outline(ctx, scene, id, p.primary, 2 * k, 4 * k, vr, s);
+	if (s.focus && scene.isShown(s.focus, s.hidden)) {
 		ctx.setLineDash([4 * k, 3 * k]);
 		outline(ctx, scene, s.focus, p.focus, 1.5 * k, 9 * k, vr, s);
 		ctx.setLineDash([]);

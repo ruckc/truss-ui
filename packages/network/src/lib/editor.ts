@@ -174,7 +174,7 @@ export class Editor {
 		const item = this.h.scene.entities.get(id) ?? this.h.scene.links.get(id);
 		// on a time axis a timed event's size follows its time: no handles (an event without a start keeps them)
 		if (item && 'kind' in item && this.timedEvent(item)) return null;
-		return item && !item.locked && !this.p.hidden(id) && (this.h.scene.eg.has(id) || this.h.scene.drawable(id)) ? id : null;
+		return item && !item.locked && this.shown(id) ? id : null;
 	}
 
 	/* ───────────── pointer ───────────── */
@@ -686,6 +686,11 @@ export class Editor {
 		return { x: clampTo(v.x + this.h.size().width / v.zoom / 2, g.line.x0, g.line.x1), y: g.line.y };
 	}
 
+	/** Whether an item is in the picture: `Scene.isShown`, the rule the renderer follows (a link with a hidden end is out too, #447). */
+	private shown(id: Id) {
+		return this.h.scene.isShown(id, { has: this.p.hidden });
+	}
+
 	/** Entities keyboard navigation can reach (not hidden). */
 	private reachable(): { id: Id; at: Point }[] {
 		return this.h.scene.order.filter((e) => !this.p.hidden(e.id)).map((e) => ({ id: e.id, at: this.centerOf(e.id) }));
@@ -721,6 +726,8 @@ export class Editor {
 
 	/** Handles a key on the chart; true when it was used (the caller then prevents the default). */
 	key(e: { key: string; shiftKey: boolean; ctrlKey: boolean; metaKey: boolean; altKey: boolean }): boolean {
+		// focus on an item that went out of the picture (hidden, or a link whose end was hidden) is dropped: the keys start afresh (#447)
+		if (this.focus && !this.shown(this.focus)) this.setFocus(null, false);
 		const mod = e.ctrlKey || e.metaKey;
 		const dir = ({ ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' } as Record<string, Direction>)[e.key];
 		if (dir && mod) return this.nudge(dir, e.shiftKey);
@@ -787,8 +794,7 @@ export class Editor {
 		const sc = this.h.scene;
 		const owner = this.tabOwner;
 		if (!this.focus || !owner || !sc.eg.has(owner) || this.keyLink) return false;
-		const hidden = this.p.hidden;
-		const links = [...(sc.adj.get(owner) ?? [])].filter((id) => sc.drawable(id) && !hidden(id) && !hidden(endId(sc.links.get(id)!.from)) && !hidden(endId(sc.links.get(id)!.to)));
+		const links = [...(sc.adj.get(owner) ?? [])].filter((id) => this.shown(id));
 		const seq = [owner, ...sc.linkOrder.filter((l) => links.includes(l.id)).map((l) => l.id)];
 		const j = seq.indexOf(this.focus) + (back ? -1 : 1);
 		if (j < 0 || j >= seq.length) return false;
@@ -801,7 +807,7 @@ export class Editor {
 		const sc = this.h.scene;
 		const hidden = this.p.hidden;
 		const ents = sc.order.filter((e) => !hidden(e.id)).map((e) => e.id);
-		const links = sc.linkOrder.filter((l) => sc.drawable(l.id) && !hidden(l.id) && !hidden(endId(l.from)) && !hidden(endId(l.to))).map((l) => l.id);
+		const links = sc.linkOrder.filter((l) => this.shown(l.id)).map((l) => l.id);
 		this.h.select([...ents, ...links]);
 		return true;
 	}
@@ -835,14 +841,15 @@ export class Editor {
 	private f2() {
 		const sel = this.h.selection();
 		const id = this.focus ?? (sel.length === 1 ? sel[0] : null);
-		if (!id || !this.editable()) return false;
+		if (!id || !this.editable() || !this.shown(id)) return false;
 		this.editLabel(id);
 		return true;
 	}
 
 	editLabel(id: Id) {
 		clearTimeout(this.slowClick);
-		if (this.editable()) this.h.startEdit(id);
+		// not for an item out of the picture (hidden, or a link with a hidden end): the editor would float over nothing (#447)
+		if (this.editable() && this.shown(id)) this.h.startEdit(id);
 	}
 
 	private escape() {
