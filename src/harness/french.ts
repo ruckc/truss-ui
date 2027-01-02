@@ -1244,7 +1244,16 @@ export const FR = {
 		restore: 'Restaurer',
 		close: 'Fermer',
 		closeOthers: 'Fermer les autres',
-		closeRight: 'Fermer les onglets à droite'
+		closeRight: 'Fermer les onglets à droite',
+		allTabs: 'Tous les onglets',
+		unsavedShort: 'Non enregistré',
+		busyShort: 'En cours',
+		announceMove: (tab, position, count) => `${tab} déplacé en position ${position} sur ${count}`,
+		announceStack: (tab, group) => `${tab} déplacé vers le groupe d’onglets ${group}`,
+		announceSplit: (tab, side) => `${tab} déplacé dans un nouveau volet ${{ left: 'à gauche', right: 'à droite', top: 'au-dessus', bottom: 'en dessous' }[side]}`,
+		announceMaximize: (tab) => `Groupe d’onglets de ${tab} agrandi`,
+		announceRestore: 'Tous les groupes d’onglets restaurés',
+		announceClose: (tabs) => (tabs.length === 1 ? `${tabs[0]} fermé` : `${tabs.length} onglets fermés`)
 	} satisfies DockWorkspaceLabels,
 	Stepper: { progress: 'Progression', optional: '· facultatif' } satisfies StepperLabels,
 	TableOfContents: { title: 'Sur cette page' } satisfies TableOfContentsLabels,

@@ -14,14 +14,21 @@
 		active: 'main'
 	});
 	let clicks = $state<Record<string, number>>({});
-	const tabs: Record<string, DockTab> = {
+	const tabs: Record<string, DockTab> = $state({
 		main: { title: 'main.ts', icon: 'code', dirty: true },
 		readme: { title: 'README.md', icon: 'file' },
 		preview: { title: 'Preview', icon: 'eye', keepMounted: false },
 		console: { title: 'Console', icon: 'terminal', busy: true, closable: false, menu: [{ label: 'Clear console', icon: 'refresh', onselect: () => (clicks = { ...clicks, console: 0 }) }] },
 		notes: { title: 'Notes', icon: 'edit' }
-	};
+	});
 	const saved = $derived(JSON.stringify(layout, null, 1));
+	let collapsed = $state(false);
+	let n = 0;
+	function add(group: string) {
+		const id = `note-${++n}`;
+		tabs[id] = { title: `Note ${n}`, icon: 'edit' };
+		layout = openTab(layout, id, { group });
+	}
 
 	const basicCode = `<script lang="ts">
   import { DockWorkspace, type DockLayout, type DockTab } from '@ruckc/truss-ui';
@@ -57,7 +64,8 @@
 }} />
 
 <!-- or ask before a tab closes, with the bound layout -->
-<DockWorkspace bind:layout {tabs} {content} onclose={(id) => !tabs[id].dirty || confirm('Discard changes?')} />`;
+<!-- onclose gets every tab one action closes (Close others: all of them) and may answer with a promise -->
+<DockWorkspace bind:layout {tabs} {content} onclose={(ids) => !ids.some((id) => tabs[id].dirty) || confirm('Discard changes?')} />`;
 	const serverCode = `// on the server (or anywhere): no Svelte, no DOM
 import { migrate, validate, openTab, closeTab, moveTab, splitWith, maximize, prune, normalize } from '@ruckc/truss-ui/dock';
 
@@ -72,11 +80,29 @@ next = moveTab(next, 'report', { group: 'g2', index: 0 });
 next = closeTab(next, 'notes', { keep: (id) => existingFiles.has(id) }); // the tab that takes its place is one the app knows
 next = maximize(next, { tab: 'report' });       // or { group: 'g2' }; a bare string is a tab id first, then a group id
 next = prune(next, (id) => existingFiles.has(id)); // drop tabs the app no longer knows (the component only hides them)`;
+	const moreCode = `<script lang="ts">
+  let dock: ReturnType<typeof DockWorkspace>;
+  let collapsed = $state(false);
+  function openHere(group: string) {
+    layout = openTab(layout, 'untitled', { group });
+    dock.focus('untitled', 'panel');   // waits for the new tab to render, then focuses its content
+  }
+<\/script>
+
+<DockWorkspace bind:this={dock} bind:layout bind:collapsed {tabs} {content}
+  collapseBelow={720}                  // below 720px of its own width: one page, the focused tab, with All tabs to switch
+  oncollapse={(c) => console.log(c ? 'collapsed' : 'expanded')}
+  onclose={async (ids) => !ids.some((id) => tabs[id].dirty) || (await confirmDialog('Discard changes?'))}
+  acceptDrop={(types) => types.includes('application/x-file')}
+  ondropitem={(data, target) => (layout = openTab(layout, data.getData('application/x-file'), target))}>
+  {#snippet groupActions(group)}<Button icon="plus" size="sm" variant="minimal" aria-label="New tab" onclick={() => openHere(group)} />{/snippet}
+  {#snippet empty()}<EmptyState title="Nothing open" description="Pick a file on the left." />{/snippet}
+</DockWorkspace>`;
 	const keysCode = `Tab                    into the focused group's tab list, then its panel
 ←  →  Home  End        the group's tabs (selecting them)
 Ctrl/⌘ + PageUp/Down   previous / next tab of the group (from its tab strip)
 F6  Shift+F6           next / previous group, also from inside a panel
-Delete                 close the tab
+Delete, middle click   close the tab
 Ctrl/⌘ + Shift + ← →   move the tab within its group
 Alt + Shift + arrow    move the tab into a new pane on that side
 Alt + Shift + PageDown/PageUp   move the tab to the next / previous group
@@ -95,7 +121,10 @@ Divider: arrows (Shift for larger steps), Home/End to the limits, Enter or doubl
 	panel's <code>size</code>. "Preview" has <code>keepMounted: false</code>, so it unmounts while it is hidden; the others stay mounted.
 </p>
 <div class="demo dock-demo">
-	<DockWorkspace bind:layout {tabs}>
+	<DockWorkspace bind:layout bind:collapsed {tabs}>
+		{#snippet groupActions(group)}
+			<Button icon="plus" size="sm" variant="minimal" aria-label="New note" onclick={() => add(group)} />
+		{/snippet}
 		{#snippet content(id, { active, visible, size })}
 			{#if id === 'readme'}
 				<Page title="README.md" level={3}>
@@ -118,6 +147,21 @@ Divider: arrows (Shift for larger steps), Home/End to the limits, Enter or doubl
 </p>
 <pre><code>{saved}</code></pre>
 <pre><code>{basicCode}</code></pre>
+
+<p>{collapsed ? 'Collapsed: narrow the window back out to get the layout back.' : 'Narrow the window below 640px: the workspace collapses to one page.'}</p>
+
+<h2>Recipe: small screens, overflow, confirmation, focus and drops from outside</h2>
+<p>
+	Below <code>collapseBelow</code> (its own width, by default the app's narrow breakpoint) the workspace shows one page: the focused tab, in its group, with
+	an All tabs button to switch and the arrow keys going through every tab. The layout is not touched and comes back, every content still mounted, when it
+	is wider again; <code>collapsed</code> (bindable, read-only) and <code>oncollapse</code> report it. A strip whose tabs do not fit scrolls, and gets the
+	same All tabs button (the current tab checked, unsaved and busy tabs marked); the keyboard keeps the focused tab in view. <code>onclose</code> is asked once
+	per action with every tab it closes, and may answer with a promise. The instance's <code>focus(id, 'tab' | 'panel')</code> moves focus after the app
+	changed the layout itself. <code>groupActions</code> adds controls at the end of each strip, <code>empty</code> replaces the "No open tabs" text, and
+	<code>ondropitem</code> takes native drags from outside (filtered by <code>acceptDrop</code>) with the same previews as a tab drag. Moves, splits,
+	maximize, restore and closes are announced politely.
+</p>
+<pre><code>{moreCode}</code></pre>
 
 <h2>Recipe: controlled, and asking before a tab closes</h2>
 <p>

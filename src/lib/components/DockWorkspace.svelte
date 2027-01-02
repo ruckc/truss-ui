@@ -1,5 +1,6 @@
 <script module lang="ts">
 	import type { IconSource, MenuEntry } from '../types.js';
+	import type { DockSide } from '../dock.js';
 
 	export type DockWorkspaceLabels = {
 		/** Accessible name of a group's tab list; `n` is the group's place in the layout, from 1. */
@@ -38,7 +39,26 @@
 		closeOthers: string;
 		/** Menu item: close the tabs to the right of this one in its group. */
 		closeRight: string;
+		/** Accessible name of the button, shown when a group's tabs do not fit its strip, that lists them all. */
+		allTabs: string;
+		/** In that list: a tab with unsaved changes. */
+		unsavedShort: string;
+		/** In that list: a busy tab. */
+		busyShort: string;
+		/** Announced (politely) after a tab moved within its group: its new position among the group's `count` tabs. */
+		announceMove: (tab: string, position: number, count: number) => string;
+		/** Announced after a tab moved into another group (stacked), `group` being that group's place in the layout, from 1. */
+		announceStack: (tab: string, group: number) => string;
+		/** Announced after a tab moved into a new pane on `side` of its target group. */
+		announceSplit: (tab: string, side: DockSide) => string;
+		/** Announced after a tab's group was maximized. */
+		announceMaximize: (tab: string) => string;
+		/** Announced after the whole layout came back from a maximize. */
+		announceRestore: string;
+		/** Announced after tabs closed (one or several at once). */
+		announceClose: (tabs: string[]) => string;
 	};
+	const SIDE_WORDS: Record<DockSide, string> = { left: 'on the left', right: 'on the right', top: 'above', bottom: 'below' };
 	const DEFAULTS: DockWorkspaceLabels = {
 		group: (n) => `Tab group ${n}`,
 		resize: (before, after) => `Resize ${before} and ${after}`,
@@ -57,7 +77,16 @@
 		restore: 'Restore',
 		close: 'Close',
 		closeOthers: 'Close others',
-		closeRight: 'Close to the right'
+		closeRight: 'Close to the right',
+		allTabs: 'All tabs',
+		unsavedShort: 'Unsaved',
+		busyShort: 'Busy',
+		announceMove: (tab, position, count) => `${tab} moved to position ${position} of ${count}`,
+		announceStack: (tab, group) => `${tab} moved to tab group ${group}`,
+		announceSplit: (tab, side) => `${tab} moved to a new pane ${SIDE_WORDS[side]}`,
+		announceMaximize: (tab) => `Tab group of ${tab} maximized`,
+		announceRestore: 'All tab groups restored',
+		announceClose: (tabs) => (tabs.length === 1 ? `${tabs[0]} closed` : `${tabs.length} tabs closed`)
 	};
 
 	/** How DockWorkspace shows a tab. A tab id in the layout without a descriptor is left out of view (and kept in the layout). */
@@ -97,13 +126,15 @@
 	import { useLabels } from '../labels.js';
 	import { cssvars } from '../cssvars.js';
 	import { startDrag } from '../drag.js';
+	import { announce } from '../dnd.js';
+	import { narrowBreakpoint } from '../breakpoints.js';
 	import Icon from '../icons/Icon.svelte';
 	import MenuButton from './MenuButton.svelte';
 	import ContextMenu from './ContextMenu.svelte';
 	import {
 		closeTabs, findGroup, findNode, focusTab, groups, maximize, migrate as migrateLayout, moveTab, neighbourGroup, prune,
 		resize, restore, splitWith, tabsOf, visibleTabs,
-		type DockChange, type DockGroup, type DockLayout, type DockMigrate, type DockNode, type DockSide, type DockSplit
+		type DockChange, type DockGroup, type DockLayout, type DockMigrate, type DockNode, type DockSplit, type DockTarget
 	} from '../dock.js';
 
 	let {
@@ -114,7 +145,14 @@
 		content,
 		migrate,
 		minSize = 120,
+		collapseBelow = narrowBreakpoint(),
+		collapsed = $bindable(false),
+		oncollapse,
 		onclose,
+		empty,
+		groupActions,
+		ondropitem,
+		acceptDrop,
 		labels,
 		class: klass = '',
 		...rest
@@ -140,8 +178,37 @@
 		migrate?: DockMigrate;
 		/** Smallest width and height of a group, in pixels, when a divider is moved. */
 		minSize?: number;
-		/** A tab is about to close (its button, the menu, Delete). Return `false` to keep it open, e.g. to ask about unsaved changes first. */
-		onclose?: (id: string) => boolean | void;
+		/**
+		 * Below this width of the workspace itself (not the window), in px, it shows a single tab group holding every shown tab in layout
+		 * order, with the layout's focused tab current; the layout is kept as it is and comes back, contents still mounted, once the
+		 * workspace is wider again. Moves that need panes (split, next group, maximize) and dragging are off meanwhile. Default: the app's
+		 * narrow breakpoint (`narrowBreakpoint()`, 640 unless configured); `0` never collapses.
+		 */
+		collapseBelow?: number;
+		/** Read-only, bound: whether the workspace is collapsed now (narrower than `collapseBelow`). */
+		collapsed?: boolean;
+		/** Called when the workspace collapses (`true`) or expands again (`false`). */
+		oncollapse?: (collapsed: boolean) => void;
+		/**
+		 * Tabs are about to close, once per user action with every tab it closes: one for the close button, Delete, a middle click or
+		 * Close, all of them for Close others and Close to the right. Return `false` (or a promise of `false`) to keep them open, e.g. to
+		 * ask about unsaved changes first; a promise that rejects keeps them open too. While a promise is pending, closing those tabs again
+		 * is ignored.
+		 */
+		onclose?: (ids: string[]) => boolean | void | Promise<boolean | void>;
+		/** Shown in place of the "No open tabs" text when no tab is shown. */
+		empty?: Snippet;
+		/** Rendered at the end of each group's tab strip, after the tabs (a "+" that opens a tab there, say); it stays in view when the tabs overflow. */
+		groupActions?: Snippet<[groupId: string]>;
+		/**
+		 * Something dragged in from outside the workspace (native drag and drop, a list row say) was dropped: on a group's content area
+		 * (`{ group }`, stack), near its edge (`{ group, side }`, split) or on its strip (`{ group, index }`, the index in the layout's group).
+		 * The workspace changes nothing itself: open the tab with `openTab` from `@ruckc/truss-ui/dock`. Tabs dragged inside the workspace
+		 * never come here.
+		 */
+		ondropitem?: (data: DataTransfer, target: DockTarget) => void;
+		/** Which outside drags (by their `DataTransfer.types`) the workspace takes and previews. Default: all of them once `ondropitem` is set. */
+		acceptDrop?: (types: readonly string[]) => boolean;
 		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
 		labels?: Partial<DockWorkspaceLabels>;
 		/** Added to the root element's classes. */
@@ -159,10 +226,33 @@
 	const view = $derived(prune(full, known));
 	/** The operations pick only tabs with a descriptor to take a moved or closed tab's place. */
 	const pick = { keep: known };
-	const shown = $derived(view.maximized ? findNode(view, view.maximized)! : view.root);
-	const groupList = $derived(view.maximized ? groups(view).filter((g) => g.id === view.maximized) : groups(view));
-	const visible = $derived(new Set(visibleTabs(view)));
-	const focusedGroup = $derived(view.active === undefined ? undefined : findGroup(view, view.active)?.id);
+	// the workspace's own width: below `collapseBelow` it shows one group (`disp`) and leaves the layout alone
+	let width = $state(0);
+	const narrow = $derived(collapseBelow > 0 && width > 0 && width < collapseBelow);
+	$effect(() => {
+		const c = narrow;
+		untrack(() => {
+			if (collapsed === c) return;
+			collapsed = c;
+			oncollapse?.(c);
+		});
+	});
+	/** Every shown tab, in layout order (what the collapsed workspace switches between). */
+	const allShown = $derived(tabsOf(view));
+	/**
+	 * What is on screen: the view, or collapsed, the focused tab's group holding that tab alone (one page; the All tabs button lists the
+	 * rest).
+	 */
+	const disp = $derived.by((): DockLayout => {
+		const t = allShown;
+		if (!narrow || !t.length) return view;
+		const a = view.active ?? t[0];
+		return { version: 1, root: { type: 'group', id: findGroup(view, a)!.id, tabs: [a], active: a }, active: a };
+	});
+	const shown = $derived(disp.maximized ? findNode(disp, disp.maximized)! : disp.root);
+	const groupList = $derived(disp.maximized ? groups(disp).filter((g) => g.id === disp.maximized) : groups(disp));
+	const visible = $derived(new Set(visibleTabs(disp)));
+	const focusedGroup = $derived(disp.active === undefined ? undefined : findGroup(disp, disp.active)?.id);
 	// the view holds only tabs with a descriptor
 	const desc = (id: string): DockTab => tabs[id];
 
@@ -179,46 +269,78 @@
 	// ───────────── changes
 	const same = (a: DockLayout, b: DockLayout) => JSON.stringify(a) === JSON.stringify(b);
 	/** Applies one user action: reports it once when it changed something, and writes the result back (unless controlled by `value`). */
-	function apply(f: (l: DockLayout) => DockLayout, change: DockChange) {
+	function apply(f: (l: DockLayout) => DockLayout, change: DockChange, say?: (next: DockLayout) => string) {
 		const next = f(full);
 		if (same(next, full)) return;
 		onchange?.(next, change);
 		if (value === undefined) layout = next;
+		// announced once the layout shows the change (a controlled parent may refuse it)
+		if (say) tick().then(() => { if (same(full, next)) announce(say(next)); });
+	}
+	const titleOf = (id: string) => desc(id).title;
+	/** Where tab `id` is in a layout's view: its group's place (from 1), its position (from 1) and the group's tab count. */
+	function placeOf(l: DockLayout, id: string) {
+		const gs = groups(prune(l, known));
+		const g = gs.find((x) => x.tabs.includes(id))!;
+		return { group: gs.indexOf(g) + 1, position: g.tabs.indexOf(id) + 1, count: g.tabs.length };
 	}
 	const tabEl = (id: string) => root?.querySelector<HTMLElement>(`#${CSS.escape(tabDom(id))}`);
-	const refocus = (id: string) => tick().then(() => tabEl(id)?.focus());
+	/** Scrolls a group's strip (only the strip) so the tab is in view. */
+	function reveal(el: HTMLElement) {
+		const list = el.closest<HTMLElement>('.list'), t = el.closest<HTMLElement>('.tab')!;
+		if (!list) return;
+		const lr = list.getBoundingClientRect(), tr = t.getBoundingClientRect();
+		if (tr.left < lr.left) list.scrollLeft -= lr.left - tr.left;
+		else if (tr.right > lr.right) list.scrollLeft += tr.right - lr.right;
+	}
+	/** Focuses the tab once the change has rendered, scrolling its strip to it. */
+	const refocus = (id: string) =>
+		tick().then(() => {
+			const el = tabEl(id);
+			if (!el) return;
+			el.focus({ preventScroll: true });
+			reveal(el);
+		});
 
-	function focus(id: string) {
+	function select(id: string) {
 		apply((l) => focusTab(l, id), { type: 'focus', tab: id });
 	}
 	/**
 	 * The index in the full group (which may hold tabs without a descriptor) for position `at` among the group's shown tabs, `id` left
 	 * out: before the shown tab now at `at`, or just after the last shown one when it goes at the end.
 	 */
-	function fullIndex(group: string, id: string, at: number) {
+	function fullIndex(group: string, id: string | undefined, at: number) {
 		const all = (findNode(full, group) as DockGroup).tabs.filter((t) => t !== id);
 		const shown = (findNode(view, group) as DockGroup).tabs.filter((t) => t !== id);
 		return at < shown.length ? all.indexOf(shown[at]) : shown.length ? all.indexOf(shown[shown.length - 1]) + 1 : all.length;
 	}
 	/** Moves `id` into `group` at position `at` among its shown tabs. */
 	function move(id: string, group: string, at: number) {
+		if (narrow) return;
 		const index = fullIndex(group, id, at);
-		apply((l) => moveTab(l, id, { group, index }, pick), { type: 'move', tab: id, group, index });
+		const within = findGroup(view, id)!.id === group;
+		apply((l) => moveTab(l, id, { group, index }, pick), { type: 'move', tab: id, group, index }, (next) => {
+			const p = placeOf(next, id);
+			return within ? L.announceMove(titleOf(id), p.position, p.count) : L.announceStack(titleOf(id), p.group);
+		});
 		refocus(id);
 	}
 	function split(id: string, group: string, side: DockSide) {
-		apply((l) => splitWith(l, id, group, side, pick), { type: 'split', tab: id, group, side });
+		if (narrow) return;
+		apply((l) => splitWith(l, id, group, side, pick), { type: 'split', tab: id, group, side }, () => L.announceSplit(titleOf(id), side));
 		refocus(id);
 	}
 	function toGroup(id: string, step: 1 | -1) {
+		if (narrow) return;
 		const from = findGroup(view, id);
 		const to = from && neighbourGroup(view, from.id, step);
 		if (to) move(id, to, (findNode(view, to) as DockGroup).tabs.length);
 	}
 	function toggleMax(id: string) {
+		if (narrow) return;
 		const g = findGroup(view, id)!;
-		if (view.maximized) apply((l) => restore(l), { type: 'restore' });
-		else apply((l) => maximize(l, { tab: id }), { type: 'maximize', group: g.id, tab: id });
+		if (view.maximized) apply((l) => restore(l), { type: 'restore' }, () => L.announceRestore);
+		else apply((l) => maximize(l, { tab: id }), { type: 'maximize', group: g.id, tab: id }, () => L.announceMaximize(titleOf(id)));
 		refocus(id);
 	}
 	const closable = (id: string) => desc(id).closable !== false;
@@ -226,12 +348,25 @@
 	 * Closes these tabs as one change (asking `onclose` about each). A focused tab that closed hands focus to the tab the layout now
 	 * focuses; if the layout did not change (a controlled parent that ignored it), focus stays where it is.
 	 */
-	function close(ids: string[]) {
-		const ok = ids.filter((id) => closable(id) && onclose?.(id) !== false);
+	const pending = new Set<string>();
+	async function close(ids: string[]) {
+		const ok = ids.filter((id) => closable(id) && !pending.has(id));
 		if (!ok.length) return;
 		const had = root!.contains(document.activeElement);
-		apply((l) => closeTabs(l, ok, pick), ok.length === 1 ? { type: 'close', tab: ok[0] } : { type: 'closeMany', tabs: ok });
-		if (had) tick().then(() => { if (!root!.contains(document.activeElement) && full.active !== undefined) tabEl(full.active)?.focus(); });
+		const asked = onclose?.(ok);
+		if (asked instanceof Promise) {
+			ok.forEach((id) => pending.add(id));
+			let answer: boolean | void = false;
+			try { answer = await asked; } catch { /* a rejected confirmation keeps the tabs */ }
+			ok.forEach((id) => pending.delete(id));
+			if (answer === false) return;
+		} else if (asked === false) return;
+		shut(ok, had);
+	}
+	function shut(ok: string[], had: boolean) {
+		const titles = ok.map(titleOf);
+		apply((l) => closeTabs(l, ok, pick), ok.length === 1 ? { type: 'close', tab: ok[0] } : { type: 'closeMany', tabs: ok }, () => L.announceClose(titles));
+		if (had) tick().then(() => { if (!root!.contains(document.activeElement) && full.active !== undefined) refocus(full.active); });
 	}
 
 	// ───────────── which contents are mounted: each stays in one keyed layer, in the order it first mounted, so a move never re-inserts it
@@ -253,6 +388,9 @@
 	// element -> group or split id (an element, not an id, is the key: a keyed block can hold the new element before the old one is gone)
 	const areas = new Map<HTMLElement, string>();
 	const splits = new Map<HTMLElement, string>();
+	const lists = new Map<HTMLElement, string>();
+	/** Groups whose tabs do not fit their strip: those get the All tabs button. */
+	let overflow = $state<Record<string, boolean>>({});
 	let ro: ResizeObserver | undefined;
 	// runs once the root is attached (from effects and the observer it owns)
 	function measure() {
@@ -267,6 +405,10 @@
 		for (const [el, s] of splits) px[s] = el.dataset.dir === 'row' ? el.clientWidth : el.clientHeight;
 		if (JSON.stringify(next) !== JSON.stringify(untrack(() => rects))) rects = next;
 		if (JSON.stringify(px) !== JSON.stringify(untrack(() => splitPx))) splitPx = px;
+		const over: Record<string, boolean> = {};
+		for (const [el, g] of lists) if (el.scrollWidth > el.clientWidth + 1) over[g] = true;
+		if (JSON.stringify(over) !== JSON.stringify(untrack(() => overflow))) overflow = over;
+		if (el0.clientWidth !== untrack(() => width)) width = el0.clientWidth;
 	}
 	const observer = () => (ro ??= new ResizeObserver(() => measure()));
 	const track = (map: Map<HTMLElement, string>, id: string): Attachment<HTMLElement> => (el) => {
@@ -293,12 +435,12 @@
 	});
 
 	function stateOf(id: string): DockContentState {
-		const g = findGroup(view, id);
+		const g = findGroup(disp, id);
 		const r = g && rects[g.id];
 		return { active: view.active === id, visible: visible.has(id), size: { width: r?.w ?? 0, height: r?.h ?? 0 } };
 	}
 	function panelVars(id: string) {
-		const g = findGroup(view, id);
+		const g = findGroup(disp, id);
 		const r = g && rects[g.id];
 		return r ? { '--x': `${r.x}px`, '--y': `${r.y}px`, '--w': `${r.w}px`, '--h': `${r.h}px` } : {};
 	}
@@ -369,16 +511,18 @@
 		else if (mod && e.shiftKey && (k === 'ArrowLeft' || k === 'ArrowRight')) move(id, g.id, Math.max(0, Math.min(g.tabs.length - 1, i + (k === 'ArrowLeft' ? -1 : 1))));
 		else if (k === 'Delete' && !e.altKey && !mod) close([id]);
 		else if (!e.altKey && !mod && !e.shiftKey && (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'Home' || k === 'End')) {
-			const to = k === 'Home' ? 0 : k === 'End' ? g.tabs.length - 1 : (i + (k === 'ArrowLeft' ? -1 : 1) + g.tabs.length) % g.tabs.length;
-			focus(g.tabs[to]);
-			refocus(g.tabs[to]);
+			const seq = narrow ? allShown : g.tabs;
+			const j = seq.indexOf(id);
+			const to = seq[k === 'Home' ? 0 : k === 'End' ? seq.length - 1 : (j + (k === 'ArrowLeft' ? -1 : 1) + seq.length) % seq.length];
+			select(to);
+			refocus(to);
 		} else return;
 		e.preventDefault();
 	}
 	/** The group the keyboard is in: the one holding the focused element (a tab or a panel), else the focused group. */
 	function currentGroup(): DockGroup | undefined {
 		const el = document.activeElement?.closest<HTMLElement>('[data-group], [data-panel]');
-		const id = el?.dataset.group ?? (el?.dataset.panel !== undefined ? findGroup(view, el.dataset.panel)?.id : undefined) ?? focusedGroup;
+		const id = el?.dataset.group ?? (el?.dataset.panel !== undefined ? findGroup(disp, el.dataset.panel)?.id : undefined) ?? focusedGroup;
 		return groupList.find((g) => g.id === id && g.tabs.length) ?? groupList.find((g) => g.tabs.length);
 	}
 	/**
@@ -396,12 +540,13 @@
 			const i = list.indexOf(g);
 			const to = list[(i + (e.shiftKey ? -1 : 1) + list.length) % list.length];
 			const id = to.active ?? to.tabs[0];
-			focus(id);
+			select(id);
 			refocus(id);
 		} else if (inStrip && g && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && (e.key === 'PageDown' || e.key === 'PageUp')) {
-			const i = g.tabs.indexOf(g.active!);
-			const to = g.tabs[(i + (e.key === 'PageDown' ? 1 : -1) + g.tabs.length) % g.tabs.length];
-			focus(to);
+			const seq = narrow ? allShown : g.tabs;
+			const i = seq.indexOf(g.active!);
+			const to = seq[(i + (e.key === 'PageDown' ? 1 : -1) + seq.length) % seq.length];
+			select(to);
 			refocus(to);
 		} else return;
 		e.preventDefault();
@@ -409,15 +554,24 @@
 
 	// ───────────── menus
 	function menuFor(g: DockGroup, id: string): MenuEntry[] {
-		const i = g.tabs.indexOf(id);
-		const others = g.tabs.filter((t) => t !== id && closable(t));
-		const right = g.tabs.slice(i + 1).filter(closable);
+		// collapsed, the group on screen stands for every shown tab
+		const seq = narrow ? allShown : g.tabs;
+		const i = seq.indexOf(id);
+		const others = seq.filter((t) => t !== id && closable(t));
+		const right = seq.slice(i + 1).filter(closable);
 		const alone = g.tabs.length < 2;
 		const single = groups(view).length < 2;
 		const own = desc(id).menu ?? [];
+		const closing: MenuEntry[] = [
+			{ label: L.closeOthers, icon: 'ban', danger: true, disabled: !others.length, onselect: () => close(others) },
+			{ label: L.closeRight, icon: 'chevron-right', danger: true, disabled: !right.length, onselect: () => close(right) },
+			{ label: L.close, icon: 'cross', danger: true, shortcut: 'delete', disabled: !closable(id), onselect: () => close([id]) }
+		];
+		const mine = [...own, ...(own.length ? [{ divider: true } as const] : [])];
+		// collapsed: one group on screen, so the moves that need panes are left out
+		if (narrow) return [...mine, ...closing];
 		return [
-			...own,
-			...(own.length ? [{ divider: true } as const] : []),
+			...mine,
 			{ label: L.splitLeft, icon: 'arrow-left', shortcut: 'alt+shift+left', disabled: alone, onselect: () => split(id, g.id, 'left') },
 			{ label: L.splitRight, icon: 'arrow-right', shortcut: 'alt+shift+right', disabled: alone, onselect: () => split(id, g.id, 'right') },
 			{ label: L.splitUp, icon: 'arrow-up', shortcut: 'alt+shift+up', disabled: alone, onselect: () => split(id, g.id, 'top') },
@@ -428,10 +582,16 @@
 				? { label: L.restore, icon: 'minimize', shortcut: 'alt+shift+enter', onselect: () => toggleMax(id) }
 				: { label: L.maximize, icon: 'expand', shortcut: 'alt+shift+enter', disabled: single, onselect: () => toggleMax(id) },
 			{ divider: true },
-			{ label: L.closeOthers, icon: 'ban', danger: true, disabled: !others.length, onselect: () => close(others) },
-			{ label: L.closeRight, icon: 'chevron-right', danger: true, disabled: !right.length, onselect: () => close(right) },
-			{ label: L.close, icon: 'cross', danger: true, shortcut: 'delete', disabled: !closable(id), onselect: () => close([id]) }
+			...closing
 		];
+	}
+	/** The All tabs list of a group whose tabs overflow: every tab, the current one checked, marks as text; choosing one shows it. */
+	function allFor(g: DockGroup): MenuEntry[] {
+		return (narrow ? allShown : g.tabs).map((id) => {
+			const d = desc(id);
+			const meta = [d.dirty ? L.unsavedShort : '', d.busy ? L.busyShort : ''].filter(Boolean).join(', ');
+			return { label: d.title, icon: d.icon, checked: id === (narrow ? view.active : g.active), ...(meta ? { meta } : {}), onselect: () => { select(id); refocus(id); } };
+		});
 	}
 	function contextFor(g: DockGroup, target: Element | null): MenuEntry[] {
 		const id = target?.closest<HTMLElement>('[data-tab]')?.dataset.tab;
@@ -441,8 +601,9 @@
 	// ───────────── dragging tabs: onto a strip reorders or stacks at that place, onto a content area's middle stacks, onto its edge splits
 	type Drop = { group: string; index: number; at?: number } | { group: string; side: DockSide } | { group: string; stack: true };
 	let drag = $state<{ id: string; drop: Drop | null } | null>(null);
-	function hit(x: number, y: number, id: string): Drop | null {
-		const from = findGroup(view, id)!;
+	/** The drop under (x, y) for tab `id` (left out for a drag from outside, which no group holds). */
+	function hit(x: number, y: number, id?: string): Drop | null {
+		const from = (id === undefined ? undefined : findGroup(disp, id)) ?? { id: '', tabs: [] as string[] };
 		for (const sec of root!.querySelectorAll<HTMLElement>('[data-group]')) {
 			const r = sec.getBoundingClientRect();
 			if (x < r.left || x > r.right || y < r.top || y > r.bottom) continue;
@@ -451,8 +612,8 @@
 			if (y <= strip.bottom) {
 				const mids = [...sec.querySelectorAll<HTMLElement>('[data-tab]')].map((t) => { const b = t.getBoundingClientRect(); return b.left + b.width / 2; });
 				const at = mids.filter((m) => m < x).length;
-				const index = gid === from.id && from.tabs.indexOf(id) < at ? at - 1 : at;
-				return gid === from.id && index === from.tabs.indexOf(id) ? null : { group: gid, index, at };
+				const index = gid === from.id && from.tabs.indexOf(id as string) < at ? at - 1 : at;
+				return gid === from.id && index === from.tabs.indexOf(id as string) ? null : { group: gid, index, at };
 			}
 			const fx = (x - r.left) / r.width, fy = (y - strip.bottom) / Math.max(1, r.bottom - strip.bottom);
 			const edges: [number, DockSide][] = [[fx, 'left'], [1 - fx, 'right'], [fy, 'top'], [1 - fy, 'bottom']];
@@ -480,7 +641,7 @@
 	}
 	$effect(() => () => offEscape?.());
 	function onTabDown(e: PointerEvent, id: string) {
-		if ((e.target as HTMLElement).closest('.close, .more')) return;
+		if (narrow || (e.target as HTMLElement).closest('.close, .more')) return;
 		stopDrag = startDrag(e, {
 			threshold: 5,
 			cursor: 'grabbing',
@@ -502,9 +663,34 @@
 			}
 		});
 	}
+	// ───────────── native drags from outside the workspace (ondropitem): the same targets and previews, no tab of ours moving
+	let outside = $state<Drop | null>(null);
+	const takes = (e: DragEvent) => !!ondropitem && !!e.dataTransfer && (acceptDrop?.([...e.dataTransfer.types]) ?? true);
+	function onOutsideOver(e: DragEvent) {
+		if (drag || !takes(e)) return;
+		e.preventDefault();
+		let t = hit(e.clientX, e.clientY);
+		// collapsed: no panes to split into
+		if (narrow && t && 'side' in t) t = { group: t.group, stack: true };
+		outside = t;
+		e.dataTransfer!.dropEffect = t ? 'copy' : 'none';
+	}
+	function onOutsideLeave(e: DragEvent) {
+		if (!root!.contains(e.relatedTarget as Node | null)) outside = null;
+	}
+	function onOutsideDrop(e: DragEvent) {
+		const t = outside;
+		outside = null;
+		if (!t || !takes(e)) return;
+		e.preventDefault();
+		const target: DockTarget = 'side' in t ? { group: t.group, side: t.side } : 'stack' in t ? { group: t.group } : { group: t.group, index: fullIndex(t.group, undefined, t.index) };
+		ondropitem!(e.dataTransfer!, target);
+	}
+	/** The drop in progress: a tab of ours, or something from outside. */
+	const preview = $derived(drag?.drop ?? outside);
 	/** The box the drop indicator covers: the content area for a stack, its half for a split. */
 	const dropVars = $derived.by(() => {
-		const t = drag?.drop;
+		const t = preview;
 		const r = t && !('index' in t) ? rects[t.group] : undefined;
 		if (!t || !r) return null;
 		const side = 'side' in t ? t.side : undefined;
@@ -512,14 +698,40 @@
 		const w = side === 'left' || side === 'right' ? r.w / 2 : r.w, h = side === 'top' || side === 'bottom' ? r.h / 2 : r.h;
 		return { '--x': `${x}px`, '--y': `${y}px`, '--w': `${w}px`, '--h': `${h}px` };
 	});
+	/** What the preview shows: `stack` (the whole content area) or the side of a split (that half). */
+	const dropKind = $derived(preview && 'side' in preview ? preview.side : 'stack');
 	const dropMark = (g: DockGroup, i: number) => {
-		const t = drag?.drop;
+		const t = preview;
 		if (!t || !('index' in t) || t.group !== g.id) return undefined;
 		return t.at === i ? 'before' : t.at === g.tabs.length && i === g.tabs.length - 1 ? 'after' : undefined;
 	};
 
+	/**
+	 * Moves focus to tab `id` (`'tab'`, its tab in the strip) or into its content (`'panel'`), making it the focused tab first, and waiting
+	 * for the layout to show it (call it right after opening a tab). Resolves to whether the tab was there to focus.
+	 */
+	export async function focus(id: string, where: 'tab' | 'panel' = 'tab'): Promise<boolean> {
+		for (let i = 0; i < 20; i++) {
+			await tick();
+			if (findGroup(view, id)) break;
+			await new Promise((res) => requestAnimationFrame(res));
+		}
+		if (!findGroup(view, id)) return false;
+		if (view.active !== id) select(id);
+		for (let i = 0; i < 20; i++) {
+			await tick();
+			const el = where === 'tab' ? tabEl(id) : root?.querySelector<HTMLElement>(`#${CSS.escape(panelDom(id))}[data-placed="true"]:not([hidden])`);
+			if (el) {
+				el.focus({ preventScroll: where === 'tab' });
+				if (where === 'tab') reveal(el);
+				return true;
+			}
+			await new Promise((res) => requestAnimationFrame(res));
+		}
+		return false;
+	}
 	function onPanelFocus(id: string) {
-		if (view.active !== id) focus(id);
+		if (view.active !== id) select(id);
 	}
 </script>
 
@@ -553,18 +765,20 @@
 					<!-- the tab list owns the tabs through aria-owns, so each tab's close and ⋯ buttons sit beside it, not inside the list -->
 					<!-- svelte-ignore a11y_interactive_supports_focus -->
 					<div class="owner" role="tablist" aria-label={L.group(groupList.indexOf(g) + 1)} aria-owns={g.tabs.map(tabDom).join(' ')}></div>
-					<div class="list">
+					<div class="list" {@attach track(lists, g.id)}>
 						{#each g.tabs as id, i (id)}
 							{const d = $derived(desc(id))}
 							<!-- svelte-ignore a11y_no_static_element_interactions -->
 							<div
 								class="tab" data-tab={id} data-active={id === g.active} data-dragging={drag?.id === id} data-drop={dropMark(g, i)}
 								onpointerdown={(e) => onTabDown(e, id)}
+								onmousedown={(e) => { if (e.button === 1) e.preventDefault(); }}
+								onauxclick={(e) => { if (e.button === 1 && closable(id)) close([id]); }}
 							>
 								<button
 									type="button" class="main" role="tab" id={tabDom(id)} aria-selected={id === g.active} tabindex={id === g.active ? 0 : -1}
 									aria-controls={mounted.includes(id) ? panelDom(id) : undefined}
-									onclick={() => focus(id)} onkeydown={(e) => onTabKey(e, g, id)}
+									onclick={() => select(id)} onkeydown={(e) => onTabKey(e, g, id)}
 								>{#if d.icon}<Icon name={d.icon} />{/if}<span class="lbl">{d.title}</span>{#if d.busy}<span class="spin" aria-hidden="true"></span><span class="tr-visually-hidden">{L.busy}</span>{/if}{#if d.dirty}<span class="dot" aria-hidden="true"></span><span class="tr-visually-hidden">{L.unsavedChanges}</span>{/if}</button>
 								{#if closable(id)}
 									<button type="button" class="close" tabindex="-1" aria-label={L.closeTab(d.title)} onclick={() => close([id])}><Icon name="cross" /></button>
@@ -573,31 +787,36 @@
 							</div>
 						{/each}
 					</div>
+					{#if groupActions}<span class="actions">{@render groupActions(g.id)}</span>{/if}
+					{#if overflow[g.id] || (narrow && allShown.length > 1)}
+						<span class="all"><MenuButton label={L.allTabs} icon="chevron-down" iconOnly variant="minimal" size="sm" align="end" tabindex={-1} items={allFor(g)} /></span>
+					{/if}
 				</div>
 			</ContextMenu>
 		{/if}
 		<div class="content" {@attach track(areas, g.id)}>
-			{#if !g.tabs.length}<p class="empty">{L.empty}</p>{/if}
+			{#if !g.tabs.length}{#if empty}{@render empty()}{:else}<p class="empty">{L.empty}</p>{/if}{/if}
 		</div>
 	</section>
 {/snippet}
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div {...rest} class={['dock', klass]} data-resizing={resizing} data-dragging={!!drag} onkeydown={onRootKey} {@attach rootAttach}>
+<div {...rest} class={['dock', klass]} data-resizing={resizing} data-dragging={!!drag} data-collapsed={narrow} onkeydown={onRootKey}
+	ondragover={onOutsideOver} ondragleave={onOutsideLeave} ondrop={onOutsideDrop} {@attach rootAttach}>
 	<div class="tree">{@render node(shown)}</div>
 	<div class="layer">
 		{#each mounted as id (id)}
 			{const st = $derived(stateOf(id))}
 			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 			<div
-				class="panel" role="tabpanel" id={panelDom(id)} aria-labelledby={tabDom(id)} tabindex="0" data-panel={id} data-placed={!!findGroup(view, id) && !!rects[findGroup(view, id)!.id]}
+				class="panel" role="tabpanel" id={panelDom(id)} aria-labelledby={tabDom(id)} tabindex="0" data-panel={id} data-placed={!!findGroup(disp, id) && !!rects[findGroup(disp, id)!.id]}
 				hidden={!st.visible} {@attach cssvars(() => panelVars(id))} onfocusin={() => onPanelFocus(id)}
 			>
 				{@render content(id, st)}
 			</div>
 		{/each}
 	</div>
-	{#if dropVars}<div class="drop" aria-hidden="true" {@attach cssvars(() => dropVars!)}></div>{/if}
+	{#if dropVars}<div class="drop" data-kind={dropKind} aria-hidden="true" {@attach cssvars(() => dropVars!)}></div>{/if}
 </div>
 
 <style>
@@ -633,8 +852,6 @@
 	.tab[data-active='true'] { background: var(--tr-surface); border-color: var(--tr-outline-variant); }
 	.group[data-focused='true'] .tab[data-active='true']::before { content: ''; position: absolute; left: -1px; right: -1px; top: -1px; height: 2px; border-radius: 2px 2px 0 0; background: var(--tr-tab-indicator-color, var(--tr-primary)); }
 	.tab[data-dragging='true'] { opacity: 0.55; }
-	.tab[data-drop='before'] { box-shadow: inset 2px 0 0 var(--tr-primary); }
-	.tab[data-drop='after'] { box-shadow: inset -2px 0 0 var(--tr-primary); }
 	.main {
 		display: inline-flex; align-items: center; gap: 6px; min-width: 0; height: calc(var(--tr-tab-h) - 2px); padding: 0 4px 0 12px; border: 0; background: none;
 		color: var(--tr-on-surface-variant); font: 600 var(--tr-text-md) var(--tr-font-sans); white-space: nowrap; cursor: pointer;
@@ -650,6 +867,8 @@
 	.close:hover { background: var(--tr-surface-container-highest); color: var(--tr-on-surface); }
 	.close:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); }
 	.more { display: inline-flex; margin-right: 2px; }
+	.actions { display: inline-flex; flex: none; align-items: center; gap: 2px; padding: 0 4px; }
+	.all { display: inline-flex; flex: none; align-items: center; padding: 0 2px; border-left: 1px solid var(--tr-outline-variant); }
 	.close, .more { opacity: 0; }
 	.tab:hover :is(.close, .more), .tab[data-active='true'] :is(.close, .more), .tab:focus-within :is(.close, .more) { opacity: 1; }
 	@media (hover: none) { .close, .more { opacity: 1; } }
@@ -659,6 +878,15 @@
 	.panel[data-placed='false'] { visibility: hidden; }
 	.panel[hidden] { display: none; }
 	.panel:focus-visible { box-shadow: inset 0 0 0 2px var(--tr-primary); }
-	.drop { position: absolute; z-index: 3; left: var(--x); top: var(--y); width: var(--w); height: var(--h); box-sizing: border-box; border: 2px solid var(--tr-primary); border-radius: var(--tr-radius-sm); background: color-mix(in srgb, var(--tr-primary) 14%, transparent); pointer-events: none; }
-	@media (prefers-reduced-motion: reduce) { .spin { animation-duration: 2.4s; } }
+	/* the drop preview: the region the tab will take, gliding between targets */
+	.drop {
+		position: absolute; z-index: 3; left: var(--x); top: var(--y); width: var(--w); height: var(--h); box-sizing: border-box;
+		border: 2px solid var(--tr-dock-drop-color, var(--tr-primary)); border-radius: var(--tr-radius-sm);
+		background: color-mix(in srgb, var(--tr-dock-drop-color, var(--tr-primary)) 14%, transparent); pointer-events: none;
+		transition: left var(--tr-dur) var(--tr-ease), top var(--tr-dur) var(--tr-ease), width var(--tr-dur) var(--tr-ease), height var(--tr-dur) var(--tr-ease);
+	}
+	.tab[data-drop]::after { content: ''; position: absolute; top: 4px; bottom: 4px; width: 2px; border-radius: 1px; background: var(--tr-dock-drop-color, var(--tr-primary)); pointer-events: none; }
+	.tab[data-drop='before']::after { left: -1px; }
+	.tab[data-drop='after']::after { right: -1px; }
+	@media (prefers-reduced-motion: reduce) { .spin { animation-duration: 2.4s; } .drop { transition: none; } }
 </style>

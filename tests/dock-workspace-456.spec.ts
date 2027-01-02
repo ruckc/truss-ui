@@ -31,6 +31,17 @@ async function drag(h: Harness, from: Locator, x: number, y: number) {
 const area = (h: Harness, n: number) => h.stage.locator('section.group').nth(n - 1).locator('.content');
 /** The tabs of the nth group (the tab list owns them through aria-owns, so they are not its DOM children). */
 const groupTabs = (h: Harness, n: number) => h.stage.locator('section.group').nth(n - 1).getByRole('tab');
+/** The polite live region the workspace announces through (the page-wide one of dnd.ts). */
+const live = (h: Harness) => h.page.locator('[data-tr-dnd-live]');
+/** Seventeen tabs in one group, so the strip overflows. */
+const MANY = ['a', 'b', 'c', 'd', 'e', ...Array.from({ length: 12 }, (_, i) => `t${i + 1}`)];
+const manyTabs = (tabs: Record<string, unknown>) => ({ ...tabs, ...Object.fromEntries(MANY.slice(5).map((id) => [id, { title: `Document number ${id.slice(1)}` }])) });
+/** Whether the tab lies within its strip's visible part. */
+async function inStrip(h: Harness, name: string | RegExp) {
+	const t = (await h.stage.locator('.tab').filter({ has: h.page.getByRole('tab', { name }) }).boundingBox())!;
+	const l = (await h.stage.locator('.list').first().boundingBox())!;
+	return t.x >= l.x - 1 && t.x + t.width <= l.x + l.width + 1;
+}
 async function menu(h: Harness, tabName: string, item: string | RegExp) {
 	await h.stage.locator('.tab').filter({ has: h.page.getByRole('tab', { name: tabName }) }).getByRole('button', { name: `${tabName} actions` }).click();
 	await h.page.getByRole('menuitem', { name: item }).click();
@@ -124,8 +135,8 @@ if (wanted('DockWorkspace'))
 			await expect(h.stage.locator('.drop')).toHaveCount(1);
 			const right = (await area(h, 2).boundingBox())!;
 			await h.page.mouse.move(right.x + right.width - 6, c2.y, { steps: 2 });
-			const d = (await h.stage.locator('.drop').boundingBox())!;
-			expect(Math.abs(d.width - right.width / 2)).toBeLessThan(2);
+			// the preview glides to the right half
+			await expect.poll(async () => Math.abs((await h.stage.locator('.drop').boundingBox())!.width - right.width / 2)).toBeLessThan(2);
 			// back over its own tab: no drop
 			await h.page.mouse.move(e.x, e.y, { steps: 4 });
 			await expect(h.stage.locator('.drop')).toHaveCount(0);
@@ -198,7 +209,7 @@ if (wanted('DockWorkspace'))
 			await h.page.keyboard.press('Delete');
 			expect(await groupsOf(h)).toEqual([['b'], ['c']]);
 			await expect(tab(h, 'Preview')).toBeFocused();
-			expect((await h.events('close')).map((e) => e.args[0])).toEqual(['a']);
+			expect((await h.events('close')).map((e) => e.args[0])).toEqual([['a']]);
 		});
 
 		test('menu: every move, maximize, and the close items, with focus on the moved tab', async ({ h }) => {
@@ -250,7 +261,7 @@ if (wanted('DockWorkspace'))
 			// refused
 			await h.mount('DockWorkspace', { layout: 'split' }, { fns: { onclose: '(ev) => (id) => (ev("asked", id), false)' } });
 			await h.stage.getByRole('button', { name: 'Close Editor' }).click();
-			expect((await h.events('asked')).map((e) => e.args[0])).toEqual(['a']);
+			expect((await h.events('asked')).map((e) => e.args[0])).toEqual([['a']]);
 			await expect(tab(h, 'Editor')).toHaveCount(1);
 			expect(await h.events('change')).toEqual([]);
 		});
@@ -486,7 +497,8 @@ if (wanted('DockWorkspace'))
 			await menu(h, 'Preview', 'Close others');
 			let ev = (await h.events('change')).map((x) => x.args[1]);
 			expect(ev).toEqual([{ type: 'closeMany', tabs: ['a', 'c', 'd'] }]);
-			expect((await h.events('close')).map((x) => x.args[0])).toEqual(['a', 'c', 'd']);
+			// onclose is asked once, with all of them
+			expect((await h.events('close')).map((x) => x.args[0])).toEqual([['a', 'c', 'd']]);
 			expect(await groupsOf(h)).toEqual([['b', 'e']]);
 			// e is not closable: nothing to its right can close
 			await h.stage.locator('.tab').filter({ has: h.page.getByRole('tab', { name: 'Preview' }) }).getByRole('button', { name: 'Preview actions' }).click();
@@ -530,6 +542,350 @@ if (wanted('DockWorkspace'))
 			await h.page.keyboard.press('Delete');
 			await expect(tab(h, 'Editor')).toBeFocused();
 			await expect(probe(h, 'a')).toHaveAttribute('data-instances', '1');
+		});
+
+		test('collapse: below collapseBelow one page shows the focused tab, All tabs switches; the layout is kept and comes back with no remount', async ({ h }) => {
+			await h.mount('DockWorkspace', { layout: 'nested' }, { props: { narrow: false, collapsed: false, actions: true }, bind: ['layout', 'tabs', 'narrow', 'collapsed'] });
+			await h.stage.getByTestId('in-a').fill('kept');
+			const before = await layout(h);
+			expect(await h.val('collapsed')).toBe(false);
+			expect(await h.events('collapse')).toEqual([]);
+			await h.set('narrow', true);
+			const dock = h.stage.getByTestId('dock');
+			await expect(dock).toHaveAttribute('data-collapsed', 'true');
+			await expect.poll(() => h.val('collapsed')).toBe(true);
+			expect((await h.events('collapse')).map((e) => e.args[0])).toEqual([true]);
+			await expect(h.stage.getByRole('tablist')).toHaveCount(1);
+			// one page: the focused tab alone, in its own group (the group actions get that group's id)
+			await expect(h.stage.getByRole('tab')).toHaveText(['Editor']);
+			await expect(h.stage.getByRole('button', { name: /^New tab in/ })).toHaveCount(1);
+			await h.stage.getByTestId('add-g1').click();
+			expect((await h.events('add')).map((e) => e.args[0])).toEqual(['g1']);
+			await expect(h.stage.getByRole('separator')).toHaveCount(0);
+			await expect(probe(h, 'a')).toHaveAttribute('data-visible', 'true');
+			await expect(probe(h, 'c')).toHaveAttribute('data-visible', 'false');
+			const pa = (await h.stage.locator('[data-panel="a"]').boundingBox())!, ca = (await area(h, 1).boundingBox())!;
+			expect(Math.abs(pa.width - ca.width)).toBeLessThan(1.5);
+			expect(await layout(h)).toEqual(before);
+			expect(await h.events('change')).toEqual([]);
+			// All tabs lists every shown tab in layout order, the focused one checked
+			const all = h.stage.getByRole('button', { name: 'All tabs' });
+			await all.click();
+			const items = h.page.getByRole('menu').getByRole('menuitemcheckbox');
+			await expect(items).toHaveText([/Editor/, /Preview/, /Console/, /Output/, /Pinned/]);
+			await expect(items.first()).toHaveAttribute('aria-checked', 'true');
+			const found = await h.axe({ include: 'page' });
+			expect(found, formatAxe(found)).toEqual([]);
+			await items.nth(2).click();
+			await expect(h.stage.getByRole('tab')).toHaveText([/Console/]);
+			await expect(tab(h, /Console/)).toBeFocused();
+			await expect(probe(h, 'c')).toHaveAttribute('data-visible', 'true');
+			await expect(probe(h, 'a')).toHaveAttribute('data-visible', 'false');
+			await expect(h.stage.getByTestId('add-g2')).toHaveCount(1);
+			expect(await layout(h)).toEqual({ ...before, active: 'c' });
+			// the arrows and Ctrl+PageDown go through every tab
+			await h.page.keyboard.press('ArrowRight');
+			await expect(tab(h, /Output/)).toBeFocused();
+			await h.page.keyboard.press('Home');
+			await expect(tab(h, 'Editor')).toBeFocused();
+			await h.page.keyboard.press('End');
+			await expect(tab(h, 'Pinned')).toBeFocused();
+			await h.page.keyboard.press('Control+PageDown');
+			await expect(tab(h, 'Editor')).toBeFocused();
+			await h.page.keyboard.press('ArrowLeft');
+			await expect(tab(h, 'Pinned')).toBeFocused();
+			await h.page.keyboard.press('Home');
+			await h.page.keyboard.press('ArrowRight');
+			await h.page.keyboard.press('ArrowRight');
+			await expect(tab(h, /Console/)).toBeFocused();
+			// the menu has no moves that need panes, and their keys do nothing; Close others covers every tab
+			await h.stage.locator('.tab').filter({ has: h.page.getByRole('tab', { name: /Console/ }) }).getByRole('button', { name: 'Console actions' }).click();
+			await expect(h.page.getByRole('menu').getByRole('menuitem')).toHaveText([/Close others/, /Close to the right/, /^\s*Close\s+Del/]);
+			await h.page.keyboard.press('Escape');
+			await tab(h, /Console/).focus();
+			// going through the tabs set each group's current tab; nothing else changed
+			const nav = await layout(h);
+			for (const k of ['Alt+Shift+ArrowRight', 'Alt+Shift+PageDown', 'Alt+Shift+Enter', 'Control+Shift+ArrowLeft']) await h.page.keyboard.press(k);
+			expect(await layout(h)).toEqual(nav);
+			const e = await center(tab(h, /Console/));
+			await drag(h, tab(h, /Console/), e.x + 200, e.y + 150);
+			expect(await layout(h)).toEqual(nav);
+			const found2 = await h.axe();
+			expect(found2, formatAxe(found2)).toEqual([]);
+			// wide again: the layout as it was, each content still its first instance
+			await h.set('narrow', false);
+			await expect(dock).toHaveAttribute('data-collapsed', 'false');
+			await expect.poll(() => h.val('collapsed')).toBe(false);
+			expect((await h.events('collapse')).map((x) => x.args[0])).toEqual([true, false]);
+			await expect(h.stage.getByRole('tablist')).toHaveCount(3);
+			expect(await groupsOf(h)).toEqual([['a', 'b'], ['c'], ['d', 'e']]);
+			for (const id of ['a', 'c', 'd']) await expect(probe(h, id)).toHaveAttribute('data-instances', '1');
+			expect(await mounts(h, 'a')).toBe(1);
+			expect(await unmounts(h, 'a')).toBe(0);
+			await expect(h.stage.getByTestId('in-a')).toHaveValue('kept');
+			// Close others while collapsed closes every other closable tab, whatever its group
+			await h.set('narrow', true);
+			await h.stage.locator('.tab').filter({ has: h.page.getByRole('tab', { name: /Console/ }) }).getByRole('button', { name: 'Console actions' }).click();
+			await h.page.getByRole('menuitem', { name: 'Close others' }).click();
+			expect(await groupsOf(h)).toEqual([['c'], ['e']]);
+			// collapseBelow 0 never collapses; a custom width does
+			await h.mount('DockWorkspace', { layout: 'split' }, { props: { narrow: true, collapseBelow: 0 } });
+			await expect(h.stage.getByRole('tablist')).toHaveCount(2);
+			await h.mount('DockWorkspace', { layout: 'split' }, { props: { collapseBelow: 2000 } });
+			await expect(h.stage.getByRole('tablist')).toHaveCount(1);
+			expect((await h.events('collapse')).map((x) => x.args[0])).toEqual([true]);
+			// an empty workspace collapsed: still its empty group, no All tabs
+			await h.mount('DockWorkspace', { layout: 'empty' }, { props: { narrow: true } });
+			await expect(h.stage.getByText('No open tabs')).toBeVisible();
+			await h.mount('DockWorkspace', { layout: 'single' }, { props: { narrow: true, layout: { version: 1, root: { type: 'group', id: 'g1', tabs: ['a'], active: 'a' }, active: 'a' } }, bind: ['layout'] });
+			await expect(h.stage.getByRole('button', { name: 'All tabs' })).toHaveCount(0);
+		});
+
+		test('tab overflow: the strip scrolls, All tabs lists every tab with marks, and choosing one shows it', async ({ h }) => {
+			await h.mount('DockWorkspace', { layout: 'single' });
+			await expect(h.stage.getByRole('button', { name: 'All tabs' })).toHaveCount(0);
+			const tabs = await h.val('tabs');
+			await h.mount('DockWorkspace', { layout: 'single' }, { props: { tabs: manyTabs(tabs), layout: { version: 1, root: { type: 'group', id: 'g1', tabs: MANY, active: 'a' }, active: 'a' } }, bind: ['layout'] });
+			const all = h.stage.getByRole('button', { name: 'All tabs' });
+			await expect(all).toHaveCount(1);
+			expect(await inStrip(h, 'Document number 12')).toBe(false);
+			await all.click();
+			const items = h.page.getByRole('menu').getByRole('menuitemcheckbox');
+			await expect(items).toHaveCount(17);
+			await expect(items.first()).toHaveAttribute('aria-checked', 'true');
+			await expect(items.nth(1)).toHaveAttribute('aria-checked', 'false');
+			await expect(items.nth(2)).toContainText('Unsaved');
+			await expect(items.nth(3)).toContainText('Busy');
+			const found = await h.axe({ include: 'page' });
+			expect(found, formatAxe(found)).toEqual([]);
+			await items.last().click();
+			await expect(tab(h, 'Document number 12')).toHaveAttribute('aria-selected', 'true');
+			await expect(tab(h, 'Document number 12')).toBeFocused();
+			await expect.poll(() => inStrip(h, 'Document number 12')).toBe(true);
+			expect((await layout(h)).active).toBe('t12');
+			// the keyboard keeps the focused tab in view
+			await h.page.keyboard.press('Home');
+			await expect(tab(h, 'Editor')).toBeFocused();
+			await expect.poll(() => inStrip(h, 'Editor')).toBe(true);
+			expect(await inStrip(h, 'Document number 12')).toBe(false);
+			await h.page.keyboard.press('ArrowLeft');
+			await expect(tab(h, 'Document number 12')).toBeFocused();
+			await expect.poll(() => inStrip(h, 'Document number 12')).toBe(true);
+			await h.page.keyboard.press('Control+PageDown');
+			await expect.poll(() => inStrip(h, 'Editor')).toBe(true);
+			// fewer tabs again: no button
+			await h.set('layout', { version: 1, root: { type: 'group', id: 'g1', tabs: ['a', 'b'], active: 'a' }, active: 'a' });
+			await expect(all).toHaveCount(0);
+		});
+
+		test('drop previews: the half for an edge, the whole area for a stack, a marker in the strip; cleared on drop', async ({ h }) => {
+			await h.mount('DockWorkspace', { layout: 'split' });
+			const e = await center(tab(h, 'Editor'));
+			await h.page.mouse.move(e.x, e.y);
+			await h.page.mouse.down();
+			await h.page.mouse.move(e.x + 12, e.y, { steps: 2 });
+			const a2 = (await area(h, 2).boundingBox())!;
+			const drop = h.stage.locator('.drop');
+			const near = async (want: { x: number; y: number; width: number; height: number }) => {
+				const d = (await drop.boundingBox())!;
+				for (const k of ['x', 'y', 'width', 'height'] as const) expect(Math.abs(d[k] - want[k]), k).toBeLessThan(2.5);
+			};
+			const sides = { left: [a2.x + 6, a2.y + a2.height / 2], right: [a2.x + a2.width - 6, a2.y + a2.height / 2], top: [a2.x + a2.width / 2, a2.y + 6], bottom: [a2.x + a2.width / 2, a2.y + a2.height - 6] } as const;
+			for (const [side, [x, y]] of Object.entries(sides)) {
+				await h.page.mouse.move(x, y, { steps: 3 });
+				await expect(drop).toHaveAttribute('data-kind', side);
+				const half = { left: { ...a2, width: a2.width / 2 }, right: { ...a2, x: a2.x + a2.width / 2, width: a2.width / 2 }, top: { ...a2, height: a2.height / 2 }, bottom: { ...a2, y: a2.y + a2.height / 2, height: a2.height / 2 } }[side]!;
+				await expect.poll(async () => { try { await near(half); return true; } catch { return false; } }).toBe(true);
+			}
+			await h.page.mouse.move(a2.x + a2.width / 2, a2.y + a2.height / 2, { steps: 3 });
+			await expect(drop).toHaveAttribute('data-kind', 'stack');
+			await expect.poll(async () => { try { await near(a2); return true; } catch { return false; } }).toBe(true);
+			// over the other strip: an insertion marker, no region
+			const c = await center(tab(h, /Console/));
+			await h.page.mouse.move(c.x - c.b.width / 2 + 3, c.y, { steps: 3 });
+			await expect(drop).toHaveCount(0);
+			await expect(h.stage.locator('.tab[data-drop="before"]')).toHaveCount(1);
+			await h.page.mouse.up();
+			await expect(h.stage.locator('.tab[data-drop]')).toHaveCount(0);
+			await expect(drop).toHaveCount(0);
+			expect(await groupsOf(h)).toEqual([['b'], ['a', 'c']]);
+		});
+
+		test('announcements: moves, splits, maximize, restore and close, politely; none for a change a parent refused', async ({ h }) => {
+			await h.mount('DockWorkspace', { layout: 'split' });
+			await tab(h, 'Editor').focus();
+			const steps: [string, string][] = [
+				['Control+Shift+ArrowRight', 'Editor moved to position 2 of 2'],
+				['Alt+Shift+PageDown', 'Editor moved to tab group 2'],
+				['Alt+Shift+ArrowDown', 'Editor moved to a new pane below'],
+				['Alt+Shift+Enter', 'Tab group of Editor maximized'],
+				['Alt+Shift+Enter', 'All tab groups restored'],
+				['Delete', 'Editor closed']
+			];
+			for (const [k, said] of steps) {
+				await tab(h, 'Editor').focus();
+				await h.page.keyboard.press(k);
+				await expect(live(h)).toHaveText(said);
+			}
+			await expect(live(h)).toHaveAttribute('aria-live', 'polite');
+			// several closed by one action
+			await h.mount('DockWorkspace', { layout: 'single' });
+			await menu(h, 'Editor', 'Close to the right');
+			await expect(live(h)).toHaveText('2 tabs closed');
+			// dragged onto another group's content: stacked there
+			await h.mount('DockWorkspace', { layout: 'split' });
+			const c2 = await center(area(h, 2));
+			await drag(h, tab(h, 'Editor'), c2.x, c2.y);
+			await expect(live(h)).toHaveText('Editor moved to tab group 2');
+			// French
+			await h.mount('DockWorkspace', { layout: 'split', labels: true });
+			await tab(h, 'Editor').focus();
+			await h.page.keyboard.press('Alt+Shift+ArrowRight');
+			await expect(live(h)).toHaveText('Editor déplacé dans un nouveau volet à droite');
+			await h.page.keyboard.press('Control+Shift+ArrowLeft');
+			await h.page.keyboard.press('Delete');
+			await expect(live(h)).toHaveText('Editor fermé');
+			// a parent that ignores onchange: nothing happened, nothing is said
+			await h.mount('DockWorkspace', { layout: 'split', frozen: true });
+			await live(h).evaluate((el) => (el.textContent = 'before'));
+			await tab(h, 'Editor').focus();
+			await h.page.keyboard.press('Delete');
+			await h.page.keyboard.press('Alt+Shift+ArrowRight');
+			await h.page.waitForTimeout(100);
+			await expect(live(h)).toHaveText('before');
+		});
+
+		test('onclose: once per action with every tab, a promise can refuse or allow, repeats wait, a rejection keeps the tabs', async ({ h }) => {
+			const fns = { onclose: '(ev) => (ids) => new Promise((res, rej) => { ev("asked", ids); globalThis.__answer = { res, rej }; })' };
+			await h.mount('DockWorkspace', { layout: 'single' }, { fns });
+			const answer = (how: 'res' | 'rej', v?: unknown) => h.page.evaluate(([k, x]) => (globalThis as unknown as { __answer: Record<string, (v: unknown) => void> }).__answer[k as string](x), [how, v] as const);
+			await tab(h, 'Editor').focus();
+			await h.page.keyboard.press('Delete');
+			await h.page.keyboard.press('Delete');
+			await h.stage.getByRole('button', { name: 'Close Editor' }).click({ force: true });
+			expect((await h.events('asked')).map((e) => e.args[0])).toEqual([['a']]);
+			await answer('res', false);
+			await expect(tab(h, 'Editor')).toHaveCount(1);
+			// asked again once the answer came; this time yes
+			await tab(h, 'Editor').focus();
+			await h.page.keyboard.press('Delete');
+			expect((await h.events('asked')).length).toBe(2);
+			await answer('res', true);
+			await expect(tab(h, 'Editor')).toHaveCount(0);
+			expect(await groupsOf(h)).toEqual([['b', 'c']]);
+			await expect(tab(h, 'Preview')).toBeFocused();
+			// a rejection keeps the tab
+			await h.page.keyboard.press('Delete');
+			await answer('rej', 'no');
+			await expect(tab(h, 'Preview')).toHaveCount(1);
+			// undefined means yes
+			await h.page.keyboard.press('Delete');
+			await answer('res');
+			await expect(tab(h, 'Preview')).toHaveCount(0);
+			// a middle click closes a closable tab, through onclose; not a pinned one
+			await h.mount('DockWorkspace', { layout: 'nested' });
+			await tab(h, 'Preview').click({ button: 'middle' });
+			expect((await h.events('close')).map((e) => e.args[0])).toEqual([['b']]);
+			await expect(tab(h, 'Preview')).toHaveCount(0);
+			await tab(h, 'Pinned').click({ button: 'middle' });
+			await expect(tab(h, 'Pinned')).toHaveCount(1);
+			expect((await h.events('close')).length).toBe(1);
+		});
+
+		test('the instance focus(): a tab or its panel, waiting for a tab the app just opened', async ({ h }) => {
+			await h.mount('DockWorkspace', { layout: 'split' });
+			const call = (id: string, where?: string) => h.page.evaluate(([i, w]) => (globalThis as unknown as { __dock: { focus: (i: string, w?: string) => Promise<boolean> } }).__dock.focus(i, w), [id, where] as const);
+			expect(await call('b')).toBe(true);
+			await expect(tab(h, 'Preview')).toBeFocused();
+			expect((await layout(h)).active).toBe('b');
+			expect(await call('c', 'panel')).toBe(true);
+			await expect(h.stage.locator('[data-panel="c"]')).toBeFocused();
+			// opened by the app, then focused at once: it waits for the render
+			const l = await layout(h);
+			const opened = { ...l, root: { ...l.root, children: [(l.root as DockSplit).children[0], { type: 'group', id: 'g2', tabs: ['c', 'd'], active: 'd' }] }, active: 'd' };
+			const got = await h.page.evaluate(async (next) => {
+				const w = globalThis as unknown as { __h: { set: (k: string, v: unknown) => void }; __dock: { focus: (i: string, w?: string) => Promise<boolean> } };
+				w.__h.set('layout', next);
+				return w.__dock.focus('d', 'panel');
+			}, opened);
+			expect(got).toBe(true);
+			await expect(h.stage.locator('[data-panel="d"]')).toBeFocused();
+			// not there: false
+			expect(await call('nope')).toBe(false);
+		});
+
+		test('the empty snippet replaces the text; groupActions sit after the tabs and stay in view when they overflow', async ({ h }) => {
+			await h.mount('DockWorkspace', { layout: 'empty' }, { props: { customEmpty: true } });
+			await expect(h.stage.getByTestId('custom-empty')).toHaveText('Open a file to start');
+			await expect(h.stage.getByText('No open tabs')).toHaveCount(0);
+			await h.mount('DockWorkspace', { layout: 'split' }, { props: { actions: true } });
+			await expect(h.stage.getByRole('button', { name: /^New tab in/ })).toHaveCount(2);
+			await h.stage.getByTestId('add-g2').click();
+			expect((await h.events('add')).map((e) => e.args[0])).toEqual(['g2']);
+			const tabs = await h.val('tabs');
+			await h.mount('DockWorkspace', { layout: 'single' }, { props: { actions: true, tabs: manyTabs(tabs), layout: { version: 1, root: { type: 'group', id: 'g1', tabs: MANY, active: 'a' }, active: 'a' } }, bind: ['layout'] });
+			const plus = (await h.stage.getByTestId('add-g1').boundingBox())!, allB = (await h.stage.getByRole('button', { name: 'All tabs' }).boundingBox())!, strip = (await h.stage.locator('.strip').boundingBox())!;
+			expect(plus.x + plus.width).toBeLessThanOrEqual(allB.x + 1);
+			expect(allB.x + allB.width).toBeLessThanOrEqual(strip.x + strip.width + 1);
+			const found = await h.axe();
+			expect(found, formatAxe(found)).toEqual([]);
+		});
+
+		test('drops from outside: previews and targets for a stack, a split and a strip index; acceptDrop filters; inside drags never come here', async ({ h }) => {
+			await h.mount('DockWorkspace', { layout: 'unknown' });
+			/** A native drag from outside: dragenter/dragover at (x, y), then drop or dragleave. */
+			const native = (x: number, y: number, end: 'drop' | 'leave' | 'none', type = 'text/plain') => h.page.evaluate(([px, py, e, t]) => {
+				const dt = new DataTransfer();
+				dt.setData(t as string, 'row-7');
+				const at = document.elementFromPoint(px as number, py as number)!;
+				const opts = { bubbles: true, cancelable: true, clientX: px as number, clientY: py as number, dataTransfer: dt };
+				at.dispatchEvent(new DragEvent('dragenter', opts));
+				const over = at.dispatchEvent(new DragEvent('dragover', opts));
+				if (e === 'drop') at.dispatchEvent(new DragEvent('drop', opts));
+				if (e === 'leave') at.dispatchEvent(new DragEvent('dragleave', { ...opts, relatedTarget: document.body }));
+				return !over; // prevented: taken
+			}, [x, y, end, type] as const);
+			const a2 = (await area(h, 2).boundingBox())!;
+			// over the middle: the stack preview covers the content area
+			expect(await native(a2.x + a2.width / 2, a2.y + a2.height / 2, 'none')).toBe(true);
+			await expect(h.stage.locator('.drop')).toHaveAttribute('data-kind', 'stack');
+			await native(a2.x + a2.width / 2, a2.y + a2.height / 2, 'leave');
+			await expect(h.stage.locator('.drop')).toHaveCount(0);
+			await native(a2.x + a2.width / 2, a2.y + a2.height / 2, 'drop');
+			await native(a2.x + a2.width - 5, a2.y + a2.height / 2, 'none');
+			await expect(h.stage.locator('.drop')).toHaveAttribute('data-kind', 'right');
+			await native(a2.x + a2.width - 5, a2.y + a2.height / 2, 'drop');
+			await expect(h.stage.locator('.drop')).toHaveCount(0);
+			// on the first strip, before Preview: index 2 in the layout's group (after the hidden ghost)
+			const pv = await center(tab(h, 'Preview'));
+			await native(pv.b.x + 3, pv.y, 'none');
+			await expect(h.stage.locator('.tab[data-drop="before"]')).toHaveCount(1);
+			await native(pv.b.x + 3, pv.y, 'drop');
+			await expect(h.stage.locator('.tab[data-drop]')).toHaveCount(0);
+			expect((await h.events('dropitem')).map((e) => e.args)).toEqual([
+				['row-7', { group: 'g2' }],
+				['row-7', { group: 'g2', side: 'right' }],
+				['row-7', { group: 'g1', index: 2 }]
+			]);
+			expect(await h.events('change')).toEqual([]);
+			// acceptDrop: other types show nothing and are not taken
+			await h.mount('DockWorkspace', { layout: 'split' }, { props: { accept: 'application/x-row' } });
+			const b2 = (await area(h, 2).boundingBox())!;
+			expect(await native(b2.x + b2.width / 2, b2.y + b2.height / 2, 'drop')).toBe(false);
+			await expect(h.stage.locator('.drop')).toHaveCount(0);
+			expect(await native(b2.x + b2.width / 2, b2.y + b2.height / 2, 'drop', 'application/x-row')).toBe(true);
+			expect((await h.events('dropitem')).map((e) => e.args[1])).toEqual([{ group: 'g2' }]);
+			// collapsed: an edge is a stack (no panes to split into)
+			await h.mount('DockWorkspace', { layout: 'split' }, { props: { narrow: true } });
+			const c1 = (await area(h, 1).boundingBox())!;
+			await native(c1.x + 4, c1.y + c1.height / 2, 'drop');
+			expect((await h.events('dropitem')).map((e) => e.args[1])).toEqual([{ group: 'g1' }]);
+			// a tab dragged inside: the pointer path, never ondropitem
+			await h.mount('DockWorkspace', { layout: 'split' });
+			const c2 = await center(area(h, 2));
+			await drag(h, tab(h, 'Editor'), c2.x, c2.y);
+			expect(await h.events('dropitem')).toEqual([]);
+			expect(await groupsOf(h)).toEqual([['b'], ['c', 'a']]);
 		});
 
 		test('busy and dirty marks are in the tab names', async ({ h }) => {

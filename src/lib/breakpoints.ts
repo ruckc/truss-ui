@@ -15,7 +15,7 @@ export type Breakpoints = {
 
 /**
  * Sets the app-wide default "narrow" breakpoint once, at startup (root layout script or `hooks`), e.g. `configureBreakpoints({ narrow: 768 })`.
- * It is the default of BottomNav `showBelow`, Navbar `menuHiddenBelow`, Button `collapseLabelBelow`, SplitPane `breakpoint`, CommandPaletteTrigger `collapseBelow`
+ * It is the default of BottomNav `showBelow`, Navbar `menuHiddenBelow`, Button `collapseLabelBelow`, SplitPane `breakpoint`, CommandPaletteTrigger `collapseBelow`, DockWorkspace `collapseBelow`
  * and the `device.phone` / `device.narrow` queries (unless `configureDevice` overrode those); a component's own prop still wins.
  * Components read it when they render, so call it before the first render on both server and client. It is static app configuration, not per-request state.
  */

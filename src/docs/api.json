@@ -11336,7 +11336,7 @@
 		"name": "DockWorkspace",
 		"package": "@ruckc/truss-ui",
 		"category": "Layout",
-		"summary": "A docking workspace, as in a desktop IDE: nested splits whose leaves are tab groups. Tabs move by drag (reorder, stack onto a group, or split off an edge), by keyboard and from a ⋯ menu per tab; tab content is rendered once and never remounts when it moves. The layout is plain JSON the app owns (bind it, or value plus onchange), with unknown tab ids kept but not shown; the Svelte-free layout model and operations (openTab, closeTab, closeTabs, moveTab, splitWith, focusTab, maximize, restore, normalize, validate, migrate) are exported from @ruckc/truss-ui/dock, for the server.",
+		"summary": "A docking workspace, as in a desktop IDE: nested splits whose leaves are tab groups. Tabs move by drag (reorder, stack onto a group, or split off an edge), by keyboard and from a ⋯ menu per tab; tab content is rendered once and never remounts when it moves. The layout is plain JSON the app owns (bind it, or value plus onchange), with unknown tab ids kept but not shown; the Svelte-free layout model and operations (openTab, closeTab, closeTabs, moveTab, splitWith, focusTab, maximize, restore, normalize, validate, migrate) are exported from @ruckc/truss-ui/dock, for the server. Below collapseBelow (its own width) it collapses to one page with an All tabs menu, leaving the layout as it is.",
 		"notes": "",
 		"extends": [],
 		"props": [
@@ -11405,13 +11405,78 @@
 				"doc": "Smallest width and height of a group, in pixels, when a divider is moved."
 			},
 			{
-				"name": "onclose",
-				"type": "(id: string) => boolean | void",
+				"name": "collapseBelow",
+				"type": "number",
+				"required": false,
+				"default": "narrowBreakpoint()",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Below this width of the workspace itself (not the window), in px, it shows a single tab group holding every shown tab in layout order, with the layout's focused tab current; the layout is kept as it is and comes back, contents still mounted, once the workspace is wider again. Moves that need panes (split, next group, maximize) and dragging are off meanwhile. Default: the app's narrow breakpoint (`narrowBreakpoint()`, 640 unless configured); `0` never collapses."
+			},
+			{
+				"name": "collapsed",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Read-only, bound: whether the workspace is collapsed now (narrower than `collapseBelow`)."
+			},
+			{
+				"name": "oncollapse",
+				"type": "(collapsed: boolean) => void",
 				"required": false,
 				"bindable": false,
 				"snippet": false,
 				"callback": true,
-				"doc": "A tab is about to close (its button, the menu, Delete). Return `false` to keep it open, e.g. to ask about unsaved changes first."
+				"doc": "Called when the workspace collapses (`true`) or expands again (`false`)."
+			},
+			{
+				"name": "onclose",
+				"type": "(ids: string[]) => boolean | void | Promise<boolean | void>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Tabs are about to close, once per user action with every tab it closes: one for the close button, Delete, a middle click or Close, all of them for Close others and Close to the right. Return `false` (or a promise of `false`) to keep them open, e.g. to ask about unsaved changes first; a promise that rejects keeps them open too. While a promise is pending, closing those tabs again is ignored."
+			},
+			{
+				"name": "empty",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Shown in place of the \"No open tabs\" text when no tab is shown."
+			},
+			{
+				"name": "groupActions",
+				"type": "Snippet<[groupId: string]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Rendered at the end of each group's tab strip, after the tabs (a \"+\" that opens a tab there, say); it stays in view when the tabs overflow."
+			},
+			{
+				"name": "ondropitem",
+				"type": "(data: DataTransfer, target: DockTarget) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Something dragged in from outside the workspace (native drag and drop, a list row say) was dropped: on a group's content area (`{ group }`, stack), near its edge (`{ group, side }`, split) or on its strip (`{ group, index }`, the index in the layout's group). The workspace changes nothing itself: open the tab with `openTab` from `@ruckc/truss-ui/dock`. Tabs dragged inside the workspace never come here."
+			},
+			{
+				"name": "acceptDrop",
+				"type": "(types: readonly string[]) => boolean",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Which outside drags (by their `DataTransfer.types`) the workspace takes and previews. Default: all of them once `ondropitem` is set."
 			},
 			{
 				"name": "labels",
@@ -11544,6 +11609,60 @@
 					"type": "string",
 					"default": "'Close to the right'",
 					"doc": "Menu item: close the tabs to the right of this one in its group."
+				},
+				{
+					"key": "allTabs",
+					"type": "string",
+					"default": "'All tabs'",
+					"doc": "Accessible name of the button, shown when a group's tabs do not fit its strip, that lists them all."
+				},
+				{
+					"key": "unsavedShort",
+					"type": "string",
+					"default": "'Unsaved'",
+					"doc": "In that list: a tab with unsaved changes."
+				},
+				{
+					"key": "busyShort",
+					"type": "string",
+					"default": "'Busy'",
+					"doc": "In that list: a busy tab."
+				},
+				{
+					"key": "announceMove",
+					"type": "(tab: string, position: number, count: number) => string",
+					"default": "(tab, position, count) => `${tab} moved to position ${position} of ${count}`",
+					"doc": "Announced (politely) after a tab moved within its group: its new position among the group's `count` tabs."
+				},
+				{
+					"key": "announceStack",
+					"type": "(tab: string, group: number) => string",
+					"default": "(tab, group) => `${tab} moved to tab group ${group}`",
+					"doc": "Announced after a tab moved into another group (stacked), `group` being that group's place in the layout, from 1."
+				},
+				{
+					"key": "announceSplit",
+					"type": "(tab: string, side: DockSide) => string",
+					"default": "(tab, side) => `${tab} moved to a new pane ${SIDE_WORDS[side]}`",
+					"doc": "Announced after a tab moved into a new pane on `side` of its target group."
+				},
+				{
+					"key": "announceMaximize",
+					"type": "(tab: string) => string",
+					"default": "(tab) => `Tab group of ${tab} maximized`",
+					"doc": "Announced after a tab's group was maximized."
+				},
+				{
+					"key": "announceRestore",
+					"type": "string",
+					"default": "'All tab groups restored'",
+					"doc": "Announced after the whole layout came back from a maximize."
+				},
+				{
+					"key": "announceClose",
+					"type": "(tabs: string[]) => string",
+					"default": "(tabs) => (tabs.length === 1 ? `${tabs[0]} closed` : `${tabs.length} tabs closed`)",
+					"doc": "Announced after tabs closed (one or several at once)."
 				}
 			]
 		},
