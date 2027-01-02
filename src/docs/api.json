@@ -33085,7 +33085,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "The time axis (P2: accepted and ignored for now, so timed items behave like untimed ones)."
+				"doc": "A time axis: events are placed by their start (proportional: as wide as their span), bounded theme lines span their times, link ends attach at their `t`, and a ruler runs along the top. Timed events drag vertically only and have no resize handles."
 			},
 			{
 				"name": "timeEditable",
@@ -33095,7 +33095,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Whether gestures may change times on a time axis (P2; without a time axis it has no effect)."
+				"doc": "On a time axis, horizontal drags and Ctrl/⌘+arrow nudges of events set their times, and a link end dragged along a theme line sets its `t`."
 			},
 			{
 				"name": "timeZone",
@@ -33104,7 +33104,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "IANA zone for event dates (default the browser's)."
+				"doc": "IANA zone for event dates and the ruler (default the browser's)."
 			},
 			{
 				"name": "emphasis",
@@ -33189,6 +33189,15 @@
 				"snippet": false,
 				"callback": true,
 				"doc": "The view changed."
+			},
+			{
+				"name": "ontimescale",
+				"type": "(scale: NetworkTimeScale | null) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "The time scale the chart uses: once mounted, then whenever it changes (null without a time axis). Build your own time views on it."
 			},
 			{
 				"name": "oncursor",
@@ -33281,7 +33290,7 @@
 					"key": "timeAxis",
 					"type": "string",
 					"default": "'Time axis'",
-					"doc": "Name of the time ruler (P2)."
+					"doc": "Name of the time ruler (its screen-reader equivalent states the visible range)."
 				},
 				{
 					"key": "minimap",
@@ -33292,7 +33301,7 @@
 				{
 					"key": "instructions",
 					"type": "string",
-					"default": "'Arrow keys move between items, Shift extends the selection, Space selects, Enter opens, F2 edits the label, Delete removes, L starts a link, Ctrl and arrows nudge, plus and minus zoom, 0 fits, Escape cancels.'",
+					"default": "'Arrow keys move between items, Shift extends the selection, Space selects, Ctrl+A selects all, Enter opens, Tab goes through the links of the focused item, F2 edits the label, Delete removes, L starts a link, Ctrl and arrows nudge, plus and minus zoom, 0 fits, Escape cancels.'",
 					"doc": "Keyboard help, the chart's description."
 				},
 				{

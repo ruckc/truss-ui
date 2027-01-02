@@ -5,12 +5,12 @@ import assert from 'node:assert/strict';
 import { startCoverage, stopCoverage } from './coverage.mjs';
 import { createServer } from 'vite';
 
-let vite, render, Network, applyOps, fx, FR;
+let vite, render, Network, applyOps, timeScale, fx, FR;
 before(async () => {
 	await startCoverage();
 	vite = await createServer({ root: process.cwd(), server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', logLevel: 'error' });
 	({ render } = await vite.ssrLoadModule('svelte/server'));
-	({ Network, applyOps } = await vite.ssrLoadModule('/packages/network/src/lib/index.ts'));
+	({ Network, applyOps, timeScale } = await vite.ssrLoadModule('/packages/network/src/lib/index.ts'));
 	fx = await vite.ssrLoadModule('/src/harness/network-fixtures.ts');
 	({ FR } = await vite.ssrLoadModule('/src/harness/french.ts'));
 });
@@ -51,6 +51,21 @@ describe('Network on the server', () => {
 	test('applyOps works without a DOM', () => {
 		const next = applyOps({ entities: [{ id: 'a', kind: 'box', x: 0, y: 0 }], links: [] }, [{ op: 'move', id: 'a', x: 5, y: 6 }]);
 		assert.deepEqual(next.entities[0], { id: 'a', kind: 'box', x: 5, y: 6 });
+	});
+
+	test('#461: timeScale() works without a DOM (labels measured by an estimate), in a given zone', () => {
+		const day = 86_400_000;
+		const t0 = Date.UTC(2026, 2, 1, 5);
+		const entities = [{ id: 'e', kind: 'event', x: 0, y: 0, start: t0 }, { id: 'f', kind: 'event', x: 0, y: 0, start: t0 + 10 * day }];
+		const s = timeScale({ mode: 'proportional' }, { entities }, { timeZone: 'America/New_York' });
+		assert.equal(s.origin, t0);
+		assert.equal(s.x(t0 + 5 * day), 1000);
+		assert.equal(s.t(1000), t0 + 5 * day);
+		const ticks = s.ticks(0, 2000, 1);
+		assert.ok(ticks.length > 2);
+		// 11px at 0.6em a character
+		assert.ok(ticks.every((k) => k.width === k.label.length * 11 * 0.6));
+		assert.ok(ticks.every((k, i) => i === 0 || k.t > ticks[i - 1].t));
 	});
 });
 

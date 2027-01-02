@@ -1,6 +1,6 @@
-import { ATTR_FONT, clampTo, endId, endX, entityGeom, fanOffsets, labelPlace, linkGeom, linkHit, outside, positive, union, type Anchor, type EntityGeom, type LinkGeom, type Measure } from './geometry.js';
+import { ATTR_FONT, LINE_H, clampTo, endId, endX, entityGeom, fanOffsets, labelPlace, linkGeom, linkHit, outside, positive, union, type Anchor, type EntityGeom, type LinkGeom, type Measure } from './geometry.js';
 import { SpatialIndex, contains } from './spatial.js';
-import { chartTimes, sameScale, timeScale, validTime, type TimeScale } from './time.js';
+import { chartScale, sameScale, validTime, type TimeScale } from './time.js';
 import type { HitTarget, Id, LinkEnd, NetworkEntity, NetworkLink, Point, Rect, TimeAxis } from './types.js';
 
 /**
@@ -95,12 +95,11 @@ export class Scene {
 			if (prev) this.timeVersion++;
 			return prev !== null;
 		}
-		const { times, bad } = chartTimes(entities, links, this.axis.mode);
+		const { scale: next, bad } = chartScale(this.axis, entities, links);
 		if (bad.length && !this.warned) {
 			this.warned = true;
 			this.warn(`[truss-network] ${bad.length} item(s) carry a time that is not a finite epoch-millisecond value (first: ${JSON.stringify(bad[0])}); they are placed as untimed.`);
 		}
-		const next = timeScale(this.axis, times);
 		if (sameScale(prev, next)) return false;
 		this.time = next;
 		this.timeVersion++;
@@ -468,28 +467,76 @@ export class Scene {
 		return [...ids.sort((a, b) => this.rank.get(a)! - this.rank.get(b)!), ...links.sort()];
 	}
 
-	/** The box around every visible entity (theme lines count by their y only); null for an empty chart. */
-	extent(ids: Iterable<Id> | null, skip: (id: Id) => boolean): Rect | null {
-		let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-		const pick = ids ? [...ids] : [...this.entities.keys()];
-		for (const id of pick) {
-			const g = this.eg.get(id) ?? (this.lg.get(id) && { bounds: this.lg.get(id)!.bbox, line: null });
-			if (!g || skip(id)) continue;
-			const b = g.bounds;
-			if (!g.line) {
-				x0 = Math.min(x0, b.x);
-				x1 = Math.max(x1, b.x + b.width);
-			} else
-				for (const v of [g.line.x0, g.line.x1])
-					if (v !== undefined) {
-						x0 = Math.min(x0, v);
-						x1 = Math.max(x1, v);
-					}
-			y0 = Math.min(y0, b.y - (g.line ? 20 : 0));
-			y1 = Math.max(y1, b.y + b.height);
+	/**
+	 * The items a scope covers, in paint order: the shown entities among `ids` (every one when null) and the drawable links between them.
+	 * What `fit` shows and what an `all` or `selection` export draws (truss-ui#461): one scope for both.
+	 */
+	scope(ids: Iterable<Id> | null, skip: (id: Id) => boolean): { entities: NetworkEntity[]; links: NetworkLink[] } {
+		const want = ids ? new Set(ids) : null;
+		const entities = this.order.filter((e) => (!want || want.has(e.id)) && !skip(e.id) && this.eg.has(e.id));
+		const set = new Set(entities.map((e) => e.id));
+		const links = this.linkOrder.filter((l) => this.lg.has(l.id) && !skip(l.id) && set.has(endId(l.from)) && set.has(endId(l.to)));
+		return { entities, links };
+	}
+
+	/**
+	 * The box around items as they are drawn (truss-ui#461): entity bounds (labels and rows included), and each link's path (curves, bends and
+	 * loops) with room for its stroke and arrowheads, and its label where it is drawn. A theme line counts by its y and its label (at the left
+	 * edge) by its width; a bounded one (time axis) by its ends too. Null when there are no items. `fit` and the exports both measure with it.
+	 */
+	bounds(entities: readonly NetworkEntity[], links: readonly NetworkLink[]): Rect | null {
+		if (!entities.length && !links.length) return null;
+		let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+		const add = (r: Rect) => {
+			x0 = Math.min(x0, r.x);
+			y0 = Math.min(y0, r.y);
+			x1 = Math.max(x1, r.x + r.width);
+			y1 = Math.max(y1, r.y + r.height);
+		};
+		let lineLabel = 0;
+		const lines: Rect[] = [];
+		for (const e of entities) {
+			const g = this.eg.get(e.id)!;
+			if (!g.line) add(g.bounds);
+			else {
+				lines.push({ x: 0, y: g.line.y - g.line.width / 2 - 4 - LINE_H, width: 0, height: LINE_H + 4 + g.line.width });
+				const label = (g.label?.width ?? 0) + ((e as NetworkEntity & { kind: 'themeline' }).icon ? 18 : 0);
+				lineLabel = Math.max(lineLabel, label);
+				for (const v of [g.line.x0, g.line.x1]) if (v !== undefined) add({ x: v, y: g.line.y, width: 0, height: 0 });
+				// a bounded line's label starts 8 units into the line, wherever that is
+				if (g.line.x0 !== undefined) add({ x: g.line.x0, y: g.line.y, width: 8 + label, height: 0 });
+			}
 		}
-		if (y0 === Infinity) return null;
+		for (const l of links) {
+			const g = this.lg.get(l.id)!;
+			const head = l.direction && l.direction !== 'none' ? 7 + Math.max(0.5, l.width ?? 1.5) * 2 : Math.max(0.5, l.width ?? 1.5);
+			add({ x: g.bbox.x - head, y: g.bbox.y - head, width: g.bbox.width + 2 * head, height: g.bbox.height + 2 * head });
+			// the label where the scene placed it (clear of the ends' shapes)
+			if (g.label) add(g.label);
+		}
 		if (x0 === Infinity) [x0, x1] = [0, 0];
+		for (const r of lines) add({ ...r, x: x0 });
+		x1 = Math.max(x1, x0 + lineLabel);
 		return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
+	}
+
+	/**
+	 * The box `fit` shows: the scope of `ids` (every shown entity when null) with the links between them, as an export of the same items
+	 * measures it, and any link named in `ids` as well. Null when none of it is drawn.
+	 */
+	extent(ids: Iterable<Id> | null, skip: (id: Id) => boolean): Rect | null {
+		const list = ids ? [...ids] : null;
+		const s = this.scope(list, skip);
+		if (list) {
+			const have = new Set(s.links.map((l) => l.id));
+			for (const id of list) {
+				const l = this.links.get(id);
+				if (l && !have.has(id) && this.lg.has(id) && !skip(id)) {
+					have.add(id);
+					s.links.push(l);
+				}
+			}
+		}
+		return this.bounds(s.entities, s.links);
 	}
 }

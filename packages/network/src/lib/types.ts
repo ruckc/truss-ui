@@ -289,6 +289,39 @@ export type TimeAxis = {
 	ruler?: boolean;
 };
 
+/** One tick of a time scale: its time, where it is (chart units), its label as the ruler shows it, and the label's width (pixels). */
+export type NetworkTimeTick = { t: TimeValue; x: number; label: string; width: number };
+
+/** A collapsed gap on an ordered axis: the break marker's x (chart units), halfway between the times either side of it. */
+export type NetworkTimeBreak = { x: number; from: TimeValue; to: TimeValue };
+
+/**
+ * The mapping a chart's time axis uses (`timeScale()`, `ontimescale`, the `timeScale()` method): time ⇄ x in chart units (zoom 1), and the
+ * ruler's calendar ticks in its zone. An app's own time views built on it line up with the chart's axis.
+ */
+export type NetworkTimeScale = {
+	readonly mode: 'proportional' | 'ordered';
+	/** The time at x = 0. */
+	readonly origin: TimeValue;
+	/** Chart units per millisecond (proportional), or units between consecutive distinct times (ordered). */
+	readonly scale: number;
+	/** The IANA zone ticks and labels are computed in (undefined: the browser's). */
+	readonly timeZone: string | undefined;
+	/** Ordered: the chart's distinct times, ascending (empty when proportional). */
+	readonly times: readonly TimeValue[];
+	/** Ordered: the collapsed gaps, in order (empty when proportional). */
+	readonly breaks: readonly NetworkTimeBreak[];
+	/** Chart x of a time (ordered: interpolated between the distinct times, extrapolated at the median gap beyond them). */
+	x(t: TimeValue): number;
+	/** The time at a chart x (the inverse of `x`). */
+	t(x: number): TimeValue;
+	/**
+	 * The ruler's ticks between chart x `x0` and `x1` at `pxPerUnit` pixels per chart unit (the chart's zoom): the same calendar steps and
+	 * labels, thinned so no two labels overlap, as the ruler draws for that view. Ordered: the distinct times, thinned to fit.
+	 */
+	ticks(x0: number, x1: number, pxPerUnit: number): NetworkTimeTick[];
+};
+
 /** Per-id emphasis, for search results, filters and find-path. Hidden items take no clicks and are skipped by keyboard navigation and the screen-reader list. */
 export type Emphasis = {
 	hidden?: ReadonlySet<Id> | readonly Id[];
@@ -354,6 +387,11 @@ export type NetworkProps = {
 	onchange?: (change: NetworkChange) => void;
 	onselect?: (ids: Id[]) => void;
 	onviewport?: (v: Viewport) => void;
+	/**
+	 * The time scale the chart uses, once mounted and whenever it changes (a new axis, zone or set of times; null when the axis is removed).
+	 * Not during a time drag, which keeps the mapping as it was: the new one comes when the drag ends.
+	 */
+	ontimescale?: (scale: NetworkTimeScale | null) => void;
 	/** Own pointer in chart units (null when it leaves), throttled to animation frames: broadcast it as your presence cursor. */
 	oncursor?: (p: Point | null) => void;
 	/** Double-click or Enter on an item (default action, e.g. open its record). Inline label editing is F2 / a slow second click. */
@@ -398,6 +436,8 @@ export interface NetworkApi {
 	): Promise<void>;
 	/** Changes an entity's kind under the same id: reports a `replace` op (action `change-kind`, origin `api`); links, selection and focus stay on it. */
 	changeKind(id: Id, item: NetworkEntity): void;
+	/** The time scale the chart is using now (its ruler's font and zone included), or null without a time axis. The same object until the mapping changes. */
+	timeScale(): NetworkTimeScale | null;
 }
 
 /* ───────────────────────── layout and export (P2) ───────────────────────── */

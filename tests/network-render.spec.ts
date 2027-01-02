@@ -331,8 +331,8 @@ test.describe('helpers', () => {
 		expect(r.hitLinkSkip).toEqual({ type: 'background' });
 		expect(r.hitLine).toEqual({ type: 'background' });
 		expect(r.extentLinks).toMatchObject({ x: expect.any(Number), width: expect.any(Number) });
-		// a theme line counts by its y only (its stroke, less 20 for the label above it)
-		expect(r.extentLine).toEqual({ x: 0, y: expect.closeTo(278.5, 1), width: 0, height: expect.any(Number) });
+		// a theme line counts by its y only: its stroke (3) and the label row above it (4 + 15), as an export measures it (#461)
+		expect(r.extentLine).toEqual({ x: 0, y: 300 - 1.5 - 4 - 15, width: 0, height: 15 + 4 + 3 });
 		expect(r.extentNone).toBeNull();
 	});
 

@@ -572,3 +572,12 @@ export function rangeText(s: TimeScale, zone: Zone, view: RulerView, st: Step | 
 	const f = zone.format(fine ? { dateStyle: 'medium', timeStyle: st && st.min < MINUTE ? 'medium' : 'short' } : { dateStyle: 'medium' });
 	return f.formatRange(Math.min(a, b), Math.max(a, b));
 }
+
+/**
+ * The mapping of a chart's time axis from its items, and the ids of items whose times are unusable: what the chart places by, and what the
+ * public `timeScale()` returns (truss-ui#461). The one place a chart's items become its scale.
+ */
+export function chartScale(axis: TimeAxis, entities: readonly (NetworkEntity | null | undefined)[], links: readonly (NetworkLink | null | undefined)[]): { scale: TimeScale; bad: string[] } {
+	const { times, bad } = chartTimes(entities, links, axis.mode);
+	return { scale: timeScale(axis, times), bad };
+}

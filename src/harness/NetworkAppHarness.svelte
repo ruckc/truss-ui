@@ -2,7 +2,7 @@
 	// #447: a Network wired like an app would wire it: the document lives here, every change is applied with applyOps (all batches, only the
 	// committed ones, or none), and `remote` (a bound prop tests write) applies a batch "from another user" to the current document.
 	import { untrack } from 'svelte';
-	import { Network, applyOps, type NetworkEntity, type NetworkLink, type NetworkChange, type NetworkOp, type NetworkItem, type ChangeOrigin, type Id, type Mode, type Viewport, type LayoutKind, type LayoutOptions } from '@ruckc/truss-network';
+	import { Network, applyOps, type NetworkEntity, type NetworkLink, type NetworkChange, type NetworkOp, type NetworkItem, type ChangeOrigin, type Id, type Mode, type Viewport, type LayoutKind, type LayoutOptions, type NetworkTimeScale } from '@ruckc/truss-network';
 	import { hs } from './state.svelte';
 	import { Scene } from '../../packages/network/src/lib/scene';
 	import { layoutRequest } from '../../packages/network/src/lib/layout-client';
@@ -46,6 +46,14 @@
 	export const toClient = (p: { x: number; y: number }) => net!.toClient(p);
 	export const toChart = (p: { x: number; y: number }) => net!.toChart(p);
 	export const changeKind = (id: Id, item: NetworkEntity) => net!.changeKind(id, item);
+	/** #461: the live time scale (the method), and every scale `ontimescale` reported, in order (the objects themselves, for in-page tests). */
+	export const timeScale = () => net!.timeScale();
+	const reported: (NetworkTimeScale | null)[] = [];
+	export const scales = () => reported;
+	function ontimescale(s: NetworkTimeScale | null) {
+		reported.push(s);
+		hs.event('timescale', [s && { mode: s.mode, origin: s.origin, scale: s.scale, timeZone: s.timeZone }]);
+	}
 	/** Export and print, settled to something a test can read: the SVG text, the PNG's type, header bytes and corner pixels, or the error's name. */
 	const settled = <T,>(p: Promise<T>) => p.then((value) => ({ ok: true as const, value }), (e: Error) => ({ ok: false as const, error: `${e.name}: ${e.message}` }));
 	export const exportSvg = (options?: Parameters<ReturnType<typeof Network>['exportSvg']>[0]) => settled(net!.exportSvg(options));
@@ -96,4 +104,4 @@
 	}
 </script>
 
-<Network bind:this={net} label="Case chart" {entities} {links} bind:selection bind:mode bind:viewport {onchange} {oncreate} {...rest} />
+<Network bind:this={net} label="Case chart" {entities} {links} bind:selection bind:mode bind:viewport {onchange} {oncreate} {ontimescale} {...rest} />

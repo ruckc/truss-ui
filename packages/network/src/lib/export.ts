@@ -1,4 +1,4 @@
-import { endId, labelPlace, LINE_H, type LinkGeom } from './geometry.js';
+import { endId, type LinkGeom } from './geometry.js';
 import { segRect } from './layout.js';
 import type { Scene } from './scene.js';
 import { ColorCache, readPalette, type Palette } from './theme.js';
@@ -16,7 +16,7 @@ export type ExportSet = { rect: Rect; entities: NetworkEntity[]; links: NetworkL
  * and the links between them. `viewport`: what is on screen (the view rectangle is the picture). The first two fit the picture to the content
  * (labels, rows, loops, arrowheads and link labels included) plus a margin, in whole chart units.
  */
-export function exportSet(scene: Scene, scope: ExportOptions['scope'], o: { hidden: (id: Id) => boolean; selection: ReadonlySet<Id>; view: Rect; labelWidth: (text: string) => number; ruler?: boolean }): ExportSet {
+export function exportSet(scene: Scene, scope: ExportOptions['scope'], o: { hidden: (id: Id) => boolean; selection: ReadonlySet<Id>; view: Rect; ruler?: boolean }): ExportSet {
 	if (scope === 'viewport') {
 		const entities = [...scene.visibleEntities(o.view, o.hidden)];
 		// a link whose path (or label) crosses the view is on screen, even with both ends off it
@@ -24,42 +24,9 @@ export function exportSet(scene: Scene, scope: ExportOptions['scope'], o: { hidd
 		// the ruler lies over the top of the view, as on screen
 		return { rect: o.view, entities, links, ruler: o.ruler ? { ...o.view, height: RULER_H } : null };
 	}
-	const pick = scope === 'selection' ? (id: Id) => o.selection.has(id) && !o.hidden(id) : (id: Id) => !o.hidden(id);
-	const entities = scene.order.filter((e) => pick(e.id));
-	const ids = new Set(entities.map((e) => e.id));
-	const links = scene.linkOrder.filter((l) => scene.lg.has(l.id) && !o.hidden(l.id) && ids.has(endId(l.from)) && ids.has(endId(l.to)));
-	let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
-	const add = (r: Rect) => {
-		x0 = Math.min(x0, r.x);
-		y0 = Math.min(y0, r.y);
-		x1 = Math.max(x1, r.x + r.width);
-		y1 = Math.max(y1, r.y + r.height);
-	};
-	let lineLabel = 0;
-	const lines: Rect[] = [];
-	for (const e of entities) {
-		const g = scene.eg.get(e.id)!;
-		if (!g.line) add(g.bounds);
-		else {
-			// a theme line counts by its y, and its label (at the left edge) by its width; a bounded one (time axis) by its ends too
-			lines.push({ x: 0, y: g.line.y - g.line.width / 2 - 4 - LINE_H, width: 0, height: LINE_H + 4 + g.line.width });
-			const label = (g.label?.width ?? 0) + ((e as NetworkEntity & { kind: 'themeline' }).icon ? 18 : 0);
-			lineLabel = Math.max(lineLabel, label);
-			for (const v of [g.line.x0, g.line.x1]) if (v !== undefined) add({ x: v, y: g.line.y, width: 0, height: 0 });
-			// a bounded line's label starts 8 units into the line, wherever that is
-			if (g.line.x0 !== undefined) add({ x: g.line.x0, y: g.line.y, width: 8 + label, height: 0 });
-		}
-	}
-	for (const l of links) {
-		const g = scene.lg.get(l.id)!;
-		const head = l.direction && l.direction !== 'none' ? 7 + Math.max(0.5, l.width ?? 1.5) * 2 : Math.max(0.5, l.width ?? 1.5);
-		add({ x: g.bbox.x - head, y: g.bbox.y - head, width: g.bbox.width + 2 * head, height: g.bbox.height + 2 * head });
-		if (l.label) add(labelPlace(g, o.labelWidth(l.label)));
-	}
-	if (x0 === Infinity) [x0, x1] = [0, 0];
-	for (const r of lines) add({ ...r, x: x0 });
-	if (y0 === Infinity) [y0, y1] = [0, 0];
-	x1 = Math.max(x1, x0 + lineLabel);
+	const { entities, links } = scene.scope(scope === 'selection' ? o.selection : null, o.hidden);
+	const { x: x0, y: y0, width, height } = scene.bounds(entities, links) ?? { x: 0, y: 0, width: 0, height: 0 };
+	const [x1, y1] = [x0 + width, y0 + height];
 	const m = EXPORT_MARGIN;
 	const rx = Math.floor(x0 - m);
 	// the ruler takes a band above the content

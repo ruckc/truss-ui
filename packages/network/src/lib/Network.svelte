@@ -27,15 +27,16 @@
 	import { Scene } from './scene.js';
 	import { Editor } from './editor.js';
 	import { draw, Layer, Pictures, viewRect, type TimeAxisState } from './render.js';
-	import { clearRulerWidths, rangeText, rulerStep, RULER_FONT, RULER_H, Zone } from './time.js';
+	import { clearRulerWidths, rangeText, rulerStep, RULER_FONT, RULER_H, Zone, type TimeScale } from './time.js';
 	import { buildSvg } from './export-svg.js';
+	import { defaultMeasure, publicScale } from './timescale.js';
 	import { cull, exportSet, MAX_PAGES, PICTURE_BUDGET, pictureSource, pngScale, printPages, printPlan, readable, themed, toPng, type ExportSet, type Orientation, type PageSize, type PrintFit } from './export.js';
 	import { readPalette, ColorCache, type Palette } from './theme.js';
 	import { GlyphCache } from './icons.js';
-	import { ATTR_FONT, endId, LINE_H } from './geometry.js';
+	import { endId, LINE_H } from './geometry.js';
 	import { linksByEnd, revealView, zoomAround } from './nav.js';
 	import { LayoutRunner, abortError, layoutBase, layoutMoves, layoutRequest, type Moved } from './layout-client.js';
-	import type { ChangeOrigin, ContextMenuEvent, Emphasis, ExportOptions, GridOptions, HitTarget, Id, LayoutKind, LayoutOptions, Mode, NetworkChange, NetworkEntity, NetworkItem, NetworkLink, NetworkProps, Peer, Point, TimeAxis, Viewport } from './types.js';
+	import type { ChangeOrigin, ContextMenuEvent, Emphasis, ExportOptions, GridOptions, HitTarget, Id, LayoutKind, LayoutOptions, Mode, NetworkChange, NetworkEntity, NetworkItem, NetworkLink, NetworkProps, NetworkTimeScale, Peer, Point, TimeAxis, Viewport } from './types.js';
 
 	type OwnProps = {
 		/** The entities to draw (plain objects keyed by `id`). The component never changes them: edits arrive through `onchange`. */
@@ -79,6 +80,8 @@
 		onselect?: (ids: Id[]) => void;
 		/** The view changed. */
 		onviewport?: (v: Viewport) => void;
+		/** The time scale the chart uses: once mounted, then whenever it changes (null without a time axis). Build your own time views on it. */
+		ontimescale?: (scale: NetworkTimeScale | null) => void;
 		/** Own pointer in chart units (null when it leaves), at most once an animation frame: broadcast it as your presence cursor. */
 		oncursor?: (p: Point | null) => void;
 		/** Double-click or Enter on an item: its default action. */
@@ -113,6 +116,7 @@
 		onchange,
 		onselect,
 		onviewport,
+		ontimescale,
 		oncursor,
 		onactivate,
 		oncontextmenu,
@@ -257,6 +261,23 @@
 	const rulerMeasure = (text: string) => measure(text, RULER_FONT);
 	/** The time axis as the renderer takes it (null without one). */
 	const axisState = (): TimeAxisState | null => (scene.time ? { time: scene.time, zone, ruler: rulerOn(), measure: rulerMeasure } : null);
+	/** The scale apps see (`ontimescale`, `timeScale()`): the scene's mapping in the ruler's zone and font, one object per mapping and zone. */
+	let live: { time: TimeScale; zone: Zone; value: NetworkTimeScale } | null = null;
+	function liveScale(): NetworkTimeScale | null {
+		const time = scene.time;
+		if (!time) return (live = null);
+		if (live?.time !== time || live.zone !== zone) live = { time, zone, value: publicScale(time, zone, () => (measureCtx ? rulerMeasure : defaultMeasure)) };
+		return live.value;
+	}
+	let reported: NetworkTimeScale | null | undefined;
+	/** Tells the app when the scale changed (a new axis, zone or set of times, or a time drag ended), once mounted. */
+	function reportScale() {
+		if (!mounted || !ontimescale) return;
+		const now = liveScale();
+		if (now === reported) return;
+		reported = now;
+		ontimescale(now);
+	}
 	let palette: Palette;
 	let colors: ColorCache;
 	let glyphs = new GlyphCache(untrack(() => icons));
@@ -330,6 +351,7 @@
 			axis: axisState()
 		});
 		axisText();
+		reportScale();
 		// one User Timing measure a frame, for profiling (and the perf check): kept out of the buffer, observers still see it
 		performance.measure('truss-network:frame', { start: t0 });
 		performance.clearMeasures('truss-network:frame');
@@ -449,6 +471,7 @@
 			scene.setAxis(a ? { ...a } : null);
 			editor.axisChanged();
 			rangeKey = '';
+			reportScale();
 			invalidate();
 		});
 	});
@@ -471,6 +494,7 @@
 				fitted = true;
 				editor.fit(null, 48, false);
 			}
+			reportScale();
 			invalidate();
 		});
 	});
@@ -513,7 +537,17 @@
 			formats.clear();
 			scene.relayout();
 			rangeKey = '';
+			reportScale();
 			invalidate();
+		});
+	});
+
+	// a new `ontimescale` hears the current scale at once
+	$effect(() => {
+		void ontimescale;
+		untrack(() => {
+			reported = undefined;
+			reportScale();
 		});
 	});
 
@@ -701,6 +735,10 @@
 	export function fit(ids?: Id[], options: { padding?: number; animate?: boolean } = {}) {
 		editor.fit(ids ?? null, options.padding ?? 48, options.animate ?? true);
 	}
+	/** The time scale the chart uses now (its zone and ruler font), or null without a time axis: the object `ontimescale` reports. */
+	export function timeScale(): NetworkTimeScale | null {
+		return liveScale();
+	}
 	/** Zooms to `zoom`, keeping the chart point `around` (default the centre of the view) in place. */
 	export function zoomTo(zoom: number, around?: Point) {
 		setView(zoomAround(view, zoom, around ?? { x: view.x + size.width / view.zoom / 2, y: view.y + size.height / view.zoom / 2 }));
@@ -855,7 +893,7 @@
 			sc.setAxis(scene.axis);
 			sc.sync(entities, links);
 		}
-		const set = exportSet(sc, options.scope ?? 'all', { hidden: (id) => hidden.has(id), selection: selSet, view: viewRect(view, size.width, size.height), labelWidth: (t) => measure(t, ATTR_FONT), ruler: !!sc.time && rulerOn() });
+		const set = exportSet(sc, options.scope ?? 'all', { hidden: (id) => hidden.has(id), selection: selSet, view: viewRect(view, size.width, size.height), ruler: !!sc.time && rulerOn() });
 		return { sc, set, theme: themed(root, options.theme ?? 'current', { palette, colors }), pics: pictureSource((u) => pictures.get(u)), id: `trn-${uid}-${++exports}` };
 	}
 	type Prepared = ReturnType<typeof prepare>;
