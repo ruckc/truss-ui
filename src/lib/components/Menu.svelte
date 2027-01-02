@@ -9,6 +9,8 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { useLabels } from '../labels.js';
+	import { scrollIntoViewIfPossible } from '../env.js';
+	import { MENU_MARGIN, naturalHeight, viewBottom, onViewportResize } from '../menu-fit.js';
 	import Icon from '../icons/Icon.svelte';
 	import MenuItemBody, { itemAria } from './MenuItemBody.svelte';
 	import Menu from './Menu.svelte';
@@ -72,22 +74,48 @@
 		await tick();
 		root?.querySelector<HTMLButtonElement>(`:scope > li:nth-child(${i + 1}) .sub [role^='menuitem']:not(:disabled)`)?.focus();
 	}
+	/** Focuses a menu item and scrolls it into view within a menu that scrolls (#455), without the browser's own focus scrolling. */
+	const focusItem = (el: HTMLElement | null | undefined) => {
+		el?.focus({ preventScroll: true });
+		scrollIntoViewIfPossible(el, { block: 'nearest' });
+	};
 	/**
-	 * A submenu that would leave the viewport opens on the other side of its item when there is room there (and grows upward from its item's bottom),
-	 * else it is clamped inside the viewport (a phone: it then overlaps its parent rather than leaving the screen). Measured once, as it opens, before any flip.
+	 * A submenu is `position: fixed` beside its item, so that a parent menu that scrolls (#455) does not clip it. It opens to the right of its item,
+	 * top-aligned; one that would leave the viewport opens on the other side when there is room there (and grows upward from its item's bottom), else it
+	 * is shifted inside the viewport (a phone: it then overlaps its parent rather than leaving the screen). One taller than the viewport less a margin
+	 * at each end fills that height and scrolls. Placed as it opens, and again when the viewport is resized. The position is set through the CSSOM
+	 * (`style.setProperty`, allowed by a CSP without `'unsafe-inline'`), as `cssvars` does.
 	 */
-	let flip = $state({ x: false, y: false });
 	const M = 4;
 	const fitSub = (node: HTMLElement) => {
-		const r = node.getBoundingClientRect(), li = node.parentElement!.getBoundingClientRect();
-		const x = r.right > innerWidth - M && li.left - r.width - 2 >= M;
-		const y = r.bottom > innerHeight - M && li.bottom + 5 - r.height >= M;
-		flip = { x, y };
-		// where it sits now: flipped sides are mirrored, then whatever still overhangs is shifted back (the top edge wins when it is taller than the viewport)
-		const left = x ? li.left - 2 - r.width : r.left, top = y ? li.bottom + 5 - r.height : r.top;
-		const dx = Math.max(M - left, Math.min(0, innerWidth - M - (left + r.width))), dy = Math.max(M - top, Math.min(0, innerHeight - M - (top + r.height)));
-		if (dx || dy) node.style.setProperty('translate', `${Math.round(dx)}px ${Math.round(dy)}px`);
-		return () => { flip = { x: false, y: false }; };
+		let at = { left: 0, top: 0 };
+		const set = (k: string, v: string | undefined) => (v == null ? node.style.removeProperty(k) : node.style.setProperty(k, v));
+		const mark = (k: string, on: boolean) => (on ? node.setAttribute(k, 'true') : node.removeAttribute(k));
+		const place = () => {
+			const r = node.getBoundingClientRect(), li = node.parentElement!.getBoundingClientRect();
+			const w = r.width, h = naturalHeight(node), vh = viewBottom(), room = vh - 2 * MENU_MARGIN, tall = h > room;
+			const x = li.right + 2 + w > innerWidth - M && li.left - 2 - w >= M;
+			const y = !tall && li.top - 5 + h > vh - M && li.bottom + 5 - h >= M;
+			// flipped sides are mirrored, then whatever still overhangs is shifted back (the left edge wins when it is wider than the viewport)
+			const left = Math.max(M, Math.min(x ? li.left - 2 - w : li.right + 2, innerWidth - M - w));
+			const top = tall ? MENU_MARGIN : Math.max(M, Math.min(y ? li.bottom + 5 - h : li.top - 5, vh - M - h));
+			// fixed is against the viewport, unless an ancestor's transform (the popover's opening animation) makes it the containing block
+			at = { left: Math.round(left - (r.left - at.left)), top: Math.round(top - (r.top - at.top)) };
+			mark('data-flip-x', x);
+			mark('data-flip-y', y);
+			mark('data-tr-menu-fit', tall);
+			set('left', `${at.left}px`);
+			set('top', `${at.top}px`);
+			set('--tr-menu-max-h', tall ? `${Math.max(0, room - (node.offsetHeight - node.clientHeight))}px` : undefined);
+		};
+		place();
+		// an ancestor still animating in (the popover's rise) is the containing block only until it ends: place again then, against the viewport
+		let live = true;
+		const moving: Animation[] = [];
+		for (let a = node.parentElement; a; a = a.parentElement) moving.push(...a.getAnimations());
+		Promise.allSettled(moving.map((a) => a.finished)).then(() => live && place());
+		const stop = onViewportResize(place);
+		return () => { live = false; stop(); };
 	};
 	/** A link's `rel`: as given, else `noopener noreferrer` for a new tab. */
 	/** Any target but the current browsing context (`_self`, `_parent`, `_top`) opens a new tab the first time, named targets included (#317). */
@@ -106,6 +134,22 @@
 		// close after the browser (or router) has handled the click, so the anchor is still in the DOM for it
 		setTimeout(() => onclose?.(), 0);
 	}
+	/** Type-ahead: printable keys typed within half a second of each other move to the next item whose label starts with them; one letter repeated cycles through the items starting with it. */
+	let typed = '', typedAt = 0;
+	function typeahead(e: KeyboardEvent, els: HTMLElement[], i: number): boolean {
+		if (e.key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey) return false;
+		if (e.timeStamp - typedAt > 500) typed = '';
+		if (e.key === ' ' && !typed) return false; // Space activates the item
+		typedAt = e.timeStamp;
+		typed += e.key.toLowerCase();
+		e.preventDefault();
+		const q = [...typed].every((c) => c === typed[0]) ? typed[0] : typed;
+		for (let k = q.length > 1 ? 0 : 1; k <= els.length; k++) {
+			const b = els[(i + k) % els.length];
+			if ((items[Number(b.dataset.i)] as MenuItem).label.toLowerCase().startsWith(q)) { openSub = null; focusItem(b); break; }
+		}
+		return true;
+	}
 	function onKey(e: KeyboardEvent) {
 		const els = buttons();
 		let cur = document.activeElement as HTMLElement;
@@ -122,13 +166,15 @@
 		if (act && !onAct && (e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); runAction(act, idx); return; }
 		if (act && !onAct && e.key === 'ArrowRight') { e.preventDefault(); actEl(idx)?.focus(); return; }
 		const to = e.key === 'ArrowDown' ? (i + 1) % els.length : e.key === 'ArrowUp' ? (i - 1 + els.length) % els.length : e.key === 'Home' ? 0 : e.key === 'End' ? els.length - 1 : -1;
-		if (to >= 0) { e.preventDefault(); openSub = null; els[to].focus(); }
+		if (to >= 0) { e.preventDefault(); openSub = null; focusItem(els[to]); }
 		else if (e.key === 'ArrowRight' && (items[idx] as MenuItem)?.items && !(items[idx] as MenuItem).disabled) { e.preventDefault(); openSubmenu(idx); }
 		else if (e.key === 'ArrowLeft' && onback) { e.preventDefault(); onback(); }
+		else typeahead(e, els, i);
 	}
 </script>
 
-<ul class="menu" role="menu" data-tr-popover data-tr-owner={owner} aria-label={label} bind:this={root} onkeydown={onKey}>
+<!-- a parent menu that scrolls leaves a submenu open beside nothing: it closes -->
+<ul class="menu" role="menu" data-tr-popover data-tr-fit data-tr-owner={owner} aria-label={label} bind:this={root} onkeydown={onKey} onscroll={() => (openSub = null)}>
 	{#each items as it, i}
 		{#if 'divider' in it}
 			<li role="separator" class="sep"></li>
@@ -167,8 +213,8 @@
 					</button>
 				{/if}
 				{#if it.items && openSub === i}
-					<div class="sub" data-flip-x={flip.x || undefined} data-flip-y={flip.y || undefined} {@attach fitSub}>
-						<Menu items={it.items} label={it.label} {onclose} onback={() => { openSub = null; root?.querySelector<HTMLButtonElement>(`[data-i="${i}"]`)?.focus(); }} />
+					<div class="sub" {@attach fitSub}>
+						<Menu items={it.items} label={it.label} {onclose} onback={() => { openSub = null; focusItem(root?.querySelector<HTMLButtonElement>(`[data-i="${i}"]`)); }} />
 					</div>
 				{/if}
 			</li>
@@ -178,6 +224,9 @@
 
 <style>
 	.menu { margin: 0; padding: 4px; list-style: none; min-width: 180px; }
+	/* #455: a menu directly inside a surface that limits its height (`data-tr-menu-fit`, `--tr-menu-max-h`: Popover, ContextMenu, a submenu) scrolls
+	   within it, headers and dividers included; the gutter is kept so the scrollbar shifts nothing, and scrolling to its end does not scroll the page */
+	:global([data-tr-menu-fit]) > .menu { max-height: calc(var(--tr-menu-max-h) - 8px); overflow: hidden auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
 	li { min-width: 0; }
 	li { position: relative; }
 	button, a { display: flex; align-items: center; gap: 8px; width: 100%; height: var(--tr-control-h); padding: 0 8px; border: 0; border-radius: var(--tr-radius-item, var(--tr-radius-sm)); background: none; color: var(--tr-on-surface); font: inherit; text-align: left; text-decoration: none; white-space: nowrap; cursor: pointer; box-sizing: border-box; }
@@ -208,7 +257,5 @@
 	.hdesc { font-size: var(--tr-text-xs); color: var(--tr-on-surface-variant); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.sep { height: 1px; margin: 4px 0; background: var(--tr-outline-variant); }
 	.heading { padding: 6px 8px 2px; font-family: var(--tr-heading-label-font, var(--tr-label-font, inherit)); font-size: var(--tr-heading-label-size, var(--tr-label-size, var(--tr-text-xs))); font-weight: 700; letter-spacing: var(--tr-heading-label-tracking, var(--tr-label-tracking, 0.06em)); text-transform: uppercase; color: var(--tr-on-surface-variant); }
-	.sub[data-flip-x] { left: auto; right: calc(100% + 2px); }
-	.sub[data-flip-y] { top: auto; bottom: -5px; }
-	.sub { position: absolute; top: -5px; left: calc(100% + 2px); z-index: 60; background: var(--tr-overlay-bg, var(--tr-surface-container-low)); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-menu, var(--tr-radius-md)); box-shadow: var(--tr-elevation-2); }
+	.sub { position: fixed; top: 0; left: 0; z-index: 60; background: var(--tr-overlay-bg, var(--tr-surface-container-low)); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-menu, var(--tr-radius-md)); box-shadow: var(--tr-elevation-2); }
 </style>

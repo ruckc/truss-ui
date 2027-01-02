@@ -110,6 +110,7 @@ import MenuActionHarness from './MenuActionHarness.svelte';
 import ContextMenuApiHarness from './ContextMenuApiHarness.svelte';
 import ContextMenuBareHarness from './ContextMenuBareHarness.svelte';
 import MenuSubCollisionHarness from './MenuSubCollisionHarness.svelte';
+import MenuHeightHarness from './MenuHeightHarness.svelte';
 import ResponsivePanelHarness from './ResponsivePanelHarness.svelte';
 import TruncateHarness from './TruncateHarness.svelte';
 import BellBarHarness from './BellBarHarness.svelte';
@@ -694,6 +695,7 @@ export const builders: Record<string, Builder> = {
 	ContextMenuApi: { component: ContextMenuApiHarness, props: (c) => clean({ longPress: c.longPress as boolean | number | undefined, dynamic: c.dynamic as boolean | undefined, empty: c.empty as boolean | undefined, noItems: c.noItems as boolean | undefined }) },
 	ContextMenuBare: { component: ContextMenuBareHarness, props: (c) => clean({ children: c.children as boolean | undefined }) },
 	MenuSubCollision: { component: MenuSubCollisionHarness, props: (c) => clean({ corner: c.corner as string | undefined }) },
+	MenuHeight: { component: MenuHeightHarness, props: (c) => clean({ mode: c.mode as string | undefined, at: c.at as string | undefined, count: c.count as number | undefined, density: c.density as string | undefined }) as any },
 	MenuAction: { component: MenuActionHarness, props: (c) => clean({ keepOpen: c.keepOpen, timed: c.timed as boolean | undefined }) },
 	MenuLayers: { component: MenuLayersHarness, props: (c) => clean({ keepOpen: c.keepOpen }) },
 	MenuButtonTrigger: { component: MenuButtonTriggerHarness, props: (c) => clean({ tooltip: c.tooltip as string | undefined }) },

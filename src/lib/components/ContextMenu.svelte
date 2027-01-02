@@ -29,6 +29,7 @@
 	import Menu from './Menu.svelte';
 	import { consumeEscape } from '../popover.js';
 	import { observeResize } from '../env.js';
+	import { MENU_MARGIN, naturalHeight, viewBottom, onViewportResize } from '../menu-fit.js';
 	import { longPress as pressOn, LONG_PRESS_MS } from '../tip.js';
 	import type { MenuEntry } from '../types.js';
 
@@ -62,6 +63,8 @@
 
 	let at = $state<{ x: number; y: number } | null>(null);
 	let pos = $state({ left: 0, top: 0 });
+	/** #455: the menu's height limit (content box, px) when it is taller than the viewport less a margin at each end. */
+	let cap = $state<number>();
 	let opened = $state<MenuEntry[] | null>(null);
 	let box = $state<HTMLDivElement>();
 	let host = $state<HTMLDivElement>();
@@ -122,17 +125,20 @@
 		return press.dispose;
 	});
 
-	// Keep the menu inside the viewport once measured, and again when its entries change size
+	// Keep the menu inside the viewport once measured, and again when its entries change size or the viewport does (an on-screen keyboard).
+	// A menu taller than the viewport less a margin at each end fills that height and scrolls inside (#455).
 	$effect(() => {
 		const p = at, el = box;
 		if (!p || !el) return;
 		const clamp = (v: number, size: number, view: number) => Math.min(Math.max(4, v), Math.max(4, view - size - 4));
 		const fit = () => {
-			const r = el.getBoundingClientRect();
-			pos = { left: clamp(p.x, r.width, innerWidth), top: clamp(p.y, r.height, innerHeight) };
+			const w = el.getBoundingClientRect().width, h = naturalHeight(el), vh = viewBottom(), room = vh - 2 * MENU_MARGIN;
+			cap = h > room ? Math.max(0, room - (el.offsetHeight - el.clientHeight)) : undefined;
+			pos = { left: clamp(p.x, w, innerWidth), top: h > room ? MENU_MARGIN : clamp(p.y, h, vh) };
 		};
 		fit();
-		return observeResize(el, fit);
+		const stopResize = observeResize(el, fit), stopViewport = onViewportResize(fit);
+		return () => { stopResize(); stopViewport(); };
 	});
 </script>
 
@@ -148,7 +154,7 @@
 	<div class="cm" id="{uid}-host" bind:this={host} tabindex="-1" role="presentation" oncontextmenu={onContext} onkeydown={onKey}>{@render children()}</div>
 {/if}
 {#if at}
-	<div class="pop" data-tr-popover data-tr-owner={children ? `${uid}-host` : undefined} bind:this={box} {@attach cssvars(() => ({ 'left': `${pos.left}px` }))} {@attach cssvars(() => ({ 'top': `${pos.top}px` }))}>
+	<div class="pop" data-tr-popover data-tr-owner={children ? `${uid}-host` : undefined} data-tr-menu-fit={cap != null || undefined} bind:this={box} {@attach cssvars(() => ({ '--tr-menu-max-h': cap != null ? `${cap}px` : undefined }))} {@attach cssvars(() => ({ 'left': `${pos.left}px` }))} {@attach cssvars(() => ({ 'top': `${pos.top}px` }))}>
 		<Menu items={opened ?? items} label={label ?? L.menu} autofocus onclose={close} />
 	</div>
 {/if}

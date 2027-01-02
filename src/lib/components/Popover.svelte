@@ -5,6 +5,7 @@
 	import type { Snippet } from 'svelte';
 	import { ensureId, consumeEscape } from '../popover.js';
 	import { showTopLayer, observeResize } from '../env.js';
+	import { MENU_MARGIN, naturalHeight, viewBottom, onViewportResize } from '../menu-fit.js';
 
 	/**
 	 * Anchored surface. By default it is shown in the browser's top layer (`popover="manual"`) and positioned against the
@@ -65,6 +66,8 @@
 	let flip = $state(false);
 	let side = $state<string>();
 	let pos = $state({ top: 0, left: 0, minWidth: 0 });
+	/** #455: the height a Menu directly inside may take (content box, px), set only when it is taller than the room on the side it opens. */
+	let cap = $state<number>();
 	const clamp = (v: number, size: number, view: number) => Math.min(Math.max(4, v), Math.max(4, view - size - 4));
 	/** The anchor's width is no floor: `fitContent`, or a fixed `width` in px. */
 	const fitted = $derived(!matchWidth && (fitContent || typeof width === 'number'));
@@ -91,8 +94,9 @@
 			const r = host.getBoundingClientRect();
 			// align is logical: in RTL the start edge is the anchor's right edge
 			const right = (align === 'end') !== (getComputedStyle(host).direction === 'rtl');
-			const h = el!.offsetHeight, w = el!.offsetWidth;
-			const above = r.bottom + h + 8 > window.innerHeight && r.top > h + 8;
+			// a Menu directly inside (#455) is measured at its full height: it may be limited and scrolling now
+			const menu = !!el!.querySelector(':scope > [data-tr-fit]');
+			const h = naturalHeight(el!), w = el!.offsetWidth;
 			if (fixed && placement) {
 				let p = placement;
 				if (p === 'top' && r.top < h + 8 && r.bottom + h + 8 <= window.innerHeight) p = 'bottom';
@@ -104,13 +108,26 @@
 				const top = horizontal ? r.top : p === 'top' ? r.top - h - 4 : r.bottom + 4;
 				pos = { top: Math.min(Math.max(4, top), Math.max(4, window.innerHeight - h - 4)), left: Math.min(Math.max(4, left), Math.max(4, window.innerWidth - w - 4)), minWidth: horizontal ? 0 : floor(r.width) };
 				side = p;
+				cap = undefined;
 				return;
+			}
+			// the visible viewport's bottom (above an on-screen keyboard) for a menu
+			const vh = menu ? viewBottom() : window.innerHeight;
+			let above = r.bottom + h + 8 > vh && r.top > h + 8;
+			let fitH = h, limit: number | undefined;
+			if (menu) {
+				// a menu that fits on neither side opens on the side with more room and scrolls inside it
+				const down = vh - r.bottom - 4 - MENU_MARGIN, up = r.top - 4 - MENU_MARGIN;
+				above = h > down && (h <= up || up > down);
+				const room = above ? up : down;
+				if (h > room) { fitH = Math.max(0, room); limit = Math.max(0, room - (el!.offsetHeight - el!.clientHeight)); }
 			}
 			if (fixed) {
 				const left = right ? r.right - w : r.left;
-				pos = { top: clamp(above ? r.top - h - 4 : r.bottom + 4, h, window.innerHeight), left: clamp(left, w, window.innerWidth), minWidth: floor(r.width) };
+				pos = { top: clamp(above ? r.top - fitH - 4 : r.bottom + 4, fitH, vh), left: clamp(left, w, window.innerWidth), minWidth: floor(r.width) };
 			}
 			flip = above;
+			cap = limit;
 		};
 		place();
 		const down = (e: PointerEvent) => {
@@ -124,22 +141,26 @@
 		// Fixed popovers may live outside the anchor's subtree, so listen globally
 		const keyTarget: EventTarget = fixed && anchor ? window : host;
 		keyTarget.addEventListener('keydown', key as EventListener);
-		if (fixed) { window.addEventListener('scroll', place, true); window.addEventListener('resize', place); }
+		// scrolling inside the popover (a long menu) moves nothing
+		const scrolled = (e: Event) => { if (!el!.contains(e.target as Node)) place(); };
+		const stopViewport = onViewportResize(place);
+		if (fixed) window.addEventListener('scroll', scrolled, true);
 		// Content that changes size while open (e.g. loaded asynchronously) moves the edge it grows from
 		const stopResize = fixed ? observeResize(el, place) : undefined;
 		return () => {
 			stopResize?.();
 			window.removeEventListener('pointerdown', down);
 			keyTarget.removeEventListener('keydown', key as EventListener);
-			if (fixed) { window.removeEventListener('scroll', place, true); window.removeEventListener('resize', place); }
+			stopViewport();
+			if (fixed) window.removeEventListener('scroll', scrolled, true);
 		};
 	});
 </script>
 
 {#if open}
 	<div
-		class="tr-popover" bind:this={el} data-tr-popover data-tr-owner={ownerId} data-flip={flip} data-align={align} data-fit={fitted || undefined} data-fixed={fixed} data-placement={placement ? side : undefined}
-	 {@attach cssvars(() => ({ 'top': fixed ? `${pos.top}px` : undefined }))} {@attach cssvars(() => ({ 'left': fixed ? `${pos.left}px` : undefined }))} {@attach cssvars(() => ({ 'min-width': fixed ? `${pos.minWidth}px` : undefined }))} {@attach cssvars(() => ({ 'width': fixed && matchWidth ? `${pos.minWidth}px` : ownWidth }))} {@attach cssvars(() => ({ 'max-width': maxCss ? `min(${maxCss}, 100vw - 8px)` : !fixed && ownWidth ? 'calc(100vw - 8px)' : undefined }))}
+		class="tr-popover" bind:this={el} data-tr-popover data-tr-owner={ownerId} data-flip={flip} data-align={align} data-fit={fitted || undefined} data-fixed={fixed} data-placement={placement ? side : undefined} data-tr-menu-fit={cap != null || undefined}
+	 {@attach cssvars(() => ({ '--tr-menu-max-h': cap != null ? `${cap}px` : undefined }))} {@attach cssvars(() => ({ 'top': fixed ? `${pos.top}px` : undefined }))} {@attach cssvars(() => ({ 'left': fixed ? `${pos.left}px` : undefined }))} {@attach cssvars(() => ({ 'min-width': fixed ? `${pos.minWidth}px` : undefined }))} {@attach cssvars(() => ({ 'width': fixed && matchWidth ? `${pos.minWidth}px` : ownWidth }))} {@attach cssvars(() => ({ 'max-width': maxCss ? `min(${maxCss}, 100vw - 8px)` : !fixed && ownWidth ? 'calc(100vw - 8px)' : undefined }))}
 		popover={fixed ? 'manual' : undefined}
 	>{@render children()}</div>
 {/if}
