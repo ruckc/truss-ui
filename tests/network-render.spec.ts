@@ -365,7 +365,10 @@ test.describe('helpers', () => {
 			ents = ents.map((e) => ({ ...e, x: e.x + 1 }));
 			sc.sync(ents, [...links, { id: 'de', from: 'd', to: 'e' }]);
 			const moved = ids(sc.visibleEntities({ x: 250, y: -10, width: 200, height: 50 }));
-			return { none: [none.entities.length, none.links.length], live: [ids(live.entities), ids(live.links)], first, resorted, linkOrder, moved };
+			// an existing link raised above the others (a new z): the links are sorted again and culling hands them back in the new order
+			sc.sync(ents, [{ ...links[0], z: 5 }, ...links.slice(1), { id: 'de', from: 'd', to: 'e' }]);
+			const raised = ids(sc.visibleLinks(all));
+			return { none: [none.entities.length, none.links.length], live: [ids(live.entities), ids(live.links)], first, resorted, linkOrder, moved, raised };
 		});
 		expect(r.none).toEqual([0, 0]);
 		expect(r.live).toEqual([['a'], ['ab', 'bc', 'ca']]);
@@ -373,5 +376,182 @@ test.describe('helpers', () => {
 		expect(r.resorted).toEqual(['d', 'a', 'c', 'e', 'b']);
 		expect(r.linkOrder).toEqual(['ab', 'bc', 'ca', 'de']);
 		expect(r.moved).toEqual(['d', 'e']);
+		expect(r.raised).toEqual(['bc', 'ca', 'de', 'ab']);
+	});
+
+	/**
+	 * #458: the arrowheads, drawn with less state churn and no closePath, paint exactly the pixels they did a head at a time (one fill each,
+	 * closed with closePath): overlapping heads in opaque and translucent colours, colours mixed in a row, dimmed next to undimmed, after the
+	 * lines.
+	 */
+	test('arrowheads paint the same pixels as one closed fill per head (#458)', async ({ h }) => {
+		const r = await h.page.evaluate(() => {
+			const lib = (window as any).__h.lib;
+			const R = lib.networkRender;
+			const [W, H] = [440, 300];
+			const measure = (t: string, size: number) => t.length * size * 0.5;
+			// invisible ends (text without a label, fill or border), so only lines and heads are painted
+			const node = (id: string, x: number, y: number) => ({ id, kind: 'text', x: x - 10, y: y - 9, width: 20, label: '' });
+			const entities: any[] = [];
+			const links: any[] = [];
+			const hub = (name: string, cx: number, cy: number, colors: (string | undefined)[], extra: Record<string, unknown>[] = []) => {
+				entities.push(node(name, cx, cy));
+				colors.forEach((color, i) => {
+					const a = ((-14 + 14 * i) * Math.PI) / 180;
+					entities.push(node(`${name}${i}`, cx - 110 * Math.cos(a), cy - 110 * Math.sin(a)));
+					links.push({ id: `${name}-${i}`, from: `${name}${i}`, to: name, direction: 'forward', color, width: 2, ...extra[i] });
+				});
+			};
+			hub('op', 160, 60, ['#d00000', '#d00000', '#d00000']);
+			hub('tr', 380, 60, ['rgba(0, 0, 255, 0.5)', 'rgba(0, 0, 255, 0.5)', 'rgba(0, 0, 255, 0.5)']);
+			hub('mx', 160, 170, ['#00a000', '#ff8800', '#00a000', '#00a000']);
+			hub('dm', 380, 170, ['#800080', '#800080', '#800080'], [{}, {}, { direction: 'both' }]);
+			hub('df', 160, 260, [undefined, undefined, 'hsla(30, 100%, 40%, 0.6)'], [{ direction: 'back' }, {}, { direction: 'both' }]);
+			const dimmed = new Set(['dm-1', 'df-2']);
+			const palette = lib.networkTheme.readPalette(document.body);
+			const state = (layer: unknown) => ({ styleKey: 0, layer, again: () => {}, palette, colors: new lib.networkTheme.ColorCache(document.body), glyphs: new lib.networkIcons.GlyphCache(undefined), pictures: new R.Pictures(() => {}), view: { x: 0, y: 0, zoom: 1 }, width: W, height: H, dpr: 1, selection: new Set(), focus: null, hidden: new Set(), dimmed, highlighted: new Set(), peers: [], editing: null, marquee: null, draft: null, grid: { size: 16, visible: false }, handles: null });
+			const canvas = () => {
+				const c = document.createElement('canvas');
+				[c.width, c.height] = [W, H];
+				return c.getContext('2d', { willReadFrequently: true })!;
+			};
+			// the renderer
+			const a = canvas();
+			const sc = new lib.networkScene.Scene(measure, () => '');
+			sc.sync(entities, links);
+			R.draw(a, sc, state(new R.Layer()));
+			// the reference: the same lines without heads, then each head on its own, in paint order
+			const b = canvas();
+			const bare = new lib.networkScene.Scene(measure, () => '');
+			bare.sync(entities, links.map(({ direction, ...l }) => l));
+			const sb = state(new R.Layer());
+			R.draw(b, bare, sb);
+			b.setTransform(1, 0, 0, 1, 0, 0);
+			for (const l of sc.linkOrder) {
+				const g = sc.lg.get(l.id);
+				const st = R.linkStroke(sb, l);
+				const size = 7 + st.width * 2;
+				b.globalAlpha = dimmed.has(l.id) ? 0.25 : 1;
+				b.fillStyle = st.color;
+				b.beginPath();
+				const head = (tip: { x: number; y: number }, ang: number) => {
+					b.moveTo(tip.x, tip.y);
+					b.lineTo(tip.x - size * Math.cos(ang - 0.42), tip.y - size * Math.sin(ang - 0.42));
+					b.lineTo(tip.x - size * Math.cos(ang + 0.42), tip.y - size * Math.sin(ang + 0.42));
+					b.closePath();
+				};
+				if (l.direction === 'forward' || l.direction === 'both') head(g.b, g.angB);
+				if (l.direction === 'back' || l.direction === 'both') head(g.a, g.angA);
+				b.fill();
+			}
+			b.globalAlpha = 1;
+			const pa = a.getImageData(0, 0, W, H).data;
+			const pb = b.getImageData(0, 0, W, H).data;
+			let max = 0;
+			let differ = 0;
+			let painted = 0;
+			for (let i = 0; i < pa.length; i += 4) {
+				let d = 0;
+				for (let k = 0; k < 4; k++) d = Math.max(d, Math.abs(pa[i + k] - pb[i + k]));
+				if (d) differ++;
+				max = Math.max(max, d);
+				if (pa[i + 3]) painted++;
+			}
+			return { max, differ, painted };
+		});
+		expect(r.painted, 'something was drawn').toBeGreaterThan(1000);
+		expect({ max: r.max, differ: r.differ }, 'the same pixels').toEqual({ max: 0, differ: 0 });
+	});
+
+	test('a link drawn again after the theme changes takes the new colours (the memo of link strokes starts afresh) (#458)', async ({ h }) => {
+		const px = await h.page.evaluate(() => {
+			const lib = (window as any).__h.lib;
+			const R = lib.networkRender;
+			const sc = new lib.networkScene.Scene((t: string, s: number) => t.length * s * 0.5, () => '');
+			sc.sync([{ id: 'a', kind: 'text', x: 0, y: 40, width: 20, label: '' }, { id: 'b', kind: 'text', x: 180, y: 40, width: 20, label: '' }], [{ id: 'ab', from: 'a', to: 'b', width: 4 }]);
+			const c = document.createElement('canvas');
+			[c.width, c.height] = [200, 100];
+			const ctx = c.getContext('2d', { willReadFrequently: true })!;
+			const base = lib.networkTheme.readPalette(document.body);
+			const layer = new R.Layer();
+			const colors = new lib.networkTheme.ColorCache(document.body);
+			const state = (palette: unknown, cc: unknown) => ({ styleKey: 0, layer, again: () => {}, palette, colors: cc, glyphs: new lib.networkIcons.GlyphCache(undefined), pictures: new R.Pictures(() => {}), view: { x: 0, y: 0, zoom: 1 }, width: 200, height: 100, dpr: 1, selection: new Set(), focus: null, hidden: new Set(), dimmed: new Set(), highlighted: new Set(), peers: [], editing: null, marquee: null, draft: null, grid: { size: 16, visible: false }, handles: null });
+			const at = () => Array.from(ctx.getImageData(100, 49, 1, 1).data.slice(0, 3));
+			R.draw(ctx, sc, state({ ...base, outline: '#ff0000' }, colors));
+			const before = at();
+			// the theme switches: a new palette (the chart reads it again) and the colour cache cleared
+			const blue = { ...base, outline: '#0000ff' };
+			R.draw(ctx, sc, state(blue, colors));
+			const after = at();
+			// a new colour cache alone starts afresh too
+			R.draw(ctx, sc, state(blue, new lib.networkTheme.ColorCache(document.body)));
+			return { before, after, again: at() };
+		});
+		expect(px).toEqual({ before: [255, 0, 0], after: [0, 0, 255], again: [0, 0, 255] });
+	});
+
+	test('the overview layer is scaled from the first frame of a zoom gesture, and drawn again crisp once it stops (#458)', async ({ h }) => {
+		const r = await h.page.evaluate(() => {
+			const lib = (window as any).__h.lib;
+			const R = lib.networkRender;
+			const doc = lib.networkFixtures.large(400, 400);
+			const sc = new lib.networkScene.Scene((t: string, s: number) => t.length * s * 0.5, () => '');
+			sc.sync(doc.entities, doc.links);
+			const c = document.createElement('canvas');
+			[c.width, c.height] = [600, 400];
+			const ctx = c.getContext('2d')!;
+			const layer = new R.Layer();
+			const again: number[] = [];
+			const s: any = { styleKey: 0, layer, again: (ms: number) => again.push(ms), palette: lib.networkTheme.readPalette(document.body), colors: new lib.networkTheme.ColorCache(document.body), glyphs: new lib.networkIcons.GlyphCache(undefined), pictures: new R.Pictures(() => {}), view: { x: 0, y: 0, zoom: 0.1 }, width: 600, height: 400, dpr: 1, selection: new Set(), focus: null, hidden: new Set(), dimmed: new Set(), highlighted: new Set(), peers: [], editing: null, marquee: null, draft: null, grid: { size: 16, visible: false }, handles: null };
+			R.draw(ctx, sc, s);
+			const built = layer.zoom;
+			// the wheel: the first frame of the gesture scales the layer and asks for the crisp frame later
+			layer.zoomedAt = performance.now();
+			s.view = { x: 0, y: 0, zoom: 0.11 };
+			R.draw(ctx, sc, s);
+			const first = layer.zoom;
+			// 160 ms on, the gesture has stopped: the frame it asked for draws the layer again at the new zoom
+			layer.zoomedAt -= 1000;
+			layer.last -= 1000;
+			R.draw(ctx, sc, s);
+			const crisp = layer.zoom;
+			// a zoom that is no gesture (zoomTo, fit) from a settled view draws it again at once
+			layer.last -= 1000;
+			s.view = { x: 0, y: 0, zoom: 0.12 };
+			R.draw(ctx, sc, s);
+			return { built, first, again, crisp, settled: layer.zoom };
+		});
+		expect(r).toEqual({ built: 0.1, first: 0.1, again: [160], crisp: 0.11, settled: 0.12 });
+	});
+
+	test('a wheel zoom in the overview does not redraw the overview layer on its first frame, only once it stops (#458)', async ({ h }) => {
+		await h.stage.evaluate((el) => { (el as HTMLElement).style.height = '600px'; });
+		await h.mount('NetworkPerf', { n: 1000, m: 1000 }, { width: 1100 });
+		await expect(h.stage.locator('canvas')).toHaveCount(1);
+		await h.page.evaluate(() => (window as any).__h.call('fit', undefined, { animate: false }));
+		await h.page.waitForTimeout(400);
+		const r = await h.page.evaluate(async () => {
+			const canvas = document.querySelector('#stage canvas') as HTMLCanvasElement;
+			const rect = canvas.getBoundingClientRect();
+			const raf = () => new Promise((res) => requestAnimationFrame(() => res(null)));
+			// the layer is a canvas off the page: each redraw sizes it
+			const proto = HTMLCanvasElement.prototype;
+			const desc = Object.getOwnPropertyDescriptor(proto, 'width')!;
+			let redraws = 0;
+			Object.defineProperty(proto, 'width', { ...desc, set(v: number) { if (!this.isConnected) redraws++; desc.set!.call(this, v); } });
+			try {
+				canvas.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, clientX: rect.left + rect.width / 2, clientY: rect.top + rect.height / 2, deltaY: -60 }));
+				await raf();
+				await raf();
+				const first = redraws;
+				await new Promise((res) => setTimeout(res, 400));
+				await raf();
+				return { first, after: redraws };
+			} finally {
+				Object.defineProperty(proto, 'width', desc);
+			}
+		});
+		expect(r.first, 'the first frame of the zoom scales the layer').toBe(0);
+		expect(r.after, 'the crisp redraw once the zoom stops').toBeGreaterThanOrEqual(1);
 	});
 });

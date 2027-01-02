@@ -226,7 +226,7 @@ function tracePath(ctx: CanvasRenderingContext2D | Path2D, g: LinkGeom) {
 	else for (let i = 1; i < g.path.length; i++) ctx.lineTo(g.path[i].x, g.path[i].y);
 }
 
-/** An arrowhead, for a fill (which closes it: an explicit closePath costs more than the triangle on a path holding many heads). */
+/** An arrowhead, for a fill (which closes it, so no closePath). */
 function arrow(ctx: CanvasRenderingContext2D, tip: Point, ang: number, size: number) {
 	ctx.moveTo(tip.x, tip.y);
 	ctx.lineTo(tip.x - size * Math.cos(ang - 0.42), tip.y - size * Math.sin(ang - 0.42));
@@ -275,31 +275,24 @@ function drawLinks(ctx: CanvasRenderingContext2D, scene: Scene, links: NetworkLi
 	}
 	ctx.setLineDash([]);
 	if (z >= LOD_ARROW) {
-		// consecutive arrowheads of one colour, not dimmed, share one path and one fill (the paint order stays as it is); a dimmed one is
-		// filled on its own, so overlapping translucent heads still add up
-		let run: string | null = null;
+		// one fill per link, as the heads always were (one path holding many heads is rasterised differently at their tips, and translucent
+		// heads that overlap must add up); the colour and opacity are only set when they change
+		let color: string | null = null;
+		let opacity = -1;
 		for (const l of links) {
 			const dir = l.direction ?? 'none';
 			if (dir === 'none') continue;
 			const g = scene.lg.get(l.id)!;
 			const st = strokes.get(l)!.st;
-			const dim = s.dimmed.has(l.id);
-			if (run !== null && (dim || st.color !== run)) {
-				ctx.fill();
-				run = null;
-			}
-			if (run === null) {
-				ctx.globalAlpha = dim ? 0.25 : 1;
-				ctx.fillStyle = st.color;
-				ctx.beginPath();
-			}
+			const a = s.dimmed.has(l.id) ? 0.25 : 1;
+			if (a !== opacity) ctx.globalAlpha = opacity = a;
+			if (st.color !== color) ctx.fillStyle = color = st.color;
+			ctx.beginPath();
 			const size = 7 + st.width * 2;
 			if (dir === 'forward' || dir === 'both') arrow(ctx, g.b, g.angB, size);
 			if (dir === 'back' || dir === 'both') arrow(ctx, g.a, g.angA, size);
-			if (dim) ctx.fill();
-			else run = st.color;
+			ctx.fill();
 		}
-		if (run !== null) ctx.fill();
 	}
 	if (z >= LOD_LINK_LABEL) {
 		ctx.font = `${ATTR_FONT}px ${s.palette.font}`;
