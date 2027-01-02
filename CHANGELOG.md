@@ -1,3 +1,14 @@
+## [1.97.0](https://github.com/ruckc/truss-ui/compare/v1.96.1...v1.97.0) (2027-01-02)
+
+### Features
+
+* **map:** referrerPolicy on basemap tile layers, OSM strict-origin-when-cross-origin by default ([#451](https://github.com/ruckc/truss-ui/issues/451)) ([8707d30](https://github.com/ruckc/truss-ui/commit/8707d30b20987b21ff6a96648fc878f1ad44e47c))
+
+### Bug Fixes
+
+* **sidebar:** route-following hardening from review ([#450](https://github.com/ruckc/truss-ui/issues/450)) ([bd19870](https://github.com/ruckc/truss-ui/commit/bd198702d4aecf260eda8837895ffe58db23c54d))
+* **sidebar:** the current link item follows the route reached, not the click ([#450](https://github.com/ruckc/truss-ui/issues/450)) ([a0e8bab](https://github.com/ruckc/truss-ui/commit/a0e8babb19cdb641c400c7396270fc8de5ac91fb))
+
 ## [1.96.1](https://github.com/ruckc/truss-ui/compare/v1.96.0...v1.96.1) (2027-01-01)
 
 ### Bug Fixes
